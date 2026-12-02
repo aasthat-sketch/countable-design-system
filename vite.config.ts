@@ -5,7 +5,8 @@ import { componentTagger } from "lovable-tagger";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
-  base: "/",
+  // GitHub Pages serves project sites under /<repo>/; the deploy workflow sets BASE_PATH.
+  base: process.env.BASE_PATH || "/",
   server: {
     host: "127.0.0.1",
     port: process.env.PORT ? parseInt(process.env.PORT) : undefined,
