@@ -42,6 +42,7 @@ import {
  Briefcase,
  Search,
  ChevronDown,
+ ChevronUp,
  PlusCircle,
  Pin,
  ChevronsLeft,
@@ -71,6 +72,13 @@ import {
  Download,
 } from "lucide-react";
 import "@/components/luka/luka-alive.css";
+import {
+ setLukaWindow,
+ subscribeLukaRestore,
+ LUKA_POPOUT_PARAM,
+ LUKA_POPOUT_KEY,
+ type LukaStatus,
+} from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -1182,20 +1190,83 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setEnhanceCount(0);
  }, []);
 
- const handleOpenNewWindow = useCallback(() => {
- const newWindow = window.open("", "_blank", "width=720,height=700,menubar=no,toolbar=no,location=no,status=no");
- if (newWindow) {
- newWindow.document.title = "Luka Chat";
- newWindow.document.body.innerHTML = `
- <div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#333;">
- <div style="text-align:center;">
- <h2>⚡ Luka Chat</h2>
- <p style="color:#888;">Chat window opened in new tab</p>
- </div>
- </div>
- `;
+ /* Pop out: the same page in a new tab, Luka expanded, with this panel's state.
+ If the browser blocks the tab, expand in place instead. */
+ const pruneOldPopouts = () => {
+ try {
+ for (const k of Object.keys(localStorage)) {
+ if (!k.startsWith(LUKA_POPOUT_KEY)) continue;
+ const ts = Number(JSON.parse(localStorage.getItem(k) || "{}").ts) || 0;
+ if (Date.now() - ts > 60_000) localStorage.removeItem(k);
  }
- }, []);
+ } catch { /* ignore */ }
+ };
+
+ const handleOpenNewWindow = useCallback(() => {
+ pruneOldPopouts();
+ const expandInPlace = () => { setIsMinimized(false); setIsFullscreen(true); };
+ const id = Math.random().toString(36).slice(2, 10);
+ const snapshot = {
+ ts: Date.now(),
+ activeTab,
+ aiConversation,
+ inputValue,
+ threadSearch,
+ threadsSidebarCollapsed,
+ pinnedThreads,
+ recentThreads,
+ selectedEngagement,
+ activeFlow: activeFlow === "account-reconciliation" || activeFlow === "tax-payable" ? activeFlow : null,
+ };
+ try {
+ localStorage.setItem(LUKA_POPOUT_KEY + id, JSON.stringify(snapshot));
+ } catch {
+ expandInPlace();
+ return;
+ }
+ const url = new URL(window.location.href);
+ url.searchParams.set(LUKA_POPOUT_PARAM, id);
+ const tab = window.open(url.toString(), "_blank");
+ if (!tab) {
+ // Blocked (or opened by the host in this same tab): expand here. The snapshot is
+ // kept briefly so a same-tab load can still restore it; stale ones are pruned.
+ expandInPlace();
+ return;
+ }
+ try { tab.opener = null; } catch { /* ignore */ }
+ onOpenChange(false);
+ }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeFlow, onOpenChange]);
+
+ // In a popped-out tab: restore the snapshot once, then drop it from storage and the URL
+ useEffect(() => {
+ if (!open) return;
+ const url = new URL(window.location.href);
+ const id = url.searchParams.get(LUKA_POPOUT_PARAM);
+ if (!id) return;
+ pruneOldPopouts();
+ url.searchParams.delete(LUKA_POPOUT_PARAM);
+ window.history.replaceState(window.history.state, "", url.toString());
+ let raw: string | null = null;
+ try {
+ raw = localStorage.getItem(LUKA_POPOUT_KEY + id);
+ localStorage.removeItem(LUKA_POPOUT_KEY + id);
+ } catch { /* ignore */ }
+ setIsFullscreen(true);
+ if (!raw) return;
+ try {
+ const snap = JSON.parse(raw);
+ const revive = (list: { name: string; createdAt: string }[]) => list.map((t) => ({ ...t, createdAt: new Date(t.createdAt) }));
+ if (snap.activeTab) setActiveTab(snap.activeTab);
+ if (Array.isArray(snap.aiConversation)) setAiConversation(snap.aiConversation);
+ if (typeof snap.inputValue === "string") setInputValue(snap.inputValue);
+ if (typeof snap.threadSearch === "string") setThreadSearch(snap.threadSearch);
+ setThreadsSidebarCollapsed(!!snap.threadsSidebarCollapsed);
+ if (Array.isArray(snap.pinnedThreads)) setPinnedThreads(revive(snap.pinnedThreads));
+ if (Array.isArray(snap.recentThreads)) setRecentThreads(revive(snap.recentThreads));
+ if (snap.selectedEngagement) setSelectedEngagement(snap.selectedEngagement);
+ if (snap.activeFlow) setActiveFlow(snap.activeFlow);
+ } catch { /* ignore a bad snapshot */ }
+ }, [open]);
 
  const handleFullscreen = useCallback(() => {
  setIsFullscreen((prev) => !prev);
@@ -1207,6 +1278,49 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  const isWorkspace = activeTab === "workspace";
  const isPostAutomation = false;
+
+ /* ─── Active thread name + status (minimized tile, header badge) ─── */
+ const lastLukaMsg = aiConversation.length ? aiConversation[aiConversation.length - 1] : undefined;
+ const lukaStatus: LukaStatus =
+ aiConversationTyping || analysisPhase === "analyzing" || (pap501Mode && pap501Phase === "analyzing")
+ ? "working"
+ : (pap501Mode && (pap501Phase === "source-select" || pap501Phase === "upload")) ||
+ (lastLukaMsg?.role === "luka" && !!lastLukaMsg.chips?.length)
+ ? "needs-input"
+ : analysisPhase === "ready" || (pap501Mode && pap501Phase === "artifact") || lastLukaMsg?.role === "luka" ||
+ summaryMode || !!allTemplateSummary || engagementOverviewMode || !!activeFlow
+ ? "ready"
+ : "idle";
+ const lukaStatusLabel = { working: "Working", ready: "Ready", "needs-input": "Needs input", idle: "Idle" }[lukaStatus];
+ const flowNames: Record<string, string> = {
+ "account-reconciliation": "Account Reconciliation",
+ "tax-payable": "Tax Payable",
+ "pbc-request": "PBC Request",
+ };
+ const activeThreadName =
+ (activeFlow === "form-command" && activeFormCommand?.label) ||
+ (activeFlow && flowNames[activeFlow]) ||
+ (pap501Mode && "PAP 501 worksheet") ||
+ ((autoFillMode || summaryMode) && (checklistLabel || "Checklist auto-fill")) ||
+ (allTemplateSummary && "Template summary") ||
+ (engagementOverviewMode && (engagementLabel || "Engagement overview")) ||
+ aiConversation.find((m) => m.role === "user")?.text ||
+ (aiConversation.length ? "Luka chat" : "New thread");
+
+ // Share window state with the platform header (badge + restore). Only the open panel publishes.
+ const publishedRef = useRef(false);
+ useEffect(() => {
+ if (open) {
+ publishedRef.current = true;
+ setLukaWindow({ minimized: isMinimized, status: lukaStatus });
+ } else if (publishedRef.current) {
+ publishedRef.current = false;
+ setLukaWindow({ minimized: false, status: "idle" });
+ }
+ }, [open, isMinimized, lukaStatus]);
+ useEffect(() => () => { if (publishedRef.current) setLukaWindow({ minimized: false, status: "idle" }); }, []);
+ useEffect(() => (open ? subscribeLukaRestore(() => setIsMinimized(false)) : undefined), [open]);
+ useEffect(() => { if (!open) setIsMinimized(false); }, [open]);
 
  /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
  const [railPeek, setRailPeek] = useState(false);
@@ -1360,30 +1474,29 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <AnimatePresence>
  {open && (
  <>
- {/* Overlay */}
+ {/* Backdrop tint — decorative only. Clicking outside never closes Luka; only Close (X) does. */}
  <motion.div
  initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
+ animate={{ opacity: isMinimized ? 0 : 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.2 }}
- className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)" }}
- onClick={() => onOpenChange(false)}
+ className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)", pointerEvents: "none" }}
+ aria-hidden="true"
  />
 
  {/* Panel */}
  <motion.div
  initial={{ x: "100%", opacity: 0.6 }}
  animate={
- isFullscreen
- ? { x: 0, y: 0, opacity: 1, width: "calc(100vw - 32px)" }
- : isMinimized
- ? { x: 0, y: "calc(100% - 68px)", opacity: 1, width: isWorkspace ? 640 : 932 }
- : { x: 0, y: 0, opacity: 1, width: isWorkspace ? 640 : 932 }
+ isMinimized
+ ? { x: 0, y: 24, opacity: 0, scale: 0.98, width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932, transitionEnd: { visibility: "hidden" } }
+ : { x: 0, y: 0, opacity: 1, scale: 1, visibility: "visible", width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932 }
  }
  exit={{ x: "110%", opacity: 0.6 }}
  transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
  className="luka-alive fixed z-50 flex"
- style={{ top: isFullscreen ? 16 : 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)" }}
+ style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
+ aria-hidden={isMinimized || undefined}
  >
  {/* LHS rail — only show in threads mode */}
  {!isWorkspace && !isPostAutomation && (
@@ -1537,12 +1650,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  disabled={activeTab === "workspace"}
  className={cn("la-icon-btn", isFullscreen && "is-on")}
  aria-pressed={isFullscreen}
- aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Exit expanded view" : "Expand"}
+ aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}
  >
  {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Exit expanded view" : "Expand"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
@@ -3150,6 +3263,33 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </div>
  </motion.div>
+
+ {/* Minimized tile — click to restore */}
+ <AnimatePresence>
+ {isMinimized && (
+ <motion.button
+ key="la-mini"
+ type="button"
+ className="luka-alive la-mini"
+ onClick={() => setIsMinimized(false)}
+ aria-label={`Restore Luka. ${activeThreadName}, ${lukaStatusLabel}`}
+ initial={{ opacity: 0, y: 12 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: 12 }}
+ transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+ >
+ <span className={cn("la-mini-orb", lukaStatus === "working" && "is-busy")} aria-hidden="true" />
+ <span className="la-mini-txt">
+ <span className="la-mini-name">{activeThreadName}</span>
+ <span className={cn("la-mini-st", `st-${lukaStatus}`)}>
+ <span className="la-mini-dot" aria-hidden="true" />
+ {lukaStatusLabel}
+ </span>
+ </span>
+ <span className="la-mini-open" aria-hidden="true"><ChevronUp size={16} strokeWidth={1.75} /></span>
+ </motion.button>
+ )}
+ </AnimatePresence>
  </>
  )}
  </AnimatePresence>
