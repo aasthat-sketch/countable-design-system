@@ -40,6 +40,8 @@ import {
  MessagesSquare,
  ArrowUp,
  Briefcase,
+ Building2,
+ Layers,
  Search,
  ChevronDown,
  ChevronUp,
@@ -1680,16 +1682,98 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <>
  {/* Context bar */}
  <div className="la-sub">
+ <div className="la-eng" ref={engagementTrayRef}>
  <button
  type="button"
  onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
  className="la-eng-pick"
+ aria-haspopup="listbox"
  aria-expanded={showEngagementTray}
  >
  <Briefcase size={14} strokeWidth={1.5} />
- <span>{selectedEngagement ? selectedEngagement.id : "Select engagement"}</span>
+ {selectedEngagement ? (
+ <span className="la-eng-pick-l">
+ <span className="la-eng-pick-name">{selectedEngagement.client}</span>
+ <span className="la-eng-pick-id">{selectedEngagement.id}</span>
+ </span>
+ ) : (
+ <span className="la-eng-pick-l"><span className="la-eng-pick-name">All engagements</span></span>
+ )}
  <ChevronDown size={14} strokeWidth={1.5} style={{ transition: "transform .2s", transform: showEngagementTray ? "rotate(180deg)" : undefined }} />
  </button>
+ <AnimatePresence>
+ {showEngagementTray && (() => {
+ const q = engagementSearch.toLowerCase().trim();
+ const list = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
+ const close = () => { setShowEngagementTray(false); setEngagementSearch(""); };
+ const pick = (e: typeof ENGAGEMENTS[number] | null) => { setSelectedEngagement(e); close(); };
+ const isCurrent = (e: typeof ENGAGEMENTS[number]) => !!selectedEngagement && selectedEngagement.id === e.id && selectedEngagement.client === e.client;
+ return (
+ <motion.div
+ key="eng-menu"
+ className="la-eng-menu"
+ role="dialog"
+ aria-label="Choose engagement"
+ initial={{ opacity: 0, y: -4 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: -4 }}
+ transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+ if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+ e.preventDefault();
+ const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
+ const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+ const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
+ if (next < 0) (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus();
+ else opts[next]?.focus();
+ }}
+ >
+ <label className="la-eng-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ autoFocus
+ value={engagementSearch}
+ onChange={(e) => setEngagementSearch(e.target.value)}
+ onKeyDown={(e) => { if (e.key === "Enter" && list[0]) pick(list[0]); }}
+ placeholder="Search engagements"
+ aria-label="Search engagements"
+ />
+ </label>
+ <div role="listbox" aria-label="Engagements">
+ {!q && (
+ <button type="button" role="option" aria-selected={!selectedEngagement} className={cn("la-eng-opt la-eng-all", !selectedEngagement && "is-current")} onClick={() => pick(null)}>
+ <span className="la-eng-ic"><Layers size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt"><span className="la-eng-name">All engagements</span></span>
+ {!selectedEngagement && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ )}
+ <div className="la-eng-list">
+ {list.map((e, i) => (
+ <button
+ key={`${e.id}-${i}`}
+ type="button"
+ role="option"
+ aria-selected={isCurrent(e)}
+ className={cn("la-eng-opt", isCurrent(e) && "is-current")}
+ onClick={() => pick(e)}
+ >
+ <span className="la-eng-ic"><Building2 size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt">
+ <span className="la-eng-name">{e.client}</span>
+ <span className="la-eng-id">{e.id}</span>
+ </span>
+ {isCurrent(e) && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ ))}
+ {list.length === 0 && <div className="la-eng-empty">No engagements match “{engagementSearch.trim()}”</div>}
+ </div>
+ </div>
+ </motion.div>
+ );
+ })()}
+ </AnimatePresence>
+ </div>
  {(() => {
  const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
  const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
@@ -1820,104 +1904,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Chat body */}
  <div className="relative flex-1 flex flex-col overflow-hidden">
- {/* Engagement Selection Tray */}
- <AnimatePresence>
- {showEngagementTray && (
- <motion.div
- ref={engagementTrayRef}
- initial={{ opacity: 0, y: 16, scale: 0.98 }}
- animate={{ opacity: 1, y: 0, scale: 1 }}
- exit={{ opacity: 0, y: 12, scale: 0.98 }}
- transition={{ type: "spring", damping: 28, stiffness: 320, mass: 0.7 }}
- className="absolute left-4 right-4 bottom-2 z-30"
- style={{ maxHeight: "60%" }}
- >
- <div className="prompt-window-shimmer-border rounded-2xl h-full">
- <div
- className="rounded-2xl overflow-hidden h-full flex flex-col"
- style={{
- background: "hsl(var(--card))",
- boxShadow: "0 8px 32px -8px hsla(260, 60%, 40%, 0.18), 0 2px 8px -2px hsla(210, 80%, 50%, 0.1)",
- }}
- >
- <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
- <h3 className="text-base font-semibold text-foreground">Select Engagement</h3>
- <div className="flex items-center gap-2">
- <div className="relative">
- <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
- <input
- value={engagementSearch}
- onChange={(e) => setEngagementSearch(e.target.value)}
- placeholder="Search"
- className="h-9 w-56 pl-8 pr-3 text-sm border bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
- style={{ borderColor: "hsl(var(--border))", borderRadius: "8px" }}
- />
- </div>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.05, backgroundColor: "hsl(var(--muted) / 0.8)" }}
- whileTap={{ scale: 0.95 }}
- onClick={() => { setShowEngagementTray(false); setEngagementSearch(""); }}
- className="h-9 w-9 inline-flex items-center justify-center border transition-colors"
- style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--background))", borderRadius: "8px" }}
- aria-label="Close"
- >
- <X size={14} className="text-foreground" />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
- </div>
- <div className="overflow-x-auto overflow-y-auto flex-1" style={{ maxHeight: "calc(60vh - 70px)" }}>
- <table className="w-full text-sm" style={{ minWidth: 720 }}>
- <thead>
- <tr className="text-left" style={{ borderTop: "1px solid hsl(var(--border) / 0.6)", borderBottom: "1px solid hsl(var(--border) / 0.6)" }}>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">
- <span className="inline-flex items-center gap-1">Client Name</span>
- </th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Engagement ID</th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Year End</th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Status</th>
- </tr>
- </thead>
- <tbody>
- {ENGAGEMENTS.filter((e) => {
- const q = engagementSearch.toLowerCase().trim();
- if (!q) return true;
- return e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q);
- }).map((e, i) => (
- <motion.tr
- key={`${e.client}-${i}`}
- whileHover={{ backgroundColor: "hsl(270, 80%, 65% / 0.06)" }}
- onClick={() => {
- setSelectedEngagement(e);
- setShowEngagementTray(false);
- setEngagementSearch("");
- }}
- className="cursor-pointer"
- style={{ borderBottom: "1px solid hsl(var(--border) / 0.4)" }}
- >
- <td className="px-5 py-3 font-semibold text-foreground whitespace-nowrap">{e.client}</td>
- <td className="px-5 py-3 text-foreground whitespace-nowrap">{e.id}</td>
- <td className="px-5 py-3 text-foreground whitespace-nowrap">{e.yearEnd}</td>
- <td className="px-5 py-3 whitespace-nowrap">
- <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium" style={{ background: "hsl(142, 70%, 45% / 0.12)", color: "hsl(142, 70%, 35%)", border: "1px solid hsl(142, 70%, 45% / 0.3)", borderRadius: "6px" }}>
- {e.status}
- </span>
- </td>
- </motion.tr>
- ))}
- </tbody>
- </table>
- </div>
- </div>
- </div>
- </motion.div>
- )}
- </AnimatePresence>
-
  {activeFlow === "account-reconciliation" ? (
  <>
  <ReconciliationFlow onActivity={handleActivityUpdate} activityMinimized={activityMinimized} />
