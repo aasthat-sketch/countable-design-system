@@ -37,6 +37,9 @@ import {
  Send,
  Sparkles,
  MessageSquare,
+ MessagesSquare,
+ ArrowUp,
+ Briefcase,
  Search,
  ChevronDown,
  PlusCircle,
@@ -62,8 +65,12 @@ import {
  Pencil,
  FileText,
  PanelLeftClose,
+ PanelLeft,
+ Clock,
+ HelpCircle,
  Download,
 } from "lucide-react";
+import "@/components/luka/luka-alive.css";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
@@ -625,7 +632,8 @@ export function AskLukaOverlay({
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
- const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(true);
+ const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(false);
+ const [showAllRecents, setShowAllRecents] = useState(false);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
@@ -1210,7 +1218,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.2 }}
- className="fixed inset-0 bg-black/50" style={{ zIndex: 45 }}
+ className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)" }}
  onClick={() => onOpenChange(false)}
  />
 
@@ -1219,405 +1227,250 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  initial={{ x: "100%", opacity: 0.6 }}
  animate={
  isFullscreen
- ? { x: 0, y: 0, opacity: 1, width: "100vw" }
+ ? { x: 0, y: 0, opacity: 1, width: "calc(100vw - 32px)" }
  : isMinimized
- ? { x: 0, y: "calc(100% - 56px)", opacity: 1, width: threadsSidebarCollapsed ? 640 : 909 }
- : { x: 0, y: 0, opacity: 1, width: threadsSidebarCollapsed ? 640 : 909 }
+ ? { x: 0, y: "calc(100% - 68px)", opacity: 1, width: isWorkspace ? 640 : threadsSidebarCollapsed ? 704 : 932 }
+ : { x: 0, y: 0, opacity: 1, width: isWorkspace ? 640 : threadsSidebarCollapsed ? 704 : 932 }
  }
- exit={{ x: "100%", opacity: 0.6 }}
+ exit={{ x: "110%", opacity: 0.6 }}
  transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- className={`fixed top-0 right-0 z-50 flex ${isFullscreen ? "w-full h-full" : "h-full rounded-l-2xl overflow-hidden"}`}
- style={isFullscreen ? undefined : { maxWidth: "98vw" }}
+ className="luka-alive fixed z-50 flex"
+ style={{ top: isFullscreen ? 16 : 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)" }}
  >
- {/* LHS sidebar — only show in threads mode */}
+ {/* LHS rail — only show in threads mode */}
  {!isWorkspace && !isPostAutomation && (
- <motion.div
- className="luka-threads-sidebar"
- animate={{ width: threadsSidebarCollapsed ? 0 : 269 }}
- transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- style={{ overflow: threadsSidebarCollapsed ? "hidden" : "visible", position: "relative", zIndex: 10 }}
+ <motion.aside
+ className="la-rail"
+ aria-label="Thread history"
+ initial={false}
+ animate={{ width: threadsSidebarCollapsed ? 64 : 292 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
- <div className={`flex flex-col h-full ${threadsSidebarCollapsed ? 'items-center' : ''}`} style={{ overflowX: "visible", overflowY: "auto", scrollbarWidth: "none" }}>
- 
- {/* ─── Collapsed icon view ─── */}
  {threadsSidebarCollapsed ? (
- <>
- {/* Expand toggle */}
- <div className="flex flex-col items-center pt-3 pb-1 gap-2">
- <motion.button
- whileHover={{ scale: 1.12, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(false)}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.5)",
- border: "1px solid hsl(var(--border) / 0.6)",
- }}
- >
- <motion.div
- animate={{ x: [0, 2, 0] }}
- transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
- >
- <ChevronsRight size={16} />
- </motion.div>
- <div className="lhs-tooltip">Expand sidebar</div>
- </motion.button>
+ /* ─── Collapsed icon strip ─── */
+ <div className="la-strip">
+ <div className="la-strip-top">
+ <button type="button" className="la-strip-btn la-tip" data-tip="Open menu" aria-label="Open menu" onClick={() => setThreadsSidebarCollapsed(false)}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
  </div>
-
- <div className="w-6 h-px rounded-full mx-auto my-1" style={{ background: "hsl(var(--border))" }} />
-
- {/* Luka logo icon */}
- <div className="flex flex-col items-center gap-1.5">
- <motion.div
- whileHover={{ scale: 1.08 }}
- className="w-8 h-8 rounded-lg flex items-center justify-center relative group cursor-pointer"
- style={{ background: "linear-gradient(135deg, hsl(270 60% 55% / 0.1), hsl(207 71% 38% / 0.08))", border: "1px solid hsl(270 60% 55% / 0.15)" }}
- >
- <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-grad-c" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad-c)" />
- </svg>
- <div className="lhs-tooltip">Luka</div>
- </motion.div>
-
- {/* New thread */}
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(207 71% 38% / 0.12)" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ background: "linear-gradient(135deg, hsl(207 71% 38% / 0.06), hsl(260 70% 60% / 0.04))", border: "1px solid hsl(207 71% 38% / 0.12)", color: "hsl(207 71% 34%)" }}
- >
- <PlusCircle size={15} />
- <div className="lhs-tooltip">Start new thread</div>
- </motion.button>
-
- {/* Search */}
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--muted))" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Search size={15} />
- <div className="lhs-tooltip">Search threads</div>
- </motion.button>
+ <div className="la-strip-mid">
+ <button type="button" className="la-btn-new la-tip" data-tip="New thread" aria-label="New thread">
+ <Plus size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Search" aria-label="Search" onClick={() => setThreadsSidebarCollapsed(false)}>
+ <Search size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Pinned" aria-label="Pinned" onClick={() => setThreadsSidebarCollapsed(false)}>
+ <Pin size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Recents" aria-label="Recents" onClick={() => setThreadsSidebarCollapsed(false)}>
+ <Clock size={16} strokeWidth={1.5} />
+ </button>
  </div>
-
- <div className="w-6 h-px rounded-full mx-auto my-1.5" style={{ background: "hsl(var(--border))" }} />
-
- {/* Pinned threads as icons */}
- <div className="flex flex-col items-center gap-1">
- {pinnedThreads.map((thread, i) => (
- <motion.button
- key={`pinned-c-${i}`}
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--primary) / 0.06)" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Pin size={14} />
- <div className="lhs-tooltip">
- <div className="font-medium">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">{formatThreadDate(thread.createdAt)}</div>
+ <div className="la-strip-foot">
+ <button type="button" className="la-strip-btn la-tip" data-tip="AI Settings" aria-label="AI Settings" onClick={() => setSettingsOpen(true)}>
+ <Settings size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Help" aria-label="Help">
+ <HelpCircle size={16} strokeWidth={1.5} />
+ </button>
  </div>
- </motion.button>
- ))}
  </div>
-
- <div className="w-6 h-px rounded-full mx-auto my-1.5" style={{ background: "hsl(var(--border))" }} />
-
- {/* Recent threads as icons */}
- <div className="flex flex-col items-center gap-1">
- {recentThreads.slice(0, 5).map((thread, i) => (
- <motion.button
- key={`recent-c-${i}`}
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--primary) / 0.06)" }}
- whileTap={{ scale: 0.92 }}
- className="w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground) / 0.55)", background: "transparent", border: "1px solid transparent" }}
- >
- <MessageSquare size={13} />
- <div className="lhs-tooltip">
- <div className="font-medium">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">{formatThreadDate(thread.createdAt)}</div>
- </div>
- </motion.button>
- ))}
- </div>
-
- {/* Bottom utility icons: AI Settings, Credit Usage, Help */}
- <div className="mt-auto pb-3 flex flex-col items-center gap-1.5">
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.92 }}
- onClick={() => setSettingsOpen(true)}
- className="w-9 h-9 rounded-xl flex items-center justify-center relative group cursor-pointer transition-all duration-200"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Settings size={15} />
- <div className="lhs-tooltip">AI Settings</div>
- </motion.button>
- </div>
- </>
  ) : (
- /* ─── Expanded full view ─── */
- <>
- <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "none" }}>
- {/* Logo + collapse toggle */}
- <div className="flex items-center gap-2 px-4 pt-4 pb-3">
- <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-grad-sm" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad-sm)" />
- </svg>
- <span className="text-lg font-bold" style={{ background: "linear-gradient(135deg, #9747FF, #115697)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Luka</span>
- <motion.button
- whileHover={{ scale: 1.12, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(true)}
- className="ml-auto w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.4)",
- border: "1px solid hsl(var(--border) / 0.5)",
- }}
- title="Collapse sidebar"
- >
- <ChevronsLeft size={15} />
- </motion.button>
- </div>
-
- {/* Start new thread */}
- <div className="px-3 mb-3">
- <motion.button
- whileHover={{ scale: 1.01, x: 2 }}
- whileTap={{ scale: 0.98 }}
- className="luka-new-thread-btn"
- >
- <PlusCircle size={16} />
- <span>Start new thread</span>
- </motion.button>
- </div>
-
- {/* Search */}
- <div className="px-3 mb-4">
- <div className="relative">
- <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+ /* ─── Expanded rail ─── */
+ <div className="flex flex-col h-full" style={{ width: 291 }}>
+ <div className="la-rail-top">
+ <label className="la-search">
+ <Search size={14} strokeWidth={1.5} />
  <input
  type="text"
- placeholder="Search"
+ placeholder="Search threads"
+ aria-label="Search threads"
  value={threadSearch}
  onChange={(e) => setThreadSearch(e.target.value)}
- className="luka-thread-search"
  />
- </div>
+ <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
+ </label>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-btn-new" aria-label="New thread">
+ <Plus size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom"><p>New thread</p></TooltipContent>
+ </Tooltip>
  </div>
 
- {/* Pinned */}
- <div className="px-4 mb-1">
- <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pinned</span>
- </div>
- <div className="px-2 mb-4">
- {pinnedThreads.map((thread, i) => (
+ <div className="la-reel">
+ {(() => {
+ const q = threadSearch.trim().toLowerCase();
+ const match = (t: ThreadItem) => !q || t.name.toLowerCase().includes(q);
+ const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const visibleRecents = q || showAllRecents ? recents : recents.slice(0, 8);
+ const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
+ return (
+ <>
+ {pinned.length > 0 && (
+ <>
+ <div className="la-sec"><Pin size={14} strokeWidth={1.5} />Pinned</div>
+ {pinned.map(({ t, i }) => (
  <ThreadRow
  key={`pinned-${i}`}
- thread={thread}
- icon={<Pin size={13} className="text-muted-foreground shrink-0" />}
+ thread={t}
+ icon={rowIcon}
  isPinned
  onPinToggle={() => unpinThread(i)}
  onDelete={() => deletePinned(i)}
  />
  ))}
- </div>
-
- {/* Recents */}
- <div className="px-4 mb-1">
- <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recents</span>
- </div>
- <div className="px-2">
- {recentThreads.map((thread, i) => (
+ </>
+ )}
+ <div className="la-sec"><Clock size={14} strokeWidth={1.5} />Recents</div>
+ {visibleRecents.map(({ t, i }) => (
  <ThreadRow
  key={`recent-${i}`}
- thread={thread}
- icon={<MessageSquare size={13} className="text-muted-foreground shrink-0" />}
+ thread={t}
+ icon={rowIcon}
  isPinned={false}
  onPinToggle={() => pinThread(i)}
  onDelete={() => deleteRecent(i)}
  />
  ))}
- </div>
-
- {/* View all */}
- <div className="px-4 pt-3 pb-4">
- <motion.button
- whileHover={{ x: 2 }}
- className="text-sm font-medium"
- style={{ color: "hsl(var(--link-color))" }}
- >
- View all
- </motion.button>
- </div>
- </div>
-
- {/* Bottom utility menu — AI Settings */}
- <div className="border-t" style={{ borderColor: "hsl(var(--border))" }}>
- <div className="px-2 pt-2 pb-1">
- <motion.button
- whileHover={{ x: 2, backgroundColor: "hsl(270 60% 55% / 0.06)" }}
- whileTap={{ scale: 0.99 }}
- onClick={() => setSettingsOpen(true)}
- className="luka-thread-item w-full"
- >
- <Settings size={14} className="text-muted-foreground shrink-0" />
- <span className="truncate">AI Settings</span>
- </motion.button>
- </div>
- </div>
- </>
+ {q && pinned.length === 0 && recents.length === 0 && (
+ <div className="la-empty-note">No threads match “{threadSearch.trim()}”</div>
  )}
+ {!q && recents.length > 8 && (
+ <button type="button" className="la-show-more" onClick={() => setShowAllRecents((v) => !v)}>
+ <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
+ {showAllRecents ? "Show less" : "Show more"}
+ </button>
+ )}
+ </>
+ );
+ })()}
  </div>
- </motion.div>
+
+ <div className="la-rail-foot">
+ <button type="button" onClick={() => setSettingsOpen(true)}>
+ <Settings size={16} strokeWidth={1.5} />AI Settings
+ </button>
+ <button type="button">
+ <HelpCircle size={16} strokeWidth={1.5} />Help
+ </button>
+ </div>
+ </div>
+ )}
+ </motion.aside>
  )}
 
  {/* Main area */}
- <div className={cn("bg-card border-l relative flex", pbcViewingDoc ? "flex-row flex-1" : "flex-1 flex-col")} style={{ borderColor: "hsl(var(--border))" }}>
+ <div className={cn("la-main relative flex", pbcViewingDoc ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
- <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r border-border shrink-0" : "flex-1")} style={pbcViewingDoc ? { borderColor: "hsl(var(--border))" } : undefined}>
+ <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : "flex-1")} style={pbcViewingDoc ? { borderColor: "var(--la-line)" } : undefined}>
  {/* Header */}
- <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "hsl(var(--border))" }}>
- {/* Left controls — hamburger when threads sidebar collapsed, spacer otherwise for visual balance */}
- <div className="flex items-center gap-1 shrink-0">
- {activeTab === "threads" && threadsSidebarCollapsed ? (
+ <div className="la-bar">
+ {/* Left: menu toggle */}
+ <div className="la-bar-l">
+ {activeTab === "threads" && !threadsSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(false)}
- className="action-icon"
- style={{ color: "hsl(0 0% 0%)" }}
- >
- <Menu size={18} />
- </motion.button>
+ <button type="button" className="la-icon-btn" aria-label="Collapse menu" onClick={() => setThreadsSidebarCollapsed(true)}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open Threads</p></TooltipContent>
+ <TooltipContent side="bottom"><p>Collapse menu</p></TooltipContent>
  </Tooltip>
  ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setWorkspaceSidebarCollapsed(false)}
- className="action-icon"
- style={{ color: "hsl(0 0% 0%)" }}
- >
- <Menu size={18} />
- </motion.button>
+ <button type="button" className="la-icon-btn" aria-label="Open workspace menu" onClick={() => setWorkspaceSidebarCollapsed(false)}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
  <TooltipContent side="bottom"><p>Open Workspace</p></TooltipContent>
  </Tooltip>
- ) : (
- <span className="action-icon w-8 h-8 invisible" />
- )}
- <span className="action-icon w-8 h-8 invisible" />
- <span className="action-icon w-8 h-8 invisible" />
- <span className="action-icon w-8 h-8 invisible" />
+ ) : null}
  </div>
 
- {/* Tabs — pill switch */}
- <div className="flex-1 flex items-center justify-center">
- <div
- className="relative flex items-center gap-1 rounded-full p-1"
- style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
- boxShadow: "0 6px 18px -8px hsl(250 40% 40% / 0.18), 0 1px 2px hsl(220 30% 50% / 0.05)",
- }}
- >
+ {/* Threads / Workspace toggle */}
+ <div className="la-seg" role="tablist" aria-label="Luka mode">
+ <span
+ className="la-seg-thumb"
+ aria-hidden="true"
+ style={{ left: 3, width: activeTab === "threads" ? 101 : 118, transform: `translateX(${activeTab === "threads" ? 0 : 103}px)` }}
+ />
  {([
- { id: "threads", label: "Threads", icon: MessageCircle },
- { id: "workspace", label: "Workspace", icon: Zap },
+ { id: "threads", label: "Threads", icon: MessagesSquare, w: 101 },
+ { id: "workspace", label: "Workspace", icon: Zap, w: 118 },
  ] as const).map((tab) => {
  const isActive = activeTab === tab.id;
  const Icon = tab.icon;
  return (
- <motion.button
+ <button
  key={tab.id}
+ type="button"
+ role="tab"
+ aria-selected={isActive}
+ style={{ width: tab.w, justifyContent: "center" }}
  onClick={() => {
  setActiveTab((prevTab) => {
  if (tab.id === "workspace" && prevTab !== "workspace") {
  threadsFullscreenRef.current = isFullscreen;
  setIsFullscreen(true);
- setThreadsSidebarCollapsed(true);
  } else if (tab.id === "threads" && prevTab === "workspace") {
  setIsFullscreen(threadsFullscreenRef.current);
  }
  return tab.id;
  });
  }}
- whileTap={{ scale: 0.96 }}
- className="relative z-10 pl-2.5 pr-5 py-1.5 rounded-full text-sm font-semibold transition-colors duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer"
- style={{
- color: isActive ? "hsl(0 0% 100%)" : "hsl(222 30% 18%)",
- }}
  >
- <motion.div
- className="absolute inset-0 rounded-full"
- initial={false}
- animate={{ opacity: isActive ? 1 : 0 }}
- transition={{ duration: 0.15 }}
- style={{
- background: "linear-gradient(135deg, #6C2FF2 0%, #8A5BFF 55%, #B084FF 100%)",
- boxShadow: "0 6px 16px -6px hsl(265 80% 55% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)",
- }}
- />
- <Icon size={14} className="relative z-10" />
- <span className="relative z-10">{tab.label}</span>
- </motion.button>
+ <Icon size={14} strokeWidth={1.5} />
+ {tab.label}
+ </button>
  );
  })}
  </div>
- </div>
 
  {/* Window controls */}
- <div className="flex items-center gap-1 shrink-0">
+ <div className="la-bar-r">
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={handleOpenNewWindow} className="action-icon" aria-label="Open in new window">
- <ExternalLink size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open in new window</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={activeTab === "workspace" ? undefined : { scale: 1.1 }}
- whileTap={activeTab === "workspace" ? undefined : { scale: 0.9 }}
- onClick={activeTab === "workspace" ? undefined : handleFullscreen}
- disabled={activeTab === "workspace"}
- className={`action-icon ${isFullscreen ? "action-icon-active" : ""} ${activeTab === "workspace" ? "action-icon-disabled" : ""}`}
- aria-label={activeTab === "workspace" ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}
- >
- {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{activeTab === "workspace" ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={handleMinimize} className="action-icon" aria-label={isMinimized ? "Restore" : "Minimize"}>
- <Minus size={16} />
- </motion.button>
+ <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
+ <Minus size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
  <TooltipContent side="bottom"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => onOpenChange(false)} className="action-icon" aria-label="Close">
- <X size={16} />
- </motion.button>
+ <button
+ type="button"
+ onClick={activeTab === "workspace" ? undefined : handleFullscreen}
+ disabled={activeTab === "workspace"}
+ className={cn("la-icon-btn", isFullscreen && "is-on")}
+ aria-pressed={isFullscreen}
+ aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Exit expanded view" : "Expand"}
+ >
+ {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Exit expanded view" : "Expand"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={handleOpenNewWindow} className="la-icon-btn" aria-label="Pop out">
+ <ExternalLink size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom"><p>Pop out</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label="Close">
+ <X size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
  <TooltipContent side="bottom"><p>Close</p></TooltipContent>
  </Tooltip>
@@ -1627,21 +1480,17 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {activeTab === "threads" ? (
  <>
  {/* Context bar */}
- <div className="flex items-center gap-3 px-4 py-2.5 border-b relative" style={{ borderColor: "hsl(var(--border))" }}>
- <motion.button
- whileHover={{ backgroundColor: "hsl(var(--muted) / 0.6)" }}
- whileTap={{ scale: 0.98 }}
+ <div className="la-sub">
+ <button
+ type="button"
  onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
- className="flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors"
+ className="la-eng-pick"
+ aria-expanded={showEngagementTray}
  >
- <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
- <Inbox size={14} className="text-muted-foreground" />
- </div>
- <span className="text-sm font-medium text-foreground">
- {selectedEngagement ? selectedEngagement.id : "Select Engagement"}
- </span>
- <ChevronDown size={14} className={`text-muted-foreground transition-transform ${showEngagementTray ? "rotate-180" : ""}`} />
- </motion.button>
+ <Briefcase size={14} strokeWidth={1.5} />
+ <span>{selectedEngagement ? selectedEngagement.id : "Select engagement"}</span>
+ <ChevronDown size={14} strokeWidth={1.5} style={{ transition: "transform .2s", transform: showEngagementTray ? "rotate(180deg)" : undefined }} />
+ </button>
  {(() => {
  const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
  const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
@@ -2447,7 +2296,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ duration: 0.25 }}
  className="flex justify-end"
  >
- <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-primary text-primary-foreground px-3.5 py-2 text-sm leading-relaxed" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+ <div className="la-msg-u">
  {msg.text}
  </div>
  </motion.div>
@@ -2465,7 +2314,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  className="luka-prompt-chip"
  onClick={() => handleInitialAiChip(prompt)}
  >
- <span style={{ color: "hsl(207 71% 38%)", fontWeight: 700 }}>/</span>{prompt.replace(/^\//, "")}
+ {prompt.replace(/^\//, "")}
  </motion.button>
  ))}
  </div>
@@ -2498,53 +2347,30 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <div ref={aiConvBottomRef} />
  </div>
  ) : (
- <div className="flex-1 flex flex-col items-center justify-center luka-chat-body">
+ <div className="flex-1 flex flex-col items-center justify-center luka-chat-body" style={{ position: "relative" }}>
+ <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  <motion.div
- initial={{ scale: 0.8, opacity: 0 }}
- animate={{ scale: 1, opacity: 1 }}
- transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
- className="flex flex-col items-center gap-5"
+ initial={{ y: 8, opacity: 0 }}
+ animate={{ y: 0, opacity: 1 }}
+ transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+ className="la-welcome relative flex flex-col items-center text-center px-6"
  >
- <motion.div
- className="luka-bolt-icon"
- animate={{
- scale: [1, 1.06, 1],
- boxShadow: [
- "0 0 0px hsla(270, 65%, 64%, 0.15)",
- "0 0 24px hsla(270, 65%, 64%, 0.25)",
- "0 0 0px hsla(270, 65%, 64%, 0.15)",
- ],
- }}
- transition={{
- duration: 3,
- repeat: Infinity,
- ease: "easeInOut",
- }}
- >
- <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
- <defs>
- <linearGradient id="luka-grad" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#9747FF" />
- <stop offset="100%" stopColor="#115697" />
- </linearGradient>
- </defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad)" />
- </svg>
- </motion.div>
- <h3 className="text-xl font-semibold text-foreground">How can I help you today?</h3>
+ <div className="la-orb" style={{ marginBottom: 20 }} aria-hidden="true" />
+ <h2>Welcome back</h2>
+ <p>How can I help you today?</p>
 
  {/* Quick prompts */}
- <div className="flex flex-wrap items-center justify-center gap-2 max-w-sm">
- {quickPrompts.map((prompt) => (
- <motion.button
+ <div className="flex flex-wrap items-center justify-center gap-2" style={{ marginTop: 24, maxWidth: 520 }}>
+ {quickPrompts.map((prompt, idx) => (
+ <button
  key={prompt}
- whileHover={{ scale: 1.04, y: -1 }}
- whileTap={{ scale: 0.97 }}
+ type="button"
  className="luka-prompt-chip"
  onClick={() => handlePromptSelect({ kind: "generic", label: prompt.replace(/^\//, "") })}
  >
- <span style={{ color: "hsl(207 71% 38%)", fontWeight: 700 }}>/</span>{prompt.replace(/^\//, "")}
- </motion.button>
+ {prompt.replace(/^\//, "")}
+ {idx === 0 && <span className="la-sugg">Suggested</span>}
+ </button>
  ))}
  </div>
  </motion.div>
@@ -2554,7 +2380,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
  {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
- <div className="px-4 pb-4 pt-2 relative">
+ <div className="la-composer-wrap">
  {/* Prompt Window */}
  <AnimatePresence>
  {showPromptWindow && (
@@ -2631,11 +2457,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  value={inputValue}
  onChange={handleInputChange}
  onKeyDown={handleInputKeyDown}
- placeholder="Type / for prompts or just ask anything..."
+ placeholder="Ask Luka anything"
  rows={1}
  className="luka-input luka-input-autoresize"
  />
- <div className="flex items-center justify-between pt-1 px-1">
+ <div className="la-c-row flex items-center justify-between">
  <div className="flex items-center gap-2">
  {/* + Button with Tray */}
  <div ref={plusTrayRef} style={{ position: "relative" }}>
@@ -2645,6 +2471,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
  whileTap={{ scale: 0.9 }}
  onClick={() => setShowPlusTray(prev => !prev)}
+ className={cn("la-chip", showPlusTray && "is-open")}
+ aria-label="Add files and connectors"
  style={{
  width: 30, height: 30, borderRadius: 8,
  display: "flex", alignItems: "center", justifyContent: "center",
@@ -2798,6 +2626,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
  whileTap={{ scale: 0.9 }}
  onClick={() => setShowEngagementTray((v) => !v)}
+ className="la-chip"
+ aria-label="Select engagement"
  style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}
  >
  <Inbox size={15} strokeWidth={2.2} />
@@ -2960,6 +2790,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  whileTap={inputValue.trim() && !isEnhancing ? { scale: 0.9 } : {}}
  onClick={handleEnhancePrompt}
  disabled={!inputValue.trim() || isEnhancing}
+ className="la-chip"
+ aria-label="Improve prompt"
  style={{
  position: "relative",
  width: 30,
@@ -3036,7 +2868,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }} whileTap={{ scale: 0.9 }} style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}>
+ <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="la-chip" aria-label="Dictate" style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
  <Mic size={15} strokeWidth={2.2} />
  </motion.button>
  </TooltipTrigger>
@@ -3051,8 +2883,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  whileTap={inputValue.trim() ? { scale: 0.9 } : {}}
  className={`luka-send-btn ${inputValue.trim() ? "enabled" : ""}`}
  disabled={!inputValue.trim()}
+ aria-label="Send"
  >
- <Send size={15} strokeWidth={2.2} />
+ <ArrowUp size={16} strokeWidth={1.75} />
  </motion.button>
  </TooltipTrigger>
  <TooltipContent side="top" sideOffset={6}>
@@ -3062,6 +2895,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  </div>
  </div>
+ <div className="la-hint">Type / for prompts</div>
  </div>
  )}
  </>
