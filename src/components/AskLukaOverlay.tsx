@@ -220,9 +220,9 @@ const ThreadRow = ({ thread, icon, isPinned, onPinToggle, onDelete }: ThreadRowP
  </DropdownMenu>
  </div>
  </TooltipTrigger>
- <TooltipContent side="right" className="max-w-xs">
- <div className="font-medium text-xs">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">Created {formatThreadDate(thread.createdAt)}</div>
+ <TooltipContent side="bottom" align="start" sideOffset={4} className="la-tooltip max-w-[240px]">
+ <div className="truncate">{thread.name}</div>
+ <div className="opacity-70">Started {formatThreadDate(thread.createdAt)}</div>
  </TooltipContent>
  </Tooltip>
  </TooltipProvider>
@@ -1208,82 +1208,65 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const isWorkspace = activeTab === "workspace";
  const isPostAutomation = false;
 
- return (
- <AnimatePresence>
- {open && (
- <>
- {/* Overlay */}
- <motion.div
- initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
- exit={{ opacity: 0 }}
- transition={{ duration: 0.2 }}
- className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)" }}
- onClick={() => onOpenChange(false)}
- />
+ /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
+ const [railPeek, setRailPeek] = useState(false);
+ const railRef = useRef<HTMLElement>(null);
+ const railSearchRef = useRef<HTMLInputElement>(null);
+ const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
- {/* Panel */}
- <motion.div
- initial={{ x: "100%", opacity: 0.6 }}
- animate={
- isFullscreen
- ? { x: 0, y: 0, opacity: 1, width: "calc(100vw - 32px)" }
- : isMinimized
- ? { x: 0, y: "calc(100% - 68px)", opacity: 1, width: isWorkspace ? 640 : threadsSidebarCollapsed ? 704 : 932 }
- : { x: 0, y: 0, opacity: 1, width: isWorkspace ? 640 : threadsSidebarCollapsed ? 704 : 932 }
- }
- exit={{ x: "110%", opacity: 0.6 }}
- transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- className="luka-alive fixed z-50 flex"
- style={{ top: isFullscreen ? 16 : 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)" }}
- >
- {/* LHS rail — only show in threads mode */}
- {!isWorkspace && !isPostAutomation && (
- <motion.aside
- className="la-rail"
- aria-label="Thread history"
- initial={false}
- animate={{ width: threadsSidebarCollapsed ? 64 : 292 }}
- transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
- >
- {threadsSidebarCollapsed ? (
- /* ─── Collapsed icon strip ─── */
- <div className="la-strip">
- <div className="la-strip-top">
- <button type="button" className="la-strip-btn la-tip" data-tip="Open menu" aria-label="Open menu" onClick={() => setThreadsSidebarCollapsed(false)}>
- <PanelLeft size={16} strokeWidth={1.5} />
- </button>
- </div>
- <div className="la-strip-mid">
- <button type="button" className="la-btn-new la-tip" data-tip="New thread" aria-label="New thread">
- <Plus size={16} strokeWidth={1.5} />
- </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Search" aria-label="Search" onClick={() => setThreadsSidebarCollapsed(false)}>
- <Search size={16} strokeWidth={1.5} />
- </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Pinned" aria-label="Pinned" onClick={() => setThreadsSidebarCollapsed(false)}>
- <Pin size={16} strokeWidth={1.5} />
- </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Recents" aria-label="Recents" onClick={() => setThreadsSidebarCollapsed(false)}>
- <Clock size={16} strokeWidth={1.5} />
- </button>
- </div>
- <div className="la-strip-foot">
- <button type="button" className="la-strip-btn la-tip" data-tip="AI Settings" aria-label="AI Settings" onClick={() => setSettingsOpen(true)}>
- <Settings size={16} strokeWidth={1.5} />
- </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Help" aria-label="Help">
- <HelpCircle size={16} strokeWidth={1.5} />
- </button>
- </div>
- </div>
- ) : (
- /* ─── Expanded rail ─── */
+ useEffect(() => {
+ if (!threadsSidebarCollapsed) setRailPeek(false);
+ }, [threadsSidebarCollapsed]);
+ useEffect(() => () => { if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current); }, []);
+
+ const openRailPeek = useCallback(() => {
+ if (!threadsSidebarCollapsed) return;
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ setRailPeek(true);
+ }, [threadsSidebarCollapsed]);
+
+ const closeRailPeek = useCallback(() => {
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ railLeaveTimer.current = setTimeout(() => {
+ const a = document.activeElement;
+ // Stay open while typing in the search field or using a row's menu
+ if (a && railRef.current?.contains(a) && a.tagName === "INPUT") return;
+ if (document.querySelector('[role="menu"][data-state="open"]')) return;
+ setRailPeek(false);
+ }, 160);
+ }, []);
+
+ const pinRailOpen = useCallback(() => {
+ setRailPeek(false);
+ setThreadsSidebarCollapsed(false);
+ }, []);
+
+ const focusRailSearch = useCallback(() => {
+ if (threadsSidebarCollapsed) setRailPeek(true);
+ requestAnimationFrame(() => {
+ railSearchRef.current?.focus();
+ railSearchRef.current?.select();
+ });
+ }, [threadsSidebarCollapsed]);
+
+ const handleNewThread = useCallback(() => {
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setAiConversation([]);
+ setAiConversationTyping(false);
+ setInputValue("");
+ setThreadSearch("");
+ setRailPeek(false);
+ requestAnimationFrame(() => inputRef.current?.focus());
+ }, []);
+
+ const renderRailBody = (peek: boolean) => (
  <div className="flex flex-col h-full" style={{ width: 291 }}>
  <div className="la-rail-top">
  <label className="la-search">
  <Search size={14} strokeWidth={1.5} />
  <input
+ ref={railSearchRef}
  type="text"
  placeholder="Search threads"
  aria-label="Search threads"
@@ -1294,12 +1277,22 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </label>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-btn-new" aria-label="New thread">
+ <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
  <Plus size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>New thread</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
  </Tooltip>
+ {peek && (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-strip-btn la-pin-open" aria-label="Keep menu open" onClick={pinRailOpen}>
+ <Pin size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Keep menu open</p></TooltipContent>
+ </Tooltip>
+ )}
  </div>
 
  <div className="la-reel">
@@ -1354,13 +1347,106 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  <div className="la-rail-foot">
  <button type="button" onClick={() => setSettingsOpen(true)}>
- <Settings size={16} strokeWidth={1.5} />AI Settings
+ <Settings size={16} strokeWidth={1.5} />Settings
  </button>
  <button type="button">
  <HelpCircle size={16} strokeWidth={1.5} />Help
  </button>
  </div>
  </div>
+ );
+
+ return (
+ <AnimatePresence>
+ {open && (
+ <>
+ {/* Overlay */}
+ <motion.div
+ initial={{ opacity: 0 }}
+ animate={{ opacity: 1 }}
+ exit={{ opacity: 0 }}
+ transition={{ duration: 0.2 }}
+ className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)" }}
+ onClick={() => onOpenChange(false)}
+ />
+
+ {/* Panel */}
+ <motion.div
+ initial={{ x: "100%", opacity: 0.6 }}
+ animate={
+ isFullscreen
+ ? { x: 0, y: 0, opacity: 1, width: "calc(100vw - 32px)" }
+ : isMinimized
+ ? { x: 0, y: "calc(100% - 68px)", opacity: 1, width: isWorkspace ? 640 : 932 }
+ : { x: 0, y: 0, opacity: 1, width: isWorkspace ? 640 : 932 }
+ }
+ exit={{ x: "110%", opacity: 0.6 }}
+ transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
+ className="luka-alive fixed z-50 flex"
+ style={{ top: isFullscreen ? 16 : 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)" }}
+ >
+ {/* LHS rail — only show in threads mode */}
+ {!isWorkspace && !isPostAutomation && (
+ <motion.aside
+ ref={railRef}
+ className={cn("la-rail", threadsSidebarCollapsed && "is-collapsed")}
+ aria-label="Thread history"
+ onMouseEnter={openRailPeek}
+ onMouseLeave={closeRailPeek}
+ onFocus={openRailPeek}
+ onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
+ initial={false}
+ animate={{ width: threadsSidebarCollapsed ? 64 : 292 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ >
+ {threadsSidebarCollapsed ? (
+ /* ─── Collapsed icon strip ─── */
+ <div className="la-strip">
+ <div className="la-strip-top">
+ <button type="button" className="la-strip-btn la-tip" data-tip="Open menu" aria-label="Open menu" onClick={pinRailOpen}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <div className="la-strip-mid">
+ <button type="button" className="la-btn-new la-tip" data-tip="New thread" aria-label="New thread" onClick={handleNewThread}>
+ <Plus size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Search" aria-label="Search" onClick={focusRailSearch}>
+ <Search size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Pinned" aria-label="Pinned" onClick={openRailPeek}>
+ <Pin size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Recents" aria-label="Recents" onClick={openRailPeek}>
+ <Clock size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <div className="la-strip-foot">
+ <button type="button" className="la-strip-btn la-tip" data-tip="Settings" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+ <Settings size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Help" aria-label="Help">
+ <HelpCircle size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <AnimatePresence>
+ {railPeek && (
+ <motion.div
+ key="rail-peek"
+ className="la-rail-peek"
+ initial={{ width: 64, opacity: 0.6 }}
+ animate={{ width: 292, opacity: 1 }}
+ exit={{ width: 64, opacity: 0 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ >
+ {renderRailBody(true)}
+ </motion.div>
+ )}
+ </AnimatePresence>
+ </div>
+ ) : (
+ /* ─── Expanded rail ─── */
+ renderRailBody(false)
  )}
  </motion.aside>
  )}
@@ -1380,7 +1466,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Collapse menu</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse menu</p></TooltipContent>
  </Tooltip>
  ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
  <Tooltip>
@@ -1389,7 +1475,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open Workspace</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open Workspace</p></TooltipContent>
  </Tooltip>
  ) : null}
  </div>
@@ -1441,7 +1527,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Minus size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
@@ -1456,7 +1542,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Exit expanded view" : "Expand"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Exit expanded view" : "Expand"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
@@ -1464,7 +1550,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <ExternalLink size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Pop out</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Pop out</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
@@ -1472,7 +1558,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <X size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
  </Tooltip>
  </div>
  </div>
@@ -1667,7 +1753,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <X size={14} className="text-foreground" />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
  </Tooltip>
  </div>
  </div>
@@ -2488,7 +2574,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </motion.div>
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Add files & connectors
  </TooltipContent>
  </Tooltip>
@@ -2633,7 +2719,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Inbox size={15} strokeWidth={2.2} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Select Engagement
  </TooltipContent>
  </Tooltip>
@@ -2652,7 +2738,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <ChevronDown size={14} strokeWidth={2.2} className="ml-0.5 opacity-60" style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Change AI model
  </TooltipContent>
  </Tooltip>
@@ -2864,7 +2950,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </AnimatePresence>
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" className="text-xs">Enhance your prompt with Luka</TooltipContent>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">Enhance your prompt with Luka</TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
@@ -2872,15 +2958,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Mic size={15} strokeWidth={2.2} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Voice input
  </TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={inputValue.trim() ? { scale: 1.1 } : {}}
- whileTap={inputValue.trim() ? { scale: 0.9 } : {}}
  className={`luka-send-btn ${inputValue.trim() ? "enabled" : ""}`}
  disabled={!inputValue.trim()}
  aria-label="Send"
@@ -2888,7 +2972,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <ArrowUp size={16} strokeWidth={1.75} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Send message
  </TooltipContent>
  </Tooltip>

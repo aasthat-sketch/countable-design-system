@@ -78,6 +78,8 @@
   background: none;
   font: inherit;
   font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
   color: var(--la-text);
 }
 .luka-alive .la-search input::placeholder { color: var(--la-text-2); }
@@ -89,6 +91,7 @@
   height: 20px;
   padding: 0 4px;
   font-size: 11px;
+  font-weight: 400;
   color: var(--la-text);
   background: var(--la-white);
   border: 1px solid var(--la-field-line);
@@ -168,6 +171,7 @@
   height: 40px;
   padding: 0 12px;
   font-size: 15px;
+  font-weight: 400;
   border-radius: 8px;
   color: var(--la-text);
   transition: background 0.12s var(--la-ease);
@@ -216,6 +220,26 @@
   transition: background 0.12s var(--la-ease);
 }
 .luka-alive .la-strip-btn:hover { background: var(--la-tint-5); }
+
+/* Collapsed rail: the 64px strip keeps its slot; the full rail peeks over the
+   chat on hover/focus, so the panel width never changes. */
+.luka-alive .la-rail.is-collapsed { overflow: visible; z-index: 20; }
+.luka-alive .la-rail.is-collapsed .la-strip { position: relative; }
+.luka-alive .la-rail-peek {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--la-white);
+  border-right: 1px solid var(--la-line);
+  border-radius: 16px 0 0 16px;
+  box-shadow: 0 8px 30px rgba(91, 95, 219, 0.12), 0 1px 2px rgba(0, 0, 0, 0.04);
+  z-index: 2;
+}
+.luka-alive .la-pin-open { color: var(--la-text); }
 
 /* ---------- Main column ---------- */
 .luka-alive .la-main { position: relative; background: transparent; }
@@ -392,7 +416,7 @@
   padding: 0 7px;
   border-radius: 999px;
   font-size: 10.5px;
-  font-weight: 400;
+  font-weight: 500;
   color: var(--la-text-2);
   background: #fff;
   border: 1px solid rgba(91, 95, 219, 0.22);
@@ -433,6 +457,7 @@
 .luka-alive .luka-input {
   display: block;
   font-size: 15px;
+  font-weight: 400;
   line-height: 1.5;
   padding: 14px 16px 4px;
   min-height: 48px;
@@ -469,15 +494,19 @@
 
 .luka-alive .luka-send-btn,
 .luka-alive .luka-send-btn.enabled {
+  display: grid;
+  place-items: center;
   width: 32px;
   height: 32px;
   border-radius: 999px;
   color: #fff;
-  background: linear-gradient(180deg, var(--la-accent-hi) 0%, var(--la-accent) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18);
+  background: var(--la-accent);
+  opacity: 1;
+  box-shadow: none;
+  transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
 }
-.luka-alive .luka-send-btn:not(.enabled) { box-shadow: none; opacity: 0.72; }
-.luka-alive .luka-send-btn.enabled:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(91, 95, 219, 0.28); }
+.luka-alive .luka-send-btn.enabled { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18); }
+.luka-alive .luka-send-btn.enabled:hover { transform: translateY(-1px); }
 
 .luka-alive .la-hint { font-size: 12px; color: var(--la-text-2); text-align: center; margin-top: 8px; }
 
@@ -486,6 +515,21 @@
   border-color: rgba(91, 95, 219, 0.1);
   box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 10px 28px rgba(91, 95, 219, 0.12);
 }
+
+/* Tooltips opened from the panel. Radix portals them to <body>, so they sit
+   outside .luka-alive; only elements given .la-tooltip are affected. */
+.la-tooltip.la-tooltip { /* doubled: beats the platform's .text-sm !important */
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+  background: #181b1f !important;
+  color: #fff !important;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  box-shadow: none !important;
+}
+.la-tooltip.la-tooltip > span:last-child { display: none; } /* no arrow */
 
 /* Tooltips used by the collapsed strip */
 .luka-alive .la-tip { position: relative; }
