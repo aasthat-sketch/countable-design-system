@@ -837,11 +837,16 @@
 .luka-alive .la-seg button:not([aria-selected="true"]):hover { box-shadow: inset 0 -2px 0 rgba(75, 85, 99, 0.45); }
 .luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-accent); }
 /* Rail text: thread names dark and regular; section labels and footer links medium gray */
-.luka-alive .luka-thread-item:not(.is-active) { color: #1f2328; font-weight: 400; opacity: 1; }
-.luka-alive .la-sec,
-.luka-alive .la-sec svg.lucide,
-.luka-alive .la-rail-foot button,
-.luka-alive .la-rail-foot button svg.lucide { color: #6b7076; }
+/* Doubled .luka-alive raises specificity so no platform rule (e.g. .luka-thread-item,
+   button { color: inherit }) can win; platform CSS is untouched. */
+.luka-alive.luka-alive .luka-thread-item:not(.is-active),
+.luka-alive.luka-alive .luka-thread-item:not(.is-active) > span.truncate { color: #1f2328; font-weight: 400; opacity: 1; }
+.luka-alive.luka-alive .la-sec,
+.luka-alive.luka-alive .la-sec svg.lucide,
+.luka-alive.luka-alive .la-rail-foot button,
+.luka-alive.luka-alive .la-rail-foot button svg.lucide { color: #6b7076; opacity: 1; }
+.luka-alive.luka-alive .la-seg button:not([aria-selected="true"]),
+.luka-alive.luka-alive .la-seg button:not([aria-selected="true"]) svg.lucide { color: #4b5563; opacity: 1; }
 .luka-alive .la-spin { animation: la-spin 0.9s linear infinite; }
 @keyframes la-spin { to { transform: rotate(360deg); } }
 
