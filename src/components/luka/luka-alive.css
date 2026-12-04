@@ -202,7 +202,6 @@
 /* Status sits left of the name, in the icon slot */
 .luka-alive .la-ri { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
 .luka-alive .la-ri-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--la-accent); }
-.luka-alive .luka-thread-item.st-r { font-weight: 500; }
 
 /* Working: no fill, a faint lavender shimmer moving across the row */
 .luka-alive .luka-thread-item.st-p { overflow: hidden; }
@@ -837,6 +836,12 @@
 .luka-alive .la-seg button:not([aria-selected="true"]) svg.lucide { color: #4b5563; opacity: 1; }
 .luka-alive .la-seg button:not([aria-selected="true"]):hover { box-shadow: inset 0 -2px 0 rgba(75, 85, 99, 0.45); }
 .luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-accent); }
+/* Rail text: thread names dark and regular; section labels and footer links medium gray */
+.luka-alive .luka-thread-item:not(.is-active) { color: #1f2328; font-weight: 400; opacity: 1; }
+.luka-alive .la-sec,
+.luka-alive .la-sec svg.lucide,
+.luka-alive .la-rail-foot button,
+.luka-alive .la-rail-foot button svg.lucide { color: #6b7076; }
 .luka-alive .la-spin { animation: la-spin 0.9s linear infinite; }
 @keyframes la-spin { to { transform: rotate(360deg); } }
 
