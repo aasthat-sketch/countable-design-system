@@ -67,6 +67,9 @@ import {
  HelpCircle,
  Download,
  Square,
+ ArrowLeft,
+ PanelRightClose,
+ ChevronRight,
  Scale,
  FileSearch,
  NotebookPen,
@@ -82,6 +85,14 @@ import {
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
+import {
+ DropdownMenu,
+ DropdownMenuContent,
+ DropdownMenuItem,
+ DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /* ── Interfaces (preserved from design system for backward compat) ── */
 
@@ -158,6 +169,7 @@ const initialPinnedThreads: ThreadItem[] = [
 ];
 
 const initialRecentThreads: ThreadItem[] = [
+ { id: "r0", name: "Bank Reconciliation — October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
  { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
  { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", status: "ready", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
  { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", status: "needs-input", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
@@ -189,7 +201,18 @@ const formatThreadDate = (d: Date) =>
  });
 
 /* ── Demo conversation (UI only, no real APIs) ── */
-type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string };
+type DemoFile = { name: string; versions: string[]; pages: number };
+type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string; file?: DemoFile };
+
+// Demo bank statement shown in the file preview (UI only)
+const BANK_STATEMENT_ROWS: [string, string, string][] = [
+ ["Oct 1, 2026", "Opening balance", "$478,960.00"],
+ ["Oct 6, 2026", "Deposit — customer receipts", "$126,400.00"],
+ ["Oct 9, 2026", "Cheque #1043 — Halton Steel Supply", "($18,250.00)"],
+ ["Oct 15, 2026", "Payroll — Oct 1–15", "($64,980.00)"],
+ ["Oct 31, 2026", "Bank fees", "($145.00)"],
+ ["Oct 31, 2026", "Closing balance", "$521,985.00"],
+];
 type DemoMsg =
  | { role: "user"; text: string }
  | { role: "luka"; reply: DemoReply; workedFor: number }
@@ -234,7 +257,24 @@ const demoReplyFor = (prompt: string, eng: string): DemoReply => {
  };
 };
 
-const seedConvo = (t: ThreadItem): DemoMsg[] => [
+const SEED_CONVOS: Record<string, DemoMsg[]> = {
+ r0: [
+ { role: "user", text: "Reconcile the bank account for October 2026" },
+ {
+ role: "luka",
+ workedFor: 4,
+ reply: {
+ intro: "October is reconciled. Bank and GL agree after one outstanding cheque.",
+ cols: ["Item", "Bank", "GL", "Difference"],
+ rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "—", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
+ source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
+ file: { name: "Bank statement – October 2026.pdf", versions: ["Version 1", "Version 2", "Version 3"], pages: 3 },
+ },
+ },
+ ],
+};
+
+const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
  { role: "user", text: t.name },
  { role: "luka", reply: demoReplyFor(t.name, t.eng), workedFor: 3 + (t.id.charCodeAt(t.id.length - 1) % 6) },
 ];
@@ -769,6 +809,9 @@ export function AskLukaOverlay({
  const [demoRuns, setDemoRuns] = useState<Record<string, number>>({});
  const demoTimers = useRef<Record<string, number>>({});
  const [demoNow, setDemoNow] = useState(() => Date.now());
+ // File preview pane (demo): opens beside the chat inside the Luka window
+ const [filePreview, setFilePreview] = useState<(DemoFile & { version: number }) | null>(null);
+ const prePreviewFullscreen = useRef<boolean | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(false);
@@ -1559,7 +1602,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
  const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
 
+ const openFilePreview = (file: DemoFile) => {
+ if (!filePreview) prePreviewFullscreen.current = isFullscreen;
+ setFilePreview({ ...file, version: 0 });
+ setIsFullscreen(true);
+ };
+ const closeFilePreview = () => {
+ setFilePreview(null);
+ if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ };
+
  const openThread = (id: string) => {
+ if (filePreview) closeFilePreview();
  // Opening a "ready" thread marks it read (demo only).
  const markRead = (list: ThreadItem[]) => list.map((t) => (t.id === id && t.status === "ready" ? { ...t, status: undefined } : t));
  setPinnedThreads(markRead);
@@ -1647,6 +1702,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [threadsSidebarCollapsed]);
 
  const handleNewThread = useCallback(() => {
+ setFilePreview((fp) => {
+ if (fp && prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ return null;
+ });
  setActiveThreadId(null);
  setLiveThreadName(null);
  setEditingThreadTitle(false);
@@ -1855,11 +1915,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
 
  {/* Main area */}
- <div className={cn("la-main relative flex", pbcViewingDoc ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
+ <div className={cn("la-main relative flex", pbcViewingDoc || filePreview ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
- <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : "flex-1")} style={pbcViewingDoc ? { borderColor: "var(--la-line)" } : undefined}>
+ <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "w-[45%] border-r shrink-0" : "flex-1")} style={pbcViewingDoc || filePreview ? { borderColor: "var(--la-line)" } : undefined}>
  {/* Header */}
  <div className="la-bar">
  {/* Left: menu toggle */}
@@ -2874,6 +2934,25 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </table>
  </div>
  <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />{m.reply.source}</div>
+ {m.reply.file && (() => {
+ const file = m.reply.file;
+ const isOpen = filePreview?.name === file.name;
+ return (
+ <button
+ type="button"
+ className={cn("la-file-card", isOpen && "is-open")}
+ onClick={() => openFilePreview(file)}
+ aria-label={`Open ${file.name}`}
+ >
+ <span className="la-file-ic" aria-hidden="true"><FileText size={18} strokeWidth={1.5} /></span>
+ <span className="la-file-txt">
+ <span className="la-file-name">{file.name}</span>
+ <span className="la-file-meta">{file.versions[0]} · PDF · {file.pages} pages</span>
+ </span>
+ <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ );
+ })()}
  </div>
  </div>
  ),
@@ -3468,6 +3547,85 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  isMinimized={isMinimized}
  />
  </div>
+ {/* File preview pane (demo) — slides in beside the chat */}
+ {filePreview && !pbcViewingDoc && (
+ <section className="la-file-pane" aria-label={`Preview: ${filePreview.name}`}>
+ <div className="la-file-head">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Back to chat">
+ <ArrowLeft size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Back to chat</p></TooltipContent>
+ </Tooltip>
+ <span className="la-file-ic sm" aria-hidden="true"><FileText size={16} strokeWidth={1.5} /></span>
+ <span className="la-file-title" title={filePreview.name}>{filePreview.name}</span>
+ <DropdownMenu>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-file-ver" aria-label="Choose version">
+ {filePreview.versions[filePreview.version]}
+ <ChevronDown size={14} strokeWidth={1.5} />
+ </button>
+ </DropdownMenuTrigger>
+ <DropdownMenuContent align="start" className="la-file-ver-menu">
+ {filePreview.versions.map((v, vi) => (
+ <DropdownMenuItem key={v} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))}>
+ <span className="flex-1">{v}</span>
+ {vi === filePreview.version && <Check size={14} strokeWidth={1.75} />}
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ <div className="la-file-actions">
+ <button type="button" className="la-btn-sec" onClick={() => toast("Download started", { description: filePreview.name })}>
+ <Download size={16} strokeWidth={1.5} /> Download
+ </button>
+ <button type="button" className="la-btn-pri" onClick={() => toast.success("Saved to engagement", { description: `${filePreview.name} · ${filePreview.versions[filePreview.version]}` })}>
+ Save to engagement
+ </button>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Collapse preview">
+ <PanelRightClose size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Return to chat</p></TooltipContent>
+ </Tooltip>
+ </div>
+ </div>
+ <div className="la-file-body">
+ <div className="la-file-page">
+ <div className="la-file-page-head">
+ <div>
+ <div className="la-file-page-title">Bank statement — October 2026</div>
+ <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
+ </div>
+ <span className="la-file-page-ver">{filePreview.versions[filePreview.version]}</span>
+ </div>
+ <Table>
+ <TableHeader>
+ <TableRow>
+ <TableHead>Date</TableHead>
+ <TableHead>Description</TableHead>
+ <TableHead className="text-right">Amount</TableHead>
+ </TableRow>
+ </TableHeader>
+ <TableBody>
+ {BANK_STATEMENT_ROWS.map(([d, desc, amt]) => (
+ <TableRow key={desc}>
+ <TableCell className="whitespace-nowrap">{d}</TableCell>
+ <TableCell>{desc}</TableCell>
+ <TableCell className="text-right tabular-nums whitespace-nowrap">{amt}</TableCell>
+ </TableRow>
+ ))}
+ </TableBody>
+ </Table>
+ </div>
+ <div className="la-file-pager">Page 1 of {filePreview.pages}</div>
+ </div>
+ </section>
+ )}
  {/* Document viewer panel — workspace FinancialStatementPreview style */}
  {pbcViewingDoc && (
  <div className="flex-1 flex flex-col overflow-hidden" style={{ background: "hsl(220 30% 97%)", borderLeft: "1px solid hsl(220 20% 90%)" }}>
