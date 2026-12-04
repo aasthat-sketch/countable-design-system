@@ -21,6 +21,15 @@
   --la-ease: cubic-bezier(0.2, 0, 0, 1);
   --la-focus: 0 0 0 3px rgba(91, 95, 219, 0.14);
   --la-orb: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #5b5fdb 100%);
+  --la-orb-user: radial-gradient(circle at 34% 30%, #ffffff 0%, #f1f2f4 26%, #d3d6dc 62%, #9ea3ab 100%);
+  /* One icon gray + one hover for every icon and icon button */
+  --la-icon: #4f545a;
+  --la-icon-hover: #181b1f;
+  --la-hover-bg: rgba(91, 95, 219, 0.06);
+  /* Luka card */
+  --la-card-border: rgba(91, 95, 219, 0.1);
+  --la-card-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 10px 28px rgba(91, 95, 219, 0.08);
+  --la-card-radius: 12px;
 
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--la-text);
@@ -219,7 +228,7 @@
   color: var(--la-text);
   transition: background 0.12s var(--la-ease);
 }
-.luka-alive .la-strip-btn:hover { background: var(--la-tint-5); }
+.luka-alive .la-strip-btn:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
 
 /* Collapsed rail: the 64px strip keeps its slot; the full rail peeks over the
    chat on hover/focus, so the panel width never changes. */
@@ -266,11 +275,11 @@
   width: 30px;
   height: 30px;
   border-radius: 999px;
-  background: var(--la-pill);
-  color: #3f444a;
+  background: transparent;
+  color: var(--la-icon);
   transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
 }
-.luka-alive .la-icon-btn:hover { background: #eceef2; color: var(--la-text); }
+.luka-alive .la-icon-btn:hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-icon-hover); }
 .luka-alive .la-icon-btn.is-on { background: rgba(91, 95, 219, 0.12); color: var(--la-text); }
 .luka-alive .la-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -346,8 +355,9 @@
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: flex-start;
   min-width: 0;
-  flex: 0 1 auto;
+  flex: 1 1 auto;
   padding-left: 12px;
   border-left: 1px solid var(--la-line);
 }
@@ -609,23 +619,28 @@
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--la-text) !important;
-  transition: background 0.12s var(--la-ease), transform 0.15s var(--la-ease) !important;
+  color: var(--la-icon) !important;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease) !important;
 }
-.luka-alive .la-chip:hover:not(:disabled) { background: rgba(91, 95, 219, 0.06) !important; }
+.luka-alive .la-chip:hover:not(:disabled) { background: var(--la-hover-bg) !important; color: var(--la-icon-hover) !important; }
 .luka-alive .la-chip.is-open { background: var(--la-tint-9) !important; }
 
 .luka-alive .luka-model-badge {
-  height: 30px;
-  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 10px;
   border-radius: 999px;
-  border: 1px solid var(--la-field-line);
-  background: #fff;
-  color: var(--la-text);
+  border: 0;
+  background: transparent;
+  color: var(--la-text-2);
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
 }
-.luka-alive .luka-model-badge:hover { background: #f4f3fe; border-color: rgba(91, 95, 219, 0.3); }
+.luka-alive .luka-model-badge:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .luka-model-badge svg { color: var(--la-icon); }
 
 .luka-alive .luka-send-btn,
 .luka-alive .luka-send-btn.enabled {
@@ -683,6 +698,132 @@
   pointer-events: none;
   z-index: 30;
 }
+
+/* ---------- Icons: one set (lucide), one stroke, one gray ----------
+   16px next to text (rows, menus, pills, chips); 18px in icon-only toolbar buttons. */
+.luka-alive svg.lucide { stroke-width: 1.5; flex-shrink: 0; }
+.luka-alive :is(.luka-thread-item, .la-sec, .la-show-more, .la-rail-foot button, .la-search, .la-eng-search,
+  .la-eng-opt, .la-eng-pick, .la-seg button, .la-thread-title, .luka-model-badge, .la-act-chip, .la-act-row,
+  .la-recon-card, .la-mini-open) svg.lucide { width: 16px; height: 16px; }
+.luka-alive :is(.la-icon-btn, .la-strip-btn, .la-chip, .luka-send-btn, .la-btn-new) svg.lucide { width: 18px; height: 18px; }
+.luka-alive :is(.luka-thread-item, .la-sec, .la-rail-foot button, .la-search, .la-eng-search, .la-eng-pick,
+  .la-seg button, .la-strip-btn) svg.lucide { color: var(--la-icon); }
+.luka-alive .la-seg button[aria-selected="true"] svg.lucide { color: var(--la-text); }
+.luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-text); }
+.luka-alive .la-spin { animation: la-spin 0.9s linear infinite; }
+@keyframes la-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Avatars: Luka is the orb, the user is their initial in the same style ---------- */
+.luka-alive .la-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.luka-alive .la-avatar-luka {
+  background: var(--la-orb);
+  box-shadow: inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 2px 6px rgba(91, 95, 219, 0.1);
+  animation: la-breathe 5s ease-in-out infinite;
+}
+.luka-alive .la-avatar-luka.is-busy { animation-duration: 1.1s; }
+.luka-alive .la-avatar-user {
+  background: var(--la-orb-user);
+  box-shadow: inset 0 -2px 5px rgba(24, 27, 31, 0.14), 0 2px 6px rgba(24, 27, 31, 0.06);
+  color: var(--la-text);
+}
+
+/* ---------- Activity: chip in the context bar + Luka card panel ---------- */
+.luka-alive .la-act-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--la-field-line);
+  background: var(--la-white);
+  color: var(--la-text);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease);
+}
+.luka-alive .la-act-chip svg.lucide { color: var(--la-icon); }
+.luka-alive .la-act-chip:hover { background: var(--la-hover-bg); border-color: rgba(91, 95, 219, 0.28); }
+.luka-alive .la-act-live { width: 7px; height: 7px; border-radius: 50%; background: var(--la-accent); box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.16); animation: la-pulse 1.2s ease-in-out infinite; }
+.luka-alive .la-act-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: var(--la-card-shadow);
+}
+.luka-alive .la-act-head { display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--la-line); }
+.luka-alive .la-act-head-txt { flex: 1; min-width: 0; }
+.luka-alive .la-act-head-txt h4 { font-size: 14px; font-weight: 500; color: var(--la-text); line-height: 1.3; }
+.luka-alive .la-act-head-txt p { font-size: 12px; color: var(--la-muted); line-height: 1.3; }
+.luka-alive .la-act-list { flex: 1; overflow-y: auto; padding: 8px 8px 12px; scrollbar-width: none; }
+.luka-alive .la-act-empty { padding: 16px; text-align: center; font-size: 12px; color: var(--la-muted); }
+.luka-alive .la-act-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 8px; }
+.luka-alive .la-act-ic { display: grid; place-items: center; width: 16px; height: 20px; flex: none; color: var(--la-icon); }
+.luka-alive .la-act-row.st-processing .la-act-ic { color: var(--la-accent); }
+.luka-alive .la-act-row.st-pending .la-act-ic { color: #c3c6cc; }
+.luka-alive .la-act-row.is-key.st-done .la-act-ic { color: var(--la-accent); }
+.luka-alive .la-act-txt { flex: 1; min-width: 0; }
+.luka-alive .la-act-txt p { font-size: 13px; line-height: 1.45; color: var(--la-text); }
+.luka-alive .la-act-row.st-pending .la-act-txt p { color: var(--la-text-2); }
+.luka-alive .la-act-row.is-key .la-act-txt p { font-weight: 500; }
+.luka-alive .la-act-txt time { display: block; margin-top: 1px; font-size: 11.5px; color: var(--la-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Reconciliation type cards: Luka cards with chip-style states ---------- */
+.luka-alive .la-recon-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  text-align: left;
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06);
+  color: var(--la-text);
+  cursor: pointer;
+  transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease), border-color 0.12s var(--la-ease), background 0.12s var(--la-ease);
+}
+.luka-alive .la-recon-card:hover:not(:disabled):not(.is-selected) {
+  transform: translateY(-1px);
+  border-color: rgba(91, 95, 219, 0.28);
+  box-shadow: var(--la-card-shadow);
+}
+.luka-alive .la-recon-card:disabled { cursor: default; }
+.luka-alive .la-recon-card.is-selected { background: #f4f3fe; border-color: rgba(91, 95, 219, 0.42); box-shadow: 0 4px 12px rgba(91, 95, 219, 0.12); cursor: default; }
+.luka-alive .la-recon-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--la-tint-10);
+  color: var(--la-text);
+}
+.luka-alive .la-recon-title { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.luka-alive .la-recon-desc { font-size: 12px; line-height: 1.4; color: var(--la-text-2); }
+.luka-alive .la-recon-check { position: absolute; top: 10px; right: 10px; color: var(--la-accent); }
 
 /* ---------- Minimized tile (280×56, bottom right) ---------- */
 .luka-alive.la-mini {
@@ -755,6 +896,9 @@
 @media (prefers-reduced-motion: reduce) {
   .luka-alive .la-aurora span,
   .luka-alive .la-orb,
+  .luka-alive .la-avatar-luka,
+  .luka-alive .la-spin,
+  .luka-alive .la-act-live,
   .luka-alive .la-mini-orb,
   .luka-alive .la-mini-dot,
   .luka-hdr-badge { animation: none !important; }

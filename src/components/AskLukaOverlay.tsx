@@ -4,7 +4,6 @@ import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
 import { loadEngagements } from "@/store/engagementsStore";
 
 import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaActivityPanel";
-import { LukaIcon as LukaHeaderIcon } from "@/components/LukaIcon";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -35,7 +34,6 @@ import {
  Inbox,
  Mic,
  Send,
- Sparkles,
  MessageSquare,
  MessagesSquare,
  ArrowUp,
@@ -2588,9 +2586,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ delay: i === 0 ? 0.15 : 0, duration: 0.3 }}
  className="flex items-start gap-3"
  >
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaHeaderIcon size={32} bare inverted animated />
- </div>
+ <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />
  <p className="flex-1 text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
  {msg.text}
  </p>
@@ -2635,9 +2631,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  exit={{ opacity: 0 }}
  className="flex items-start gap-3"
  >
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaHeaderIcon size={32} bare inverted />
- </div>
+ <div className="la-avatar la-avatar-luka is-busy mt-0.5" aria-hidden="true" />
  <div className="flex items-center gap-1 pt-1">
  {[0, 1, 2].map(dot => (
  <motion.span
@@ -2774,8 +2768,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
- whileTap={{ scale: 0.9 }}
  onClick={() => setShowPlusTray(prev => !prev)}
  className={cn("la-chip", showPlusTray && "is-open")}
  aria-label="Add files and connectors"
@@ -2929,8 +2921,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
- whileTap={{ scale: 0.9 }}
  onClick={() => setShowEngagementTray((v) => !v)}
  className="la-chip"
  aria-label="Select engagement"
@@ -2947,15 +2937,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.03 }}
- whileTap={{ scale: 0.97 }}
  className="luka-model-badge"
  onClick={() => setShowModelDropdown(prev => !prev)}
  style={{ cursor: "pointer" }}
  >
- <Sparkles size={12} style={{ color: "hsl(40 90% 50%)" }} />
  <span>{selectedModel}</span>
- <ChevronDown size={14} strokeWidth={2.2} className="ml-0.5 opacity-60" style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
+ <ChevronDown size={16} style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
  </motion.button>
  </TooltipTrigger>
  <TooltipContent side="top" sideOffset={6} className="la-tooltip">
@@ -3092,8 +3079,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={inputValue.trim() && !isEnhancing ? { scale: 1.1, boxShadow: "0 2px 8px hsla(270,65%,55%,0.18)" } : {}}
- whileTap={inputValue.trim() && !isEnhancing ? { scale: 0.9 } : {}}
  onClick={handleEnhancePrompt}
  disabled={!inputValue.trim() || isEnhancing}
  className="la-chip"
@@ -3109,7 +3094,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  background: "hsl(var(--background))",
  border: "1px solid hsl(var(--border) / 0.6)",
  boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)",
- color: "hsl(270 65% 55%)",
  cursor: !inputValue.trim() || isEnhancing ? "not-allowed" : "pointer",
  opacity: !inputValue.trim() ? 0.4 : 1,
  transition: "opacity 0.2s ease",
@@ -3174,7 +3158,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} className="la-chip" aria-label="Dictate" style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
+ <motion.button className="la-chip" aria-label="Dictate" style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
  <Mic size={15} strokeWidth={2.2} />
  </motion.button>
  </TooltipTrigger>
