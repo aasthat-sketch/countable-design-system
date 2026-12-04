@@ -1035,28 +1035,46 @@
 }
 .luka-hdr-badge.is-working { animation: la-pulse 1.2s ease-in-out infinite; }
 
-/* Platform header Luka button: filled AI pill (stands apart from status chips) */
+/* Platform header Luka button: filled AI pill (stands apart from status chips).
+   White text on #4F46E5 = 6.3:1 and on #7C3AED = 5.7:1, so it passes 4.5:1 everywhere. */
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn {
   height: 32px;
   padding: 0 14px;
   color: #fff;
   font-weight: 500;
-  background: linear-gradient(135deg, #5b5fdb 0%, #8b5cf6 100%);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(139, 92, 246, 0.12), 0 0 14px rgba(124, 108, 240, 0.35);
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(167, 139, 250, 0.22), 0 0 16px rgba(139, 92, 246, 0.45);
   transition: transform 0.18s ease, box-shadow 0.2s ease;
 }
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn:hover {
   color: #fff;
-  background: linear-gradient(135deg, #5b5fdb 0%, #8b5cf6 100%);
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
   transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 0 1px rgba(139, 92, 246, 0.2), 0 0 22px rgba(124, 108, 240, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(167, 139, 250, 0.32), 0 0 24px rgba(139, 92, 246, 0.7);
 }
-.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 2px rgba(255, 255, 255, 0.9), 0 0 16px rgba(124, 108, 240, 0.45);
+/* Open: pressed in, like a selected app in a dock */
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open,
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open:hover {
+  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+  transform: none;
+  box-shadow: inset 0 2px 5px rgba(20, 12, 60, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(167, 139, 250, 0.2), 0 0 12px rgba(139, 92, 246, 0.35);
 }
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open:hover {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 0 2px #fff, 0 0 22px rgba(124, 108, 240, 0.6);
+  box-shadow: inset 0 2px 5px rgba(20, 12, 60, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(167, 139, 250, 0.3), 0 0 20px rgba(139, 92, 246, 0.6);
+}
+.luka-hdr-btn.is-open::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #c4b5fd;
+  box-shadow: 0 0 6px rgba(196, 181, 253, 0.7);
+  pointer-events: none;
 }
 /* Slow light sweep every 6s, clipped to the pill */
 .luka-hdr-sweep {
@@ -1073,10 +1091,12 @@
   bottom: 0;
   left: 0;
   width: 60%;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.28) 50%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0) 100%);
   transform: translateX(-120%);
   animation: la-hdr-sweep 6s ease-in-out infinite;
 }
+/* Working: only the orb animates */
+.luka-hdr-btn.is-working .luka-hdr-sweep::before { animation: none; opacity: 0; }
 @keyframes la-hdr-sweep {
   0% { transform: translateX(-120%); }
   30%, 100% { transform: translateX(220%); }
