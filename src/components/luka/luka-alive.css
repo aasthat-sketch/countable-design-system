@@ -209,8 +209,8 @@
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
-  width: 100%;
-  background: linear-gradient(100deg, rgba(91, 95, 219, 0) 0%, rgba(91, 95, 219, 0.12) 50%, rgba(91, 95, 219, 0) 100%);
+  width: 130%;
+  background: linear-gradient(100deg, rgba(91, 95, 219, 0) 0%, rgba(91, 95, 219, 0.132) 50%, rgba(91, 95, 219, 0) 100%);
   transform: translateX(-100%);
   animation: la-glaze-x 2.4s linear infinite;
   pointer-events: none;
@@ -819,6 +819,11 @@
 .luka-alive :is(.luka-thread-item, .la-sec, .la-rail-foot button, .la-search, .la-eng-search, .la-eng-pick,
   .la-seg button, .la-strip-btn) svg.lucide { color: var(--la-icon); }
 .luka-alive .la-seg button[aria-selected="true"] svg.lucide { color: var(--la-accent); }
+/* Inactive tab: dark gray at full opacity, light gray fill on hover */
+.luka-alive .la-seg button:not([aria-selected="true"]),
+.luka-alive .la-seg button:not([aria-selected="true"]) svg.lucide { color: #4b5563; opacity: 1; }
+.luka-alive .la-seg button:not([aria-selected="true"]) { transition: color 0.15s var(--la-ease), background 0.15s var(--la-ease); }
+.luka-alive .la-seg button:not([aria-selected="true"]):hover { background: rgba(24, 27, 31, 0.06); }
 .luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-text); }
 .luka-alive .la-spin { animation: la-spin 0.9s linear infinite; }
 @keyframes la-spin { to { transform: rotate(360deg); } }
@@ -1021,3 +1026,88 @@
 
 /* Thread row tooltip: engagement ID · start date */
 .la-tooltip.la-tooltip.la-row-tip { padding: 5px 9px !important; max-width: 240px; }
+
+/* ---------- Welcome hero orb (CSS only) ---------- */
+.luka-alive .la-hero { position: relative; width: 72px; height: 72px; margin-bottom: 22px; flex: none; }
+.luka-alive .la-hero-halo {
+  position: absolute;
+  inset: -30px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(91, 95, 219, 0.2), rgba(236, 170, 214, 0.1) 58%, rgba(236, 170, 214, 0) 100%);
+  filter: blur(6px);
+  animation: la-hero-glow 7s ease-in-out infinite;
+}
+.luka-alive .la-hero-orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 74% 80%, rgba(246, 190, 222, 0.9) 0%, rgba(246, 190, 222, 0) 42%),
+    radial-gradient(circle at 22% 70%, rgba(196, 198, 246, 0.7) 0%, rgba(196, 198, 246, 0) 40%),
+    radial-gradient(circle at 50% 56%, #3f3ab8 0%, #4f4fd0 22%, #5b5fdb 38%, #a2a5ef 66%, #e7cdf0 88%, #f7dceb 100%);
+  box-shadow:
+    inset 0 -8px 16px rgba(55, 48, 163, 0.45),
+    inset 0 5px 12px rgba(255, 255, 255, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.45),
+    0 12px 30px rgba(91, 95, 219, 0.28);
+  animation: la-hero-breathe 7s ease-in-out infinite;
+}
+/* Slow rotating highlight for the glass feel */
+.luka-alive .la-hero-shine {
+  position: absolute;
+  inset: -25%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0) 200deg,
+    rgba(255, 255, 255, 0.5) 240deg, rgba(255, 255, 255, 0) 290deg, rgba(255, 255, 255, 0) 360deg);
+  filter: blur(4px);
+  mix-blend-mode: screen;
+  animation: la-spin 16s linear infinite;
+}
+/* Fixed specular spot */
+.luka-alive .la-hero-orb::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 20%;
+  width: 34%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  transform: rotate(-24deg);
+}
+/* Tiny faint particles drifting around */
+.luka-alive .la-hero-p {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(91, 95, 219, 0.35);
+  animation: la-hero-orbit var(--d, 22s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+.luka-alive .la-hero-p.p1 { --r: 52px; --d: 24s; }
+.luka-alive .la-hero-p.p2 { --r: 60px; --d: 31s; --delay: -9s; width: 3px; height: 3px; background: rgba(236, 160, 206, 0.45); }
+.luka-alive .la-hero-p.p3 { --r: 46px; --d: 19s; --delay: -14s; width: 3px; height: 3px; }
+.luka-alive .la-hero-p.p4 { --r: 66px; --d: 37s; --delay: -4s; background: rgba(165, 168, 240, 0.4); }
+@keyframes la-hero-orbit {
+  from { transform: rotate(0deg) translateX(var(--r)) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(var(--r)) rotate(-360deg); }
+}
+@keyframes la-hero-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes la-hero-glow { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+/* Working: faster pulse; settles back to the calm loop when done */
+.luka-alive .la-hero.is-working .la-hero-orb { animation-duration: 1.6s; }
+.luka-alive .la-hero.is-working .la-hero-halo { animation-duration: 1.6s; }
+.luka-alive .la-hero.is-working .la-hero-shine { animation-duration: 6s; }
+.luka-alive .la-hero.is-working .la-hero-p { animation-duration: calc(var(--d, 22s) / 2.5); }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-hero-halo,
+  .luka-alive .la-hero-orb,
+  .luka-alive .la-hero-shine,
+  .luka-alive .la-hero-p { animation: none !important; }
+  .luka-alive .la-hero-p { display: none; }
+}

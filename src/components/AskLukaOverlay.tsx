@@ -2866,7 +2866,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
  className="la-welcome relative flex flex-col items-center text-center px-6"
  >
- <div className="la-orb" style={{ marginBottom: 20 }} aria-hidden="true" />
+ <div className={cn("la-hero", anyRun && "is-working")} aria-hidden="true">
+ <span className="la-hero-halo" />
+ <span className="la-hero-orb"><span className="la-hero-shine" /></span>
+ <span className="la-hero-p p1" />
+ <span className="la-hero-p p2" />
+ <span className="la-hero-p p3" />
+ <span className="la-hero-p p4" />
+ </div>
  <h2>Welcome back</h2>
  <p>How can I help you today?</p>
 
