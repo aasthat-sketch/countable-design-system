@@ -156,10 +156,11 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Button */}
  <Button 
- className={`luka-hdr-btn relative h-8 px-3 rounded-full text-xs font-medium gap-1.5${askLukaOpen ? " is-open" : ""}${lukaWindow.status === "working" ? " is-working" : ""}`}
+ className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${askLukaOpen ? " is-open" : ""}${lukaWindow.status === "working" ? " is-working" : ""}`}
  onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
  aria-label={lukaWindow.status === "working" ? "Luka, a thread is working" : lukaWindow.status === "ready" ? "Luka, a thread is ready" : "Luka"}
  >
+ <span className="luka-hdr-sweep" aria-hidden="true" />
  <span className="luka-hdr-orb" aria-hidden="true" />
  Luka
  {(lukaWindow.status === "working" || lukaWindow.status === "ready") && (
