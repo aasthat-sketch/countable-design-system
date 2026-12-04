@@ -48,3 +48,40 @@ export function subscribeLukaConfig(fn: (c: LukaOpenConfig | null) => void): () 
  };
 }
 
+// ── Window state — lets the platform header show a status badge and restore a minimized Luka ──
+
+export type LukaStatus = 'idle' | 'working' | 'ready' | 'needs-input';
+export interface LukaWindowState { minimized: boolean; status: LukaStatus }
+
+let _window: LukaWindowState = { minimized: false, status: 'idle' };
+const _windowListeners = new Set<(w: LukaWindowState) => void>();
+
+export const getLukaWindow = () => _window;
+
+export function setLukaWindow(patch: Partial<LukaWindowState>) {
+ const next = { ..._window, ...patch };
+ if (next.minimized === _window.minimized && next.status === _window.status) return;
+ _window = next;
+ _windowListeners.forEach((fn) => fn(_window));
+}
+
+export function subscribeLukaWindow(fn: (w: LukaWindowState) => void): () => void {
+ _windowListeners.add(fn);
+ return () => { _windowListeners.delete(fn); };
+}
+
+const _restoreListeners = new Set<() => void>();
+
+/** Ask the open (minimized) Luka panel to restore itself. */
+export function requestLukaRestore() {
+ _restoreListeners.forEach((fn) => fn());
+}
+
+export function subscribeLukaRestore(fn: () => void): () => void {
+ _restoreListeners.add(fn);
+ return () => { _restoreListeners.delete(fn); };
+}
+
+/** Query param a popped-out tab carries; its value keys a state snapshot in localStorage. */
+export const LUKA_POPOUT_PARAM = 'lukaPopout';
+export const LUKA_POPOUT_KEY = 'luka:popout:';

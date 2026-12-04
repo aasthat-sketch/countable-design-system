@@ -4,7 +4,6 @@ import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
 import { loadEngagements } from "@/store/engagementsStore";
 
 import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaActivityPanel";
-import { LukaIcon as LukaHeaderIcon } from "@/components/LukaIcon";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import { motion, AnimatePresence } from "framer-motion";
@@ -32,13 +31,17 @@ import {
  ExternalLink,
  Zap,
  Plus,
- Inbox,
  Mic,
  Send,
- Sparkles,
  MessageSquare,
+ MessagesSquare,
+ ArrowUp,
+ Briefcase,
+ Building2,
+ Layers,
  Search,
  ChevronDown,
+ ChevronUp,
  PlusCircle,
  Pin,
  ChevronsLeft,
@@ -51,9 +54,6 @@ import {
  Globe,
  MessageCircle,
  Settings,
- MoreVertical,
- Trash2,
- PinOff,
  CheckCircle2,
  Circle,
  ArrowRight,
@@ -62,17 +62,37 @@ import {
  Pencil,
  FileText,
  PanelLeftClose,
+ PanelLeft,
+ Clock,
+ HelpCircle,
  Download,
+ Square,
+ ArrowLeft,
+ PanelRightClose,
+ ChevronRight,
+ Scale,
+ FileSearch,
+ NotebookPen,
 } from "lucide-react";
+import "@/components/luka/luka-alive.css";
+import {
+ setLukaWindow,
+ subscribeLukaRestore,
+ LUKA_POPOUT_PARAM,
+ LUKA_POPOUT_KEY,
+ type LukaStatus,
+} from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import {
  DropdownMenu,
  DropdownMenuContent,
  DropdownMenuItem,
  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /* ── Interfaces (preserved from design system for backward compat) ── */
 
@@ -136,24 +156,40 @@ const quickPrompts = [
  "/Capital Asset Amortization",
 ];
 
-type ThreadItem = { name: string; createdAt: Date };
+type ThreadStatus = "working" | "ready" | "needs-input";
+type ThreadItem = { id: string; name: string; eng: string; status?: ThreadStatus; createdAt: Date; lastActivityAt: Date };
 
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+
+// Demo data only: engagement IDs and live statuses for the thread list.
 const initialPinnedThreads: ThreadItem[] = [
- { name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 9, 14) },
- { name: "Generate Variance Analysis", createdAt: new Date(2026, 4, 26, 15, 42) },
- { name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 22, 11, 5) },
+ { id: "p1", name: "Capital Asset Amortization", eng: "COM-QB-Dec312025", status: "working", createdAt: new Date(2026, 4, 28, 9, 14), lastActivityAt: hoursAgo(2) },
+ { id: "p2", name: "Generate Variance Analysis", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 26, 15, 42), lastActivityAt: hoursAgo(26) },
+ { id: "p3", name: "Summarise Uploaded Report", eng: "COM-CAS-Dec312024", createdAt: new Date(2026, 4, 22, 11, 5), lastActivityAt: hoursAgo(72) },
 ];
 
 const initialRecentThreads: ThreadItem[] = [
- { name: "Run Client Health Check", createdAt: new Date(2026, 4, 30, 8, 21) },
- { name: "Aged AR Analysis", createdAt: new Date(2026, 4, 29, 17, 3) },
- { name: "Generate Trial Balance", createdAt: new Date(2026, 4, 29, 10, 47) },
- { name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 14, 12) },
- { name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 27, 9, 33) },
- { name: "Bank To Trial Balance", createdAt: new Date(2026, 4, 26, 16, 58) },
- { name: "Account Reconciliation", createdAt: new Date(2026, 4, 25, 13, 24) },
- { name: "Notes Generator", createdAt: new Date(2026, 4, 24, 11, 9) },
+ { id: "r0", name: "Bank Reconciliation — October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
+ { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
+ { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", status: "ready", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
+ { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", status: "needs-input", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
+ { id: "r4", name: "Capital Asset Amortization", eng: "COM-QB-Dec312024", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(28) },
+ { id: "r5", name: "Summarise Uploaded Report", eng: "COM-CHE-Dec252024", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(50) },
+ { id: "r6", name: "Bank To Trial Balance", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(76) },
+ { id: "r7", name: "Account Reconciliation", eng: "COM-PSP-Dec312023", createdAt: new Date(2026, 4, 25, 13, 24), lastActivityAt: hoursAgo(98) },
+ { id: "r8", name: "Notes Generator", eng: "COM-OTH-Dec312024", createdAt: new Date(2026, 4, 24, 11, 9), lastActivityAt: hoursAgo(120) },
 ];
+
+const formatRelative = (d: Date) => {
+ const mins = Math.round((Date.now() - d.getTime()) / 60_000);
+ if (mins < 1) return "just now";
+ if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+ const hrs = Math.round(mins / 60);
+ if (hrs < 24) return `${hrs} hour${hrs === 1 ? "" : "s"} ago`;
+ const days = Math.round(hrs / 24);
+ if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+ return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
 
 const formatThreadDate = (d: Date) =>
  d.toLocaleString(undefined, {
@@ -164,58 +200,203 @@ const formatThreadDate = (d: Date) =>
  minute: "2-digit",
  });
 
+/* ── Demo conversation (UI only, no real APIs) ── */
+type DemoFile = { name: string; versions: string[]; pages: number };
+type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string; file?: DemoFile };
+
+// Demo bank statement shown in the file preview (UI only)
+const BANK_STATEMENT_ROWS: [string, string, string][] = [
+ ["Oct 1, 2026", "Opening balance", "$478,960.00"],
+ ["Oct 6, 2026", "Deposit — customer receipts", "$126,400.00"],
+ ["Oct 9, 2026", "Cheque #1043 — Halton Steel Supply", "($18,250.00)"],
+ ["Oct 15, 2026", "Payroll — Oct 1–15", "($64,980.00)"],
+ ["Oct 31, 2026", "Bank fees", "($145.00)"],
+ ["Oct 31, 2026", "Closing balance", "$521,985.00"],
+];
+type DemoMsg =
+ | { role: "user"; text: string }
+ | { role: "luka"; reply: DemoReply; workedFor: number }
+ | { role: "stopped"; after: number };
+
+const demoReplyFor = (prompt: string, eng: string): DemoReply => {
+ const p = prompt.toLowerCase();
+ const src = (what: string) => `Source: ${what}${eng ? ` · ${eng}` : ""}`;
+ if (/reconcil|bank/.test(p))
+ return {
+ intro: "Bank reconciles to the GL with one timing difference left to clear.",
+ cols: ["Item", "Bank", "GL", "Difference"],
+ rows: [["Closing balance", "$482,310", "$478,960", "$3,350"], ["Outstanding cheques", "($3,350)", "—", "($3,350)"], ["Adjusted balance", "$478,960", "$478,960", "$0"]],
+ source: src("Bank statement Dec 2025, GL 1010"),
+ };
+ if (/review|draft fs|financial statement/.test(p))
+ return {
+ intro: "I reviewed the draft and found 3 items worth a look before sign-off.",
+ cols: ["Area", "Finding", "Severity"],
+ rows: [["Revenue", "Up 18% vs prior year, no note", "Medium"], ["Accruals", "Payroll accrual missing for Dec 31", "High"], ["Notes", "Related-party note references 2023", "Low"]],
+ source: src("Draft financial statements v3"),
+ };
+ if (/\btb\b|trial balance|notes/.test(p))
+ return {
+ intro: "Here are draft notes built from the trial balance. Review the amounts before use.",
+ cols: ["Note", "Account group", "Amount"],
+ rows: [["4 · Capital assets", "1500–1599", "$1,284,500"], ["5 · Long-term debt", "2600–2699", "$640,000"], ["6 · Share capital", "3000–3099", "$100"]],
+ source: src("Trial balance Dec 31, 2025"),
+ };
+ if (/amorti|capital asset/.test(p))
+ return {
+ intro: "Amortization for the year is calculated by asset class.",
+ cols: ["Class", "Cost", "Rate", "Amortization"],
+ rows: [["Equipment", "$842,000", "20% DB", "$96,400"], ["Vehicles", "$210,500", "30% DB", "$38,100"], ["Computers", "$62,000", "3 yr SL", "$20,670"]],
+ source: src("Fixed asset register"),
+ };
+ return {
+ intro: "Here's a quick summary of what I found.",
+ cols: ["Metric", "Current", "Prior", "Change"],
+ rows: [["Revenue", "$14.2M", "$13.1M", "+8.4%"], ["Gross margin", "38.6%", "37.9%", "+0.7 pts"], ["Net income", "$1.12M", "$0.98M", "+14.3%"]],
+ source: src("Trial balance, prior-year comparatives"),
+ };
+};
+
+const SEED_CONVOS: Record<string, DemoMsg[]> = {
+ r0: [
+ { role: "user", text: "Reconcile the bank account for October 2026" },
+ {
+ role: "luka",
+ workedFor: 4,
+ reply: {
+ intro: "October is reconciled. Bank and GL agree after one outstanding cheque.",
+ cols: ["Item", "Bank", "GL", "Difference"],
+ rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "—", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
+ source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
+ file: { name: "Bank statement – October 2026.pdf", versions: ["Version 1", "Version 2", "Version 3"], pages: 3 },
+ },
+ },
+ ],
+};
+
+const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
+ { role: "user", text: t.name },
+ { role: "luka", reply: demoReplyFor(t.name, t.eng), workedFor: 3 + (t.id.charCodeAt(t.id.length - 1) % 6) },
+];
+
+const WELCOME_CHIPS = [
+ { label: "Reconcile", icon: Scale, text: "Reconcile the bank account to the general ledger for December" },
+ { label: "Review draft", icon: FileSearch, text: "Review the draft financial statements and flag anything unusual" },
+ { label: "TB draft notes", icon: NotebookPen, text: "Draft notes to the financial statements from the trial balance" },
+ { label: "Upload file", icon: Upload, text: "Summarise the file I'm uploading: " },
+];
+
 interface ThreadRowProps {
  thread: ThreadItem;
  icon: React.ReactNode;
  isPinned: boolean;
+ isActive?: boolean;
+ onOpen?: () => void;
  onPinToggle: () => void;
- onDelete: () => void;
+ onRename: (name: string) => void;
 }
 
-const ThreadRow = ({ thread, icon, isPinned, onPinToggle, onDelete }: ThreadRowProps) => {
- const [menuOpen, setMenuOpen] = useState(false);
+const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
+
+const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename }: ThreadRowProps) => {
+ const [editing, setEditing] = useState(false);
+ const [draft, setDraft] = useState(thread.name);
+ const cancelled = useRef(false);
+ const startEdit = () => {
+ cancelled.current = false;
+ setDraft(thread.name);
+ setEditing(true);
+ };
+ const finishEdit = () => {
+ setEditing(false);
+ const name = draft.trim();
+ if (!cancelled.current && name && name !== thread.name) onRename(name);
+ };
+ const st = thread.status;
+ // When a thread finishes: shimmer fades out (300ms) and its dot scales in
+ const prevStatus = useRef(st);
+ const [fading, setFading] = useState(false);
+ const [landed, setLanded] = useState(false);
+ useEffect(() => {
+ const was = prevStatus.current;
+ prevStatus.current = st;
+ if (was === "working" && st !== "working") {
+ setFading(true);
+ setLanded(true);
+ const t = window.setTimeout(() => setFading(false), 300);
+ return () => window.clearTimeout(t);
+ }
+ }, [st]);
+ const stClass =
+ (st === "working" ? " st-p" : st === "ready" ? " st-r" : st === "needs-input" ? " st-q" : "") + (fading ? " st-fade" : "");
  return (
- <TooltipProvider delayDuration={300}>
- <Tooltip delayDuration={300}>
+ <TooltipProvider delayDuration={350}>
+ <Tooltip delayDuration={350} open={editing ? false : undefined}>
  <TooltipTrigger asChild>
- <div className="luka-thread-item group relative pr-7" role="button" tabIndex={0}>
- {icon}
+ <div
+ className={`luka-thread-item group${stClass}${isActive ? " is-active" : ""}${editing ? " is-editing" : ""}`}
+ role="button"
+ tabIndex={0}
+ aria-current={isActive ? "true" : undefined}
+ aria-label={st ? `${thread.name} (${STATUS_LABEL[st]})` : undefined}
+ onClick={editing ? undefined : onOpen}
+ onKeyDown={(e) => {
+ if (e.target !== e.currentTarget) return;
+ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(); }
+ }}
+ >
+ <span className="la-ri" aria-hidden="true">
+ {st === "ready" || st === "needs-input" ? (
+ <span key="d" className={`la-ri-dot${landed ? " is-in" : ""}`} />
+ ) : (
+ icon
+ )}
+ </span>
+ {editing ? (
+ <input
+ className="la-rename"
+ value={draft}
+ autoFocus
+ aria-label="Thread name"
+ onChange={(e) => setDraft(e.target.value)}
+ onClick={(e) => e.stopPropagation()}
+ onFocus={(e) => e.currentTarget.select()}
+ onKeyDown={(e) => {
+ e.stopPropagation();
+ if (e.key === "Enter") { e.preventDefault(); finishEdit(); }
+ else if (e.key === "Escape") { e.preventDefault(); cancelled.current = true; setEditing(false); }
+ }}
+ onBlur={finishEdit}
+ />
+ ) : (
  <span className="truncate flex-1 text-left">{thread.name}</span>
- <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
- <DropdownMenuTrigger asChild>
+ )}
+ {!editing && (
+ <span className="la-acts">
  <button
  type="button"
- onClick={(e) => e.stopPropagation()}
- className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center transition-opacity duration-150 hover:bg-[hsl(var(--primary)/0.12)] ${
- menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100"
- }`}
- aria-label="Thread actions"
+ className="la-act"
+ aria-label={isPinned ? "Unpin" : "Pin"}
+ title={isPinned ? "Unpin" : "Pin"}
+ onClick={(e) => { e.stopPropagation(); onPinToggle(); }}
  >
- <MoreVertical size={14} className="text-muted-foreground" />
+ <Pin size={14} strokeWidth={1.5} fill={isPinned ? "currentColor" : "none"} />
  </button>
- </DropdownMenuTrigger>
- <DropdownMenuContent align="end" side="right" className="w-36">
- <DropdownMenuItem onClick={onPinToggle}>
- {isPinned ? (
- <>
- <PinOff size={14} className="mr-2" /> Unpin
- </>
- ) : (
- <>
- <Pin size={14} className="mr-2" /> Pin
- </>
+ <button
+ type="button"
+ className="la-act"
+ aria-label="Rename"
+ title="Rename"
+ onClick={(e) => { e.stopPropagation(); startEdit(); }}
+ >
+ <Pencil size={14} strokeWidth={1.5} />
+ </button>
+ </span>
  )}
- </DropdownMenuItem>
- <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
- <Trash2 size={14} className="mr-2" /> Delete
- </DropdownMenuItem>
- </DropdownMenuContent>
- </DropdownMenu>
  </div>
  </TooltipTrigger>
- <TooltipContent side="right" className="max-w-xs">
- <div className="font-medium text-xs">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">Created {formatThreadDate(thread.createdAt)}</div>
+ <TooltipContent side="bottom" align="start" sideOffset={4} className="la-tooltip la-row-tip">
+ {thread.eng ? `${thread.eng} · ` : ""}Started {formatThreadDate(thread.createdAt)}
  </TooltipContent>
  </Tooltip>
  </TooltipProvider>
@@ -623,12 +804,39 @@ export function AskLukaOverlay({
  const [threadSearch, setThreadSearch] = useState("");
  const [aiConversation, setAiConversation] = useState<{ role: "luka" | "user"; text: string; chips?: string[] }[]>([]);
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
+ // Demo conversations per thread id, and which threads are "working" (start time)
+ const [convos, setConvos] = useState<Record<string, DemoMsg[]>>({});
+ const [demoRuns, setDemoRuns] = useState<Record<string, number>>({});
+ const demoTimers = useRef<Record<string, number>>({});
+ const [demoNow, setDemoNow] = useState(() => Date.now());
+ // File preview pane (demo): opens beside the chat inside the Luka window
+ const [filePreview, setFilePreview] = useState<(DemoFile & { version: number }) | null>(null);
+ const prePreviewFullscreen = useRef<boolean | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
- const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(true);
+ const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(false);
+ const [showAllRecents, setShowAllRecents] = useState(false);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
+ const demoFinishStarted = useRef(false);
+ useEffect(() => {
+ if (!open || demoFinishStarted.current) return;
+ demoFinishStarted.current = true;
+ const finish = (id: string) => {
+ const apply = (list: ThreadItem[]) =>
+ list.map((t) => (t.id === id && t.status === "working" ? { ...t, status: "ready" as const, lastActivityAt: new Date() } : t));
+ setPinnedThreads(apply);
+ setRecentThreads(apply);
+ };
+ const a = window.setTimeout(() => finish("p1"), 3000);
+ const b = window.setTimeout(() => finish("r1"), 5000);
+ return () => { window.clearTimeout(a); window.clearTimeout(b); demoFinishStarted.current = false; };
+ }, [open]);
+ // The thread open in the main area: a rail row (by id) or, when none, the live flow/chat
+ const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+ const [liveThreadName, setLiveThreadName] = useState<string | null>(null);
+ const [liveActivityAt, setLiveActivityAt] = useState<Date>(() => new Date());
  const [settingsOpen, setSettingsOpen] = useState(false);
  const [analysisPhase, setAnalysisPhase] = useState<"idle" | "analyzing" | "ready">("idle");
  const [pap501Phase, setPap501Phase] = useState<"source-select" | "upload" | "analyzing" | "artifact">("source-select");
@@ -652,9 +860,9 @@ export function AskLukaOverlay({
 
  useEffect(() => {
  if (aiConvBottomRef.current) {
- aiConvBottomRef.current.scrollIntoView({ behavior: "smooth" });
+ aiConvBottomRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
  }
- }, [aiConversation, aiConversationTyping]);
+ }, [aiConversation, aiConversationTyping, convos, demoRuns, activeThreadId]);
 
  useEffect(() => {
  if (open && autoFillMode) {
@@ -752,10 +960,6 @@ export function AskLukaOverlay({
  return next;
  });
  };
- const deletePinned = (idx: number) =>
- setPinnedThreads((prev) => prev.filter((_, i) => i !== idx));
- const deleteRecent = (idx: number) =>
- setRecentThreads((prev) => prev.filter((_, i) => i !== idx));
  const [isMinimized, setIsMinimized] = useState(false);
 const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [hasWorkspaceEngagement, setHasWorkspaceEngagement] = useState(false);
@@ -849,7 +1053,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  } else {
  const newThreadId = `pbc-${Date.now()}`;
  const threadName = `PBC Request — ${new Date().toLocaleDateString()}`;
- setRecentThreads(prev => [{ name: threadName, createdAt: new Date() },...prev]);
+ setRecentThreads(prev => [{ id: newThreadId, name: threadName, eng: config.engagementId ?? selectedEngagement?.id ?? "", status: "working", createdAt: new Date(), lastActivityAt: new Date() },...prev]);
  setPBCThreadId(newThreadId);
  setPBCInitialPhase(undefined);
  setPBCInitialWpNumbers(undefined);
@@ -1131,7 +1335,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
 
  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
- if (!showPromptWindow) return;
+ if (!showPromptWindow) {
+ if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+ e.preventDefault();
+ sendDemo();
+ }
+ return;
+ }
  if (e.key === "ArrowDown") {
  e.preventDefault();
  setSelectedPromptIndex((prev) => Math.min(prev + 1, allPromptItems.length - 1));
@@ -1174,20 +1384,86 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setEnhanceCount(0);
  }, []);
 
- const handleOpenNewWindow = useCallback(() => {
- const newWindow = window.open("", "_blank", "width=720,height=700,menubar=no,toolbar=no,location=no,status=no");
- if (newWindow) {
- newWindow.document.title = "Luka Chat";
- newWindow.document.body.innerHTML = `
- <div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#333;">
- <div style="text-align:center;">
- <h2>⚡ Luka Chat</h2>
- <p style="color:#888;">Chat window opened in new tab</p>
- </div>
- </div>
- `;
+ /* Pop out: the same page in a new tab, Luka expanded, with this panel's state.
+ If the browser blocks the tab, expand in place instead. */
+ const pruneOldPopouts = () => {
+ try {
+ for (const k of Object.keys(localStorage)) {
+ if (!k.startsWith(LUKA_POPOUT_KEY)) continue;
+ const ts = Number(JSON.parse(localStorage.getItem(k) || "{}").ts) || 0;
+ if (Date.now() - ts > 60_000) localStorage.removeItem(k);
  }
- }, []);
+ } catch { /* ignore */ }
+ };
+
+ const handleOpenNewWindow = useCallback(() => {
+ pruneOldPopouts();
+ const expandInPlace = () => { setIsMinimized(false); setIsFullscreen(true); };
+ const id = Math.random().toString(36).slice(2, 10);
+ const snapshot = {
+ ts: Date.now(),
+ activeTab,
+ aiConversation,
+ inputValue,
+ threadSearch,
+ threadsSidebarCollapsed,
+ pinnedThreads,
+ recentThreads,
+ selectedEngagement,
+ activeThreadId,
+ activeFlow: activeFlow === "account-reconciliation" || activeFlow === "tax-payable" ? activeFlow : null,
+ };
+ try {
+ localStorage.setItem(LUKA_POPOUT_KEY + id, JSON.stringify(snapshot));
+ } catch {
+ expandInPlace();
+ return;
+ }
+ const url = new URL(window.location.href);
+ url.searchParams.set(LUKA_POPOUT_PARAM, id);
+ const tab = window.open(url.toString(), "_blank");
+ if (!tab) {
+ // Blocked (or opened by the host in this same tab): expand here. The snapshot is
+ // kept briefly so a same-tab load can still restore it; stale ones are pruned.
+ expandInPlace();
+ return;
+ }
+ try { tab.opener = null; } catch { /* ignore */ }
+ onOpenChange(false);
+ }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeThreadId, activeFlow, onOpenChange]);
+
+ // In a popped-out tab: restore the snapshot once, then drop it from storage and the URL
+ useEffect(() => {
+ if (!open) return;
+ const url = new URL(window.location.href);
+ const id = url.searchParams.get(LUKA_POPOUT_PARAM);
+ if (!id) return;
+ pruneOldPopouts();
+ url.searchParams.delete(LUKA_POPOUT_PARAM);
+ window.history.replaceState(window.history.state, "", url.toString());
+ let raw: string | null = null;
+ try {
+ raw = localStorage.getItem(LUKA_POPOUT_KEY + id);
+ localStorage.removeItem(LUKA_POPOUT_KEY + id);
+ } catch { /* ignore */ }
+ setIsFullscreen(true);
+ if (!raw) return;
+ try {
+ const snap = JSON.parse(raw);
+ const revive = (list: { id?: string; name: string; eng?: string; status?: ThreadStatus; createdAt: string; lastActivityAt?: string }[]) =>
+ list.map((t, i) => ({ ...t, id: t.id ?? `t${i}`, eng: t.eng ?? "", createdAt: new Date(t.createdAt), lastActivityAt: new Date(t.lastActivityAt ?? t.createdAt) }));
+ if (snap.activeTab) setActiveTab(snap.activeTab);
+ if (Array.isArray(snap.aiConversation)) setAiConversation(snap.aiConversation);
+ if (typeof snap.inputValue === "string") setInputValue(snap.inputValue);
+ if (typeof snap.threadSearch === "string") setThreadSearch(snap.threadSearch);
+ setThreadsSidebarCollapsed(!!snap.threadsSidebarCollapsed);
+ if (Array.isArray(snap.pinnedThreads)) setPinnedThreads(revive(snap.pinnedThreads));
+ if (Array.isArray(snap.recentThreads)) setRecentThreads(revive(snap.recentThreads));
+ if (snap.selectedEngagement) setSelectedEngagement(snap.selectedEngagement);
+ if (snap.activeThreadId) setActiveThreadId(snap.activeThreadId);
+ if (snap.activeFlow) setActiveFlow(snap.activeFlow);
+ } catch { /* ignore a bad snapshot */ }
+ }, [open]);
 
  const handleFullscreen = useCallback(() => {
  setIsFullscreen((prev) => !prev);
@@ -1200,426 +1476,549 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const isWorkspace = activeTab === "workspace";
  const isPostAutomation = false;
 
+ /* ─── Active thread name + status (minimized tile, header badge) ─── */
+ const lastLukaMsg = aiConversation.length ? aiConversation[aiConversation.length - 1] : undefined;
+ const demoWorking = !!(activeThreadId && demoRuns[activeThreadId]);
+ const demoReady = !!(activeThreadId && !demoWorking && convos[activeThreadId]?.length);
+ const lukaStatus: LukaStatus =
+ demoWorking || aiConversationTyping || analysisPhase === "analyzing" || (pap501Mode && pap501Phase === "analyzing")
+ ? "working"
+ : (pap501Mode && (pap501Phase === "source-select" || pap501Phase === "upload")) ||
+ (lastLukaMsg?.role === "luka" && !!lastLukaMsg.chips?.length)
+ ? "needs-input"
+ : demoReady || analysisPhase === "ready" || (pap501Mode && pap501Phase === "artifact") || lastLukaMsg?.role === "luka" ||
+ summaryMode || !!allTemplateSummary || engagementOverviewMode || !!activeFlow
+ ? "ready"
+ : "idle";
+ const lukaStatusLabel = { working: "Working", ready: "Ready", "needs-input": "Needs input", idle: "Idle" }[lukaStatus];
+ const flowNames: Record<string, string> = {
+ "account-reconciliation": "Account Reconciliation",
+ "tax-payable": "Tax Payable",
+ "pbc-request": "PBC Request",
+ };
+ const activeThreadName =
+ (activeFlow === "form-command" && activeFormCommand?.label) ||
+ (activeFlow && flowNames[activeFlow]) ||
+ (pap501Mode && "PAP 501 worksheet") ||
+ ((autoFillMode || summaryMode) && (checklistLabel || "Checklist auto-fill")) ||
+ (allTemplateSummary && "Template summary") ||
+ (engagementOverviewMode && (engagementLabel || "Engagement overview")) ||
+ aiConversation.find((m) => m.role === "user")?.text ||
+ (aiConversation.length ? "Luka chat" : "New thread");
+
+ /* ─── Open thread (header row under the toolbar) ─── */
+ const [editingThreadTitle, setEditingThreadTitle] = useState(false);
+ const [threadTitleDraft, setThreadTitleDraft] = useState("");
+ const railThread = activeThreadId
+ ? pinnedThreads.find((t) => t.id === activeThreadId) ?? recentThreads.find((t) => t.id === activeThreadId) ?? null
+ : null;
+ const hasLiveThread = !!activeFlow || aiConversation.length > 0;
+ const openThreadInfo = railThread
+ ? { name: railThread.name, lastActivityAt: railThread.lastActivityAt }
+ : hasLiveThread
+ ? { name: liveThreadName ?? activeThreadName, lastActivityAt: liveActivityAt }
+ : null;
+ const tileThreadName = openThreadInfo?.name ?? activeThreadName;
+
+ // A live flow/chat counts as activity; a new flow starts with its own name
+ useEffect(() => { setLiveActivityAt(new Date()); }, [activeFlow, aiConversation.length]);
+ useEffect(() => { setLiveThreadName(null); }, [activeFlow]);
+ // Drop a selection whose thread was deleted
+ useEffect(() => { if (activeThreadId && !railThread) setActiveThreadId(null); }, [activeThreadId, railThread]);
+ useEffect(() => { setEditingThreadTitle(false); }, [activeThreadId, activeFlow]);
+
+ const renameThread = (id: string, name: string) => {
+ const rename = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, name } : t));
+ setPinnedThreads(rename);
+ setRecentThreads(rename);
+ };
+ const activeThreadIdRef = useRef(activeThreadId);
+ activeThreadIdRef.current = activeThreadId;
+ const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
+ const setThreadFields = (id: string, patch: Partial<ThreadItem>) => {
+ const apply = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t));
+ setPinnedThreads(apply);
+ setRecentThreads(apply);
+ };
+ const endRun = (id: string) => {
+ window.clearTimeout(demoTimers.current[id]);
+ delete demoTimers.current[id];
+ setDemoRuns((r) => { const next = { ...r }; delete next[id]; return next; });
+ };
+ const sendDemo = () => {
+ const text = inputValue.trim();
+ if (!text) return;
+ if (initialAiMessage) { setInputValue(""); handleInitialAiChip(text); return; }
+ if (activeThreadId && demoRuns[activeThreadId]) return;
+ const now = new Date();
+ let id: string;
+ let eng: string;
+ let base: DemoMsg[];
+ if (railThread) {
+ id = railThread.id;
+ eng = railThread.eng;
+ base = demoMsgs;
+ setThreadFields(id, { status: "working", lastActivityAt: now });
+ } else {
+ id = `n${now.getTime()}`;
+ eng = selectedEngagement?.id ?? "";
+ base = [];
+ const name = text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
+ setRecentThreads((prev) => [{ id, name, eng, status: "working", createdAt: now, lastActivityAt: now }, ...prev]);
+ setActiveThreadId(id);
+ }
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setShowPromptWindow(false);
+ setConvos((c) => ({ ...c, [id]: [...base, { role: "user", text }] }));
+ setInputValue("");
+ const started = Date.now();
+ setDemoNow(started);
+ setDemoRuns((r) => ({ ...r, [id]: started }));
+ demoTimers.current[id] = window.setTimeout(() => {
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "luka", reply: demoReplyFor(text, eng), workedFor: 3 }] }));
+ endRun(id);
+ // A reply that lands while you're elsewhere shows as "ready" in the list
+ setThreadFields(id, { status: activeThreadIdRef.current === id ? undefined : "ready", lastActivityAt: new Date() });
+ }, 3000);
+ };
+ const stopDemo = () => {
+ const id = activeThreadId;
+ if (!id || !demoRuns[id]) return;
+ const after = Math.max(1, Math.round((Date.now() - demoRuns[id]) / 1000));
+ endRun(id);
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "stopped", after }] }));
+ setThreadFields(id, { status: undefined, lastActivityAt: new Date() });
+ requestAnimationFrame(() => inputRef.current?.focus());
+ };
+ // Tick the "Working… Ns" timer
+ const anyRun = Object.keys(demoRuns).length > 0;
+ useEffect(() => {
+ if (!anyRun) return;
+ const t = window.setInterval(() => setDemoNow(Date.now()), 250);
+ return () => window.clearInterval(t);
+ }, [anyRun]);
+ useEffect(() => () => { Object.values(demoTimers.current).forEach((t) => window.clearTimeout(t)); }, []);
+ const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
+ const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
+
+ const openFilePreview = (file: DemoFile) => {
+ if (!filePreview) prePreviewFullscreen.current = isFullscreen;
+ setFilePreview({ ...file, version: 0 });
+ setIsFullscreen(true);
+ };
+ const closeFilePreview = () => {
+ setFilePreview(null);
+ if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ };
+
+ const openThread = (id: string) => {
+ if (filePreview) closeFilePreview();
+ // Opening a "ready" thread marks it read (demo only).
+ const markRead = (list: ThreadItem[]) => list.map((t) => (t.id === id && t.status === "ready" ? { ...t, status: undefined } : t));
+ setPinnedThreads(markRead);
+ setRecentThreads(markRead);
+ setActiveThreadId(id);
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setAiConversation([]);
+ setAiConversationTyping(false);
+ setRailPeek(false);
+ };
+
+ const startThreadRename = () => {
+ if (!openThreadInfo) return;
+ setThreadTitleDraft(openThreadInfo.name);
+ setEditingThreadTitle(true);
+ };
+ const commitThreadRename = () => {
+ const name = threadTitleDraft.trim();
+ setEditingThreadTitle(false);
+ if (!name || !openThreadInfo || name === openThreadInfo.name) return;
+ if (railThread) {
+ const rename = (list: ThreadItem[]) => list.map((t) => (t.id === railThread.id ? { ...t, name } : t));
+ setPinnedThreads(rename);
+ setRecentThreads(rename);
+ } else {
+ setLiveThreadName(name);
+ }
+ };
+
+ // Share window state with the platform header (badge + restore). Only the open panel publishes.
+ const publishedRef = useRef(false);
+ useEffect(() => {
+ if (open) {
+ publishedRef.current = true;
+ setLukaWindow({ minimized: isMinimized, status: lukaStatus });
+ } else if (publishedRef.current) {
+ publishedRef.current = false;
+ setLukaWindow({ minimized: false, status: "idle" });
+ }
+ }, [open, isMinimized, lukaStatus]);
+ useEffect(() => () => { if (publishedRef.current) setLukaWindow({ minimized: false, status: "idle" }); }, []);
+ useEffect(() => (open ? subscribeLukaRestore(() => setIsMinimized(false)) : undefined), [open]);
+ useEffect(() => { if (!open) setIsMinimized(false); }, [open]);
+
+ /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
+ const [railPeek, setRailPeek] = useState(false);
+ const railRef = useRef<HTMLElement>(null);
+ const railSearchRef = useRef<HTMLInputElement>(null);
+ const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+ useEffect(() => {
+ if (!threadsSidebarCollapsed) setRailPeek(false);
+ }, [threadsSidebarCollapsed]);
+ useEffect(() => () => { if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current); }, []);
+
+ const openRailPeek = useCallback(() => {
+ if (!threadsSidebarCollapsed) return;
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ setRailPeek(true);
+ }, [threadsSidebarCollapsed]);
+
+ const closeRailPeek = useCallback(() => {
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ railLeaveTimer.current = setTimeout(() => {
+ const a = document.activeElement;
+ // Stay open while typing in the search field or using a row's menu
+ if (a && railRef.current?.contains(a) && a.tagName === "INPUT") return;
+ if (document.querySelector('[role="menu"][data-state="open"]')) return;
+ setRailPeek(false);
+ }, 160);
+ }, []);
+
+ const pinRailOpen = useCallback(() => {
+ setRailPeek(false);
+ setThreadsSidebarCollapsed(false);
+ }, []);
+
+ const focusRailSearch = useCallback(() => {
+ if (threadsSidebarCollapsed) setRailPeek(true);
+ requestAnimationFrame(() => {
+ railSearchRef.current?.focus();
+ railSearchRef.current?.select();
+ });
+ }, [threadsSidebarCollapsed]);
+
+ const handleNewThread = useCallback(() => {
+ setFilePreview((fp) => {
+ if (fp && prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ return null;
+ });
+ setActiveThreadId(null);
+ setLiveThreadName(null);
+ setEditingThreadTitle(false);
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setAiConversation([]);
+ setAiConversationTyping(false);
+ setInputValue("");
+ setThreadSearch("");
+ setRailPeek(false);
+ requestAnimationFrame(() => inputRef.current?.focus());
+ }, []);
+
+ const renderRailBody = (peek: boolean) => (
+ <div className="flex flex-col h-full" style={{ width: 291 }}>
+ <div className="la-rail-top">
+ <label className="la-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ ref={railSearchRef}
+ type="text"
+ placeholder="Search threads"
+ aria-label="Search threads"
+ value={threadSearch}
+ onChange={(e) => setThreadSearch(e.target.value)}
+ />
+ <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
+ </label>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
+ <Plus size={16} strokeWidth={2} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
+ </Tooltip>
+ {peek && (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-strip-btn la-pin-open" aria-label="Keep menu open" onClick={pinRailOpen}>
+ <Pin size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Keep menu open</p></TooltipContent>
+ </Tooltip>
+ )}
+ </div>
+
+ <div className="la-reel">
+ {(() => {
+ const q = threadSearch.trim().toLowerCase();
+ const match = (t: ThreadItem) => !q || t.name.toLowerCase().includes(q);
+ const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const visibleRecents = q || showAllRecents ? recents : recents.slice(0, 8);
+ const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
+ return (
+ <>
+ {pinned.length > 0 && (
+ <>
+ <div className="la-sec"><Pin size={14} strokeWidth={1.5} />Pinned</div>
+ {pinned.map(({ t, i }) => (
+ <ThreadRow
+ key={t.id}
+ thread={t}
+ icon={rowIcon}
+ isPinned
+ isActive={activeThreadId === t.id}
+ onOpen={() => openThread(t.id)}
+ onPinToggle={() => unpinThread(i)}
+ onRename={(name) => renameThread(t.id, name)}
+ />
+ ))}
+ </>
+ )}
+ <div className="la-sec"><Clock size={14} strokeWidth={1.5} />Recents</div>
+ {visibleRecents.map(({ t, i }) => (
+ <ThreadRow
+ key={t.id}
+ thread={t}
+ icon={rowIcon}
+ isPinned={false}
+ isActive={activeThreadId === t.id}
+ onOpen={() => openThread(t.id)}
+ onPinToggle={() => pinThread(i)}
+ onRename={(name) => renameThread(t.id, name)}
+ />
+ ))}
+ {q && pinned.length === 0 && recents.length === 0 && (
+ <div className="la-empty-note">No threads match “{threadSearch.trim()}”</div>
+ )}
+ {!q && recents.length > 8 && (
+ <button type="button" className="la-show-more" onClick={() => setShowAllRecents((v) => !v)}>
+ <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
+ {showAllRecents ? "Show less" : "Show more"}
+ </button>
+ )}
+ </>
+ );
+ })()}
+ </div>
+
+ <div className="la-rail-foot">
+ <button type="button" onClick={() => setSettingsOpen(true)}>
+ <Settings size={16} strokeWidth={1.5} />Settings
+ </button>
+ <button type="button">
+ <HelpCircle size={16} strokeWidth={1.5} />Help
+ </button>
+ </div>
+ </div>
+ );
+
  return (
  <AnimatePresence>
  {open && (
  <>
- {/* Overlay */}
+ {/* Backdrop tint — decorative only. Clicking outside never closes Luka; only Close (X) does. */}
  <motion.div
  initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
+ animate={{ opacity: isMinimized ? 0 : 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.2 }}
- className="fixed inset-0 bg-black/50" style={{ zIndex: 45 }}
- onClick={() => onOpenChange(false)}
+ className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)", pointerEvents: "none" }}
+ aria-hidden="true"
  />
 
  {/* Panel */}
  <motion.div
  initial={{ x: "100%", opacity: 0.6 }}
  animate={
- isFullscreen
- ? { x: 0, y: 0, opacity: 1, width: "100vw" }
- : isMinimized
- ? { x: 0, y: "calc(100% - 56px)", opacity: 1, width: threadsSidebarCollapsed ? 640 : 909 }
- : { x: 0, y: 0, opacity: 1, width: threadsSidebarCollapsed ? 640 : 909 }
+ isMinimized
+ ? { x: 0, y: 24, opacity: 0, scale: 0.98, width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932, transitionEnd: { visibility: "hidden" } }
+ : { x: 0, y: 0, opacity: 1, scale: 1, visibility: "visible", width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932 }
  }
- exit={{ x: "100%", opacity: 0.6 }}
+ exit={{ x: "110%", opacity: 0.6 }}
  transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- className={`fixed top-0 right-0 z-50 flex ${isFullscreen ? "w-full h-full" : "h-full rounded-l-2xl overflow-hidden"}`}
- style={isFullscreen ? undefined : { maxWidth: "98vw" }}
+ className="luka-alive fixed z-50 flex"
+ style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
+ aria-hidden={isMinimized || undefined}
  >
- {/* LHS sidebar — only show in threads mode */}
+ {/* LHS rail — only show in threads mode */}
  {!isWorkspace && !isPostAutomation && (
- <motion.div
- className="luka-threads-sidebar"
- animate={{ width: threadsSidebarCollapsed ? 0 : 269 }}
- transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- style={{ overflow: threadsSidebarCollapsed ? "hidden" : "visible", position: "relative", zIndex: 10 }}
+ <motion.aside
+ ref={railRef}
+ className={cn("la-rail", threadsSidebarCollapsed && "is-collapsed")}
+ aria-label="Thread history"
+ onMouseEnter={openRailPeek}
+ onMouseLeave={closeRailPeek}
+ onFocus={openRailPeek}
+ onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
+ initial={false}
+ animate={{ width: threadsSidebarCollapsed ? 64 : 292 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
- <div className={`flex flex-col h-full ${threadsSidebarCollapsed ? 'items-center' : ''}`} style={{ overflowX: "visible", overflowY: "auto", scrollbarWidth: "none" }}>
- 
- {/* ─── Collapsed icon view ─── */}
  {threadsSidebarCollapsed ? (
- <>
- {/* Expand toggle */}
- <div className="flex flex-col items-center pt-3 pb-1 gap-2">
- <motion.button
- whileHover={{ scale: 1.12, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(false)}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.5)",
- border: "1px solid hsl(var(--border) / 0.6)",
- }}
- >
+ /* ─── Collapsed icon strip ─── */
+ <div className="la-strip">
+ <div className="la-strip-top">
+ <button type="button" className="la-strip-btn la-tip" data-tip="Open menu" aria-label="Open menu" onClick={pinRailOpen}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <div className="la-strip-mid">
+ <button type="button" className="la-btn-new la-tip" data-tip="New thread" aria-label="New thread" onClick={handleNewThread}>
+ <Plus size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Search" aria-label="Search" onClick={focusRailSearch}>
+ <Search size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Pinned" aria-label="Pinned" onClick={openRailPeek}>
+ <Pin size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Recents" aria-label="Recents" onClick={openRailPeek}>
+ <Clock size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <div className="la-strip-foot">
+ <button type="button" className="la-strip-btn la-tip" data-tip="Settings" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+ <Settings size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" className="la-strip-btn la-tip" data-tip="Help" aria-label="Help">
+ <HelpCircle size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <AnimatePresence>
+ {railPeek && (
  <motion.div
- animate={{ x: [0, 2, 0] }}
- transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
+ key="rail-peek"
+ className="la-rail-peek"
+ initial={{ width: 64, opacity: 0.6 }}
+ animate={{ width: 292, opacity: 1 }}
+ exit={{ width: 64, opacity: 0 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
- <ChevronsRight size={16} />
+ {renderRailBody(true)}
  </motion.div>
- <div className="lhs-tooltip">Expand sidebar</div>
- </motion.button>
- </div>
-
- <div className="w-6 h-px rounded-full mx-auto my-1" style={{ background: "hsl(var(--border))" }} />
-
- {/* Luka logo icon */}
- <div className="flex flex-col items-center gap-1.5">
- <motion.div
- whileHover={{ scale: 1.08 }}
- className="w-8 h-8 rounded-lg flex items-center justify-center relative group cursor-pointer"
- style={{ background: "linear-gradient(135deg, hsl(270 60% 55% / 0.1), hsl(207 71% 38% / 0.08))", border: "1px solid hsl(270 60% 55% / 0.15)" }}
- >
- <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-grad-c" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad-c)" />
- </svg>
- <div className="lhs-tooltip">Luka</div>
- </motion.div>
-
- {/* New thread */}
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(207 71% 38% / 0.12)" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ background: "linear-gradient(135deg, hsl(207 71% 38% / 0.06), hsl(260 70% 60% / 0.04))", border: "1px solid hsl(207 71% 38% / 0.12)", color: "hsl(207 71% 34%)" }}
- >
- <PlusCircle size={15} />
- <div className="lhs-tooltip">Start new thread</div>
- </motion.button>
-
- {/* Search */}
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--muted))" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Search size={15} />
- <div className="lhs-tooltip">Search threads</div>
- </motion.button>
- </div>
-
- <div className="w-6 h-px rounded-full mx-auto my-1.5" style={{ background: "hsl(var(--border))" }} />
-
- {/* Pinned threads as icons */}
- <div className="flex flex-col items-center gap-1">
- {pinnedThreads.map((thread, i) => (
- <motion.button
- key={`pinned-c-${i}`}
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--primary) / 0.06)" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Pin size={14} />
- <div className="lhs-tooltip">
- <div className="font-medium">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">{formatThreadDate(thread.createdAt)}</div>
- </div>
- </motion.button>
- ))}
- </div>
-
- <div className="w-6 h-px rounded-full mx-auto my-1.5" style={{ background: "hsl(var(--border))" }} />
-
- {/* Recent threads as icons */}
- <div className="flex flex-col items-center gap-1">
- {recentThreads.slice(0, 5).map((thread, i) => (
- <motion.button
- key={`recent-c-${i}`}
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--primary) / 0.06)" }}
- whileTap={{ scale: 0.92 }}
- className="w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground) / 0.55)", background: "transparent", border: "1px solid transparent" }}
- >
- <MessageSquare size={13} />
- <div className="lhs-tooltip">
- <div className="font-medium">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">{formatThreadDate(thread.createdAt)}</div>
- </div>
- </motion.button>
- ))}
- </div>
-
- {/* Bottom utility icons: AI Settings, Credit Usage, Help */}
- <div className="mt-auto pb-3 flex flex-col items-center gap-1.5">
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.92 }}
- onClick={() => setSettingsOpen(true)}
- className="w-9 h-9 rounded-xl flex items-center justify-center relative group cursor-pointer transition-all duration-200"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Settings size={15} />
- <div className="lhs-tooltip">AI Settings</div>
- </motion.button>
- </div>
- </>
- ) : (
- /* ─── Expanded full view ─── */
- <>
- <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "none" }}>
- {/* Logo + collapse toggle */}
- <div className="flex items-center gap-2 px-4 pt-4 pb-3">
- <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-grad-sm" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad-sm)" />
- </svg>
- <span className="text-lg font-bold" style={{ background: "linear-gradient(135deg, #9747FF, #115697)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Luka</span>
- <motion.button
- whileHover={{ scale: 1.12, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(true)}
- className="ml-auto w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.4)",
- border: "1px solid hsl(var(--border) / 0.5)",
- }}
- title="Collapse sidebar"
- >
- <ChevronsLeft size={15} />
- </motion.button>
- </div>
-
- {/* Start new thread */}
- <div className="px-3 mb-3">
- <motion.button
- whileHover={{ scale: 1.01, x: 2 }}
- whileTap={{ scale: 0.98 }}
- className="luka-new-thread-btn"
- >
- <PlusCircle size={16} />
- <span>Start new thread</span>
- </motion.button>
- </div>
-
- {/* Search */}
- <div className="px-3 mb-4">
- <div className="relative">
- <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
- <input
- type="text"
- placeholder="Search"
- value={threadSearch}
- onChange={(e) => setThreadSearch(e.target.value)}
- className="luka-thread-search"
- />
- </div>
- </div>
-
- {/* Pinned */}
- <div className="px-4 mb-1">
- <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pinned</span>
- </div>
- <div className="px-2 mb-4">
- {pinnedThreads.map((thread, i) => (
- <ThreadRow
- key={`pinned-${i}`}
- thread={thread}
- icon={<Pin size={13} className="text-muted-foreground shrink-0" />}
- isPinned
- onPinToggle={() => unpinThread(i)}
- onDelete={() => deletePinned(i)}
- />
- ))}
- </div>
-
- {/* Recents */}
- <div className="px-4 mb-1">
- <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recents</span>
- </div>
- <div className="px-2">
- {recentThreads.map((thread, i) => (
- <ThreadRow
- key={`recent-${i}`}
- thread={thread}
- icon={<MessageSquare size={13} className="text-muted-foreground shrink-0" />}
- isPinned={false}
- onPinToggle={() => pinThread(i)}
- onDelete={() => deleteRecent(i)}
- />
- ))}
- </div>
-
- {/* View all */}
- <div className="px-4 pt-3 pb-4">
- <motion.button
- whileHover={{ x: 2 }}
- className="text-sm font-medium"
- style={{ color: "hsl(var(--link-color))" }}
- >
- View all
- </motion.button>
- </div>
- </div>
-
- {/* Bottom utility menu — AI Settings */}
- <div className="border-t" style={{ borderColor: "hsl(var(--border))" }}>
- <div className="px-2 pt-2 pb-1">
- <motion.button
- whileHover={{ x: 2, backgroundColor: "hsl(270 60% 55% / 0.06)" }}
- whileTap={{ scale: 0.99 }}
- onClick={() => setSettingsOpen(true)}
- className="luka-thread-item w-full"
- >
- <Settings size={14} className="text-muted-foreground shrink-0" />
- <span className="truncate">AI Settings</span>
- </motion.button>
- </div>
- </div>
- </>
  )}
+ </AnimatePresence>
  </div>
- </motion.div>
+ ) : (
+ /* ─── Expanded rail ─── */
+ renderRailBody(false)
+ )}
+ </motion.aside>
  )}
 
  {/* Main area */}
- <div className={cn("bg-card border-l relative flex", pbcViewingDoc ? "flex-row flex-1" : "flex-1 flex-col")} style={{ borderColor: "hsl(var(--border))" }}>
+ <div className={cn("la-main relative flex", pbcViewingDoc || filePreview ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
+ {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
+ <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
- <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r border-border shrink-0" : "flex-1")} style={pbcViewingDoc ? { borderColor: "hsl(var(--border))" } : undefined}>
+ <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "w-[45%] border-r shrink-0" : "flex-1")} style={pbcViewingDoc || filePreview ? { borderColor: "var(--la-line)" } : undefined}>
  {/* Header */}
- <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "hsl(var(--border))" }}>
- {/* Left controls — hamburger when threads sidebar collapsed, spacer otherwise for visual balance */}
- <div className="flex items-center gap-1 shrink-0">
- {activeTab === "threads" && threadsSidebarCollapsed ? (
+ <div className="la-bar">
+ {/* Left: menu toggle */}
+ <div className="la-bar-l">
+ {activeTab === "threads" && !threadsSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(false)}
- className="action-icon"
- style={{ color: "hsl(0 0% 0%)" }}
- >
- <Menu size={18} />
- </motion.button>
+ <button type="button" className="la-icon-btn" aria-label="Collapse menu" onClick={() => setThreadsSidebarCollapsed(true)}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open Threads</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse menu</p></TooltipContent>
  </Tooltip>
  ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setWorkspaceSidebarCollapsed(false)}
- className="action-icon"
- style={{ color: "hsl(0 0% 0%)" }}
- >
- <Menu size={18} />
- </motion.button>
+ <button type="button" className="la-icon-btn" aria-label="Open workspace menu" onClick={() => setWorkspaceSidebarCollapsed(false)}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open Workspace</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open Workspace</p></TooltipContent>
  </Tooltip>
- ) : (
- <span className="action-icon w-8 h-8 invisible" />
- )}
- <span className="action-icon w-8 h-8 invisible" />
- <span className="action-icon w-8 h-8 invisible" />
- <span className="action-icon w-8 h-8 invisible" />
+ ) : null}
  </div>
 
- {/* Tabs — pill switch */}
- <div className="flex-1 flex items-center justify-center">
- <div
- className="relative flex items-center gap-1 rounded-full p-1"
- style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
- boxShadow: "0 6px 18px -8px hsl(250 40% 40% / 0.18), 0 1px 2px hsl(220 30% 50% / 0.05)",
- }}
- >
+ {/* Threads / Workspace toggle */}
+ <div className="la-seg" role="tablist" aria-label="Luka mode">
  {([
- { id: "threads", label: "Threads", icon: MessageCircle },
- { id: "workspace", label: "Workspace", icon: Zap },
+ { id: "threads", label: "Threads", icon: MessagesSquare, w: 101 },
+ { id: "workspace", label: "Workspace", icon: Zap, w: 118 },
  ] as const).map((tab) => {
  const isActive = activeTab === tab.id;
  const Icon = tab.icon;
  return (
- <motion.button
+ <button
  key={tab.id}
+ type="button"
+ role="tab"
+ aria-selected={isActive}
+ style={{ width: tab.w, justifyContent: "center" }}
  onClick={() => {
  setActiveTab((prevTab) => {
  if (tab.id === "workspace" && prevTab !== "workspace") {
  threadsFullscreenRef.current = isFullscreen;
  setIsFullscreen(true);
- setThreadsSidebarCollapsed(true);
  } else if (tab.id === "threads" && prevTab === "workspace") {
  setIsFullscreen(threadsFullscreenRef.current);
  }
  return tab.id;
  });
  }}
- whileTap={{ scale: 0.96 }}
- className="relative z-10 pl-2.5 pr-5 py-1.5 rounded-full text-sm font-semibold transition-colors duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer"
- style={{
- color: isActive ? "hsl(0 0% 100%)" : "hsl(222 30% 18%)",
- }}
  >
- <motion.div
- className="absolute inset-0 rounded-full"
- initial={false}
- animate={{ opacity: isActive ? 1 : 0 }}
- transition={{ duration: 0.15 }}
- style={{
- background: "linear-gradient(135deg, #6C2FF2 0%, #8A5BFF 55%, #B084FF 100%)",
- boxShadow: "0 6px 16px -6px hsl(265 80% 55% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)",
- }}
- />
- <Icon size={14} className="relative z-10" />
- <span className="relative z-10">{tab.label}</span>
- </motion.button>
+ <Icon size={14} strokeWidth={1.5} />
+ {tab.label}
+ </button>
  );
  })}
  </div>
- </div>
 
  {/* Window controls */}
- <div className="flex items-center gap-1 shrink-0">
+ <div className="la-bar-r">
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={handleOpenNewWindow} className="action-icon" aria-label="Open in new window">
- <ExternalLink size={16} />
- </motion.button>
+ <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
+ <Minus size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open in new window</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button
- whileHover={activeTab === "workspace" ? undefined : { scale: 1.1 }}
- whileTap={activeTab === "workspace" ? undefined : { scale: 0.9 }}
+ <button
+ type="button"
  onClick={activeTab === "workspace" ? undefined : handleFullscreen}
  disabled={activeTab === "workspace"}
- className={`action-icon ${isFullscreen ? "action-icon-active" : ""} ${activeTab === "workspace" ? "action-icon-disabled" : ""}`}
- aria-label={activeTab === "workspace" ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+ className={cn("la-icon-btn", isFullscreen && "is-on")}
+ aria-pressed={isFullscreen}
+ aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}
  >
- {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
- </motion.button>
+ {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>{activeTab === "workspace" ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={handleMinimize} className="action-icon" aria-label={isMinimized ? "Restore" : "Minimize"}>
- <Minus size={16} />
- </motion.button>
+ <button type="button" onClick={handleOpenNewWindow} className="la-icon-btn" aria-label="Pop out">
+ <ExternalLink size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Pop out</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => onOpenChange(false)} className="action-icon" aria-label="Close">
- <X size={16} />
- </motion.button>
+ <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label="Close">
+ <X size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
  </Tooltip>
  </div>
  </div>
@@ -1627,21 +2026,137 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {activeTab === "threads" ? (
  <>
  {/* Context bar */}
- <div className="flex items-center gap-3 px-4 py-2.5 border-b relative" style={{ borderColor: "hsl(var(--border))" }}>
- <motion.button
- whileHover={{ backgroundColor: "hsl(var(--muted) / 0.6)" }}
- whileTap={{ scale: 0.98 }}
+ <div className="la-sub">
+ <div className="la-eng" ref={engagementTrayRef}>
+ <button
+ type="button"
  onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
- className="flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors"
+ className="la-eng-pick"
+ aria-haspopup="listbox"
+ aria-expanded={showEngagementTray}
  >
- <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
- <Inbox size={14} className="text-muted-foreground" />
- </div>
- <span className="text-sm font-medium text-foreground">
- {selectedEngagement ? selectedEngagement.id : "Select Engagement"}
+ <Briefcase size={14} strokeWidth={1.5} />
+ {selectedEngagement ? (
+ <span className="la-eng-pick-l">
+ <span className="la-eng-pick-name">{selectedEngagement.client}</span>
+ <span className="la-eng-pick-id">{selectedEngagement.id}</span>
  </span>
- <ChevronDown size={14} className={`text-muted-foreground transition-transform ${showEngagementTray ? "rotate-180" : ""}`} />
- </motion.button>
+ ) : (
+ <span className="la-eng-pick-l"><span className="la-eng-pick-name">All engagements</span></span>
+ )}
+ <ChevronDown size={14} strokeWidth={1.5} style={{ transition: "transform .2s", transform: showEngagementTray ? "rotate(180deg)" : undefined }} />
+ </button>
+ <AnimatePresence>
+ {showEngagementTray && (() => {
+ const q = engagementSearch.toLowerCase().trim();
+ const list = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
+ const close = () => { setShowEngagementTray(false); setEngagementSearch(""); };
+ const pick = (e: typeof ENGAGEMENTS[number] | null) => { setSelectedEngagement(e); close(); };
+ const isCurrent = (e: typeof ENGAGEMENTS[number]) => !!selectedEngagement && selectedEngagement.id === e.id && selectedEngagement.client === e.client;
+ return (
+ <motion.div
+ key="eng-menu"
+ className="la-eng-menu"
+ role="dialog"
+ aria-label="Choose engagement"
+ initial={{ opacity: 0, y: -4 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: -4 }}
+ transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+ if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+ e.preventDefault();
+ const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
+ const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+ const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
+ if (next < 0) (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus();
+ else opts[next]?.focus();
+ }}
+ >
+ <label className="la-eng-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ autoFocus
+ value={engagementSearch}
+ onChange={(e) => setEngagementSearch(e.target.value)}
+ onKeyDown={(e) => { if (e.key === "Enter" && list[0]) pick(list[0]); }}
+ placeholder="Search engagements"
+ aria-label="Search engagements"
+ />
+ </label>
+ <div role="listbox" aria-label="Engagements">
+ {!q && (
+ <button type="button" role="option" aria-selected={!selectedEngagement} className={cn("la-eng-opt la-eng-all", !selectedEngagement && "is-current")} onClick={() => pick(null)}>
+ <span className="la-eng-ic"><Layers size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt"><span className="la-eng-name">All engagements</span></span>
+ {!selectedEngagement && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ )}
+ <div className="la-eng-list">
+ {list.map((e, i) => (
+ <button
+ key={`${e.id}-${i}`}
+ type="button"
+ role="option"
+ aria-selected={isCurrent(e)}
+ className={cn("la-eng-opt", isCurrent(e) && "is-current")}
+ onClick={() => pick(e)}
+ >
+ <span className="la-eng-ic"><Building2 size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt">
+ <span className="la-eng-name">{e.client}</span>
+ <span className="la-eng-id">{e.id}</span>
+ </span>
+ {isCurrent(e) && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ ))}
+ {list.length === 0 && <div className="la-eng-empty">No engagements match “{engagementSearch.trim()}”</div>}
+ </div>
+ </div>
+ </motion.div>
+ );
+ })()}
+ </AnimatePresence>
+ </div>
+ {openThreadInfo && (
+ <div className="la-thread-head">
+ {editingThreadTitle ? (
+ <input
+ className="la-thread-title-input"
+ value={threadTitleDraft}
+ autoFocus
+ onFocus={(e) => e.currentTarget.select()}
+ onChange={(e) => setThreadTitleDraft(e.target.value)}
+ onBlur={commitThreadRename}
+ onKeyDown={(e) => {
+ if (e.key === "Enter") { e.preventDefault(); commitThreadRename(); }
+ if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditingThreadTitle(false); }
+ }}
+ aria-label="Thread name"
+ maxLength={120}
+ />
+ ) : (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-thread-title" onClick={startThreadRename} aria-label={`Rename thread: ${openThreadInfo.name}`}>
+ <span>{openThreadInfo.name}</span>
+ <Pencil size={12} strokeWidth={1.75} aria-hidden="true" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Rename</p></TooltipContent>
+ </Tooltip>
+ )}
+ <div className="la-thread-meta">
+ {[
+ (railThread?.eng ? ENGAGEMENTS.find((e) => e.id === railThread.eng)?.client : selectedEngagement?.client),
+ railThread?.eng || selectedEngagement?.id,
+ `Last activity ${formatRelative(openThreadInfo.lastActivityAt)}`]
+ .filter(Boolean)
+ .join(" · ")}
+ </div>
+ </div>
+ )}
  {(() => {
  const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
  const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
@@ -1772,104 +2287,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Chat body */}
  <div className="relative flex-1 flex flex-col overflow-hidden">
- {/* Engagement Selection Tray */}
- <AnimatePresence>
- {showEngagementTray && (
- <motion.div
- ref={engagementTrayRef}
- initial={{ opacity: 0, y: 16, scale: 0.98 }}
- animate={{ opacity: 1, y: 0, scale: 1 }}
- exit={{ opacity: 0, y: 12, scale: 0.98 }}
- transition={{ type: "spring", damping: 28, stiffness: 320, mass: 0.7 }}
- className="absolute left-4 right-4 bottom-2 z-30"
- style={{ maxHeight: "60%" }}
- >
- <div className="prompt-window-shimmer-border rounded-2xl h-full">
- <div
- className="rounded-2xl overflow-hidden h-full flex flex-col"
- style={{
- background: "hsl(var(--card))",
- boxShadow: "0 8px 32px -8px hsla(260, 60%, 40%, 0.18), 0 2px 8px -2px hsla(210, 80%, 50%, 0.1)",
- }}
- >
- <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
- <h3 className="text-base font-semibold text-foreground">Select Engagement</h3>
- <div className="flex items-center gap-2">
- <div className="relative">
- <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
- <input
- value={engagementSearch}
- onChange={(e) => setEngagementSearch(e.target.value)}
- placeholder="Search"
- className="h-9 w-56 pl-8 pr-3 text-sm border bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
- style={{ borderColor: "hsl(var(--border))", borderRadius: "8px" }}
- />
- </div>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.05, backgroundColor: "hsl(var(--muted) / 0.8)" }}
- whileTap={{ scale: 0.95 }}
- onClick={() => { setShowEngagementTray(false); setEngagementSearch(""); }}
- className="h-9 w-9 inline-flex items-center justify-center border transition-colors"
- style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--background))", borderRadius: "8px" }}
- aria-label="Close"
- >
- <X size={14} className="text-foreground" />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
- </div>
- <div className="overflow-x-auto overflow-y-auto flex-1" style={{ maxHeight: "calc(60vh - 70px)" }}>
- <table className="w-full text-sm" style={{ minWidth: 720 }}>
- <thead>
- <tr className="text-left" style={{ borderTop: "1px solid hsl(var(--border) / 0.6)", borderBottom: "1px solid hsl(var(--border) / 0.6)" }}>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">
- <span className="inline-flex items-center gap-1">Client Name</span>
- </th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Engagement ID</th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Year End</th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Status</th>
- </tr>
- </thead>
- <tbody>
- {ENGAGEMENTS.filter((e) => {
- const q = engagementSearch.toLowerCase().trim();
- if (!q) return true;
- return e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q);
- }).map((e, i) => (
- <motion.tr
- key={`${e.client}-${i}`}
- whileHover={{ backgroundColor: "hsl(270, 80%, 65% / 0.06)" }}
- onClick={() => {
- setSelectedEngagement(e);
- setShowEngagementTray(false);
- setEngagementSearch("");
- }}
- className="cursor-pointer"
- style={{ borderBottom: "1px solid hsl(var(--border) / 0.4)" }}
- >
- <td className="px-5 py-3 font-semibold text-foreground whitespace-nowrap">{e.client}</td>
- <td className="px-5 py-3 text-foreground whitespace-nowrap">{e.id}</td>
- <td className="px-5 py-3 text-foreground whitespace-nowrap">{e.yearEnd}</td>
- <td className="px-5 py-3 whitespace-nowrap">
- <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium" style={{ background: "hsl(142, 70%, 45% / 0.12)", color: "hsl(142, 70%, 35%)", border: "1px solid hsl(142, 70%, 45% / 0.3)", borderRadius: "6px" }}>
- {e.status}
- </span>
- </td>
- </motion.tr>
- ))}
- </tbody>
- </table>
- </div>
- </div>
- </div>
- </motion.div>
- )}
- </AnimatePresence>
-
  {activeFlow === "account-reconciliation" ? (
  <>
  <ReconciliationFlow onActivity={handleActivityUpdate} activityMinimized={activityMinimized} />
@@ -2433,9 +2850,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ delay: i === 0 ? 0.15 : 0, duration: 0.3 }}
  className="flex items-start gap-3"
  >
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaHeaderIcon size={32} bare inverted animated />
- </div>
+ <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />
  <p className="flex-1 text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
  {msg.text}
  </p>
@@ -2447,7 +2862,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ duration: 0.25 }}
  className="flex justify-end"
  >
- <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-primary text-primary-foreground px-3.5 py-2 text-sm leading-relaxed" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+ <div className="la-msg-u">
  {msg.text}
  </div>
  </motion.div>
@@ -2465,7 +2880,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  className="luka-prompt-chip"
  onClick={() => handleInitialAiChip(prompt)}
  >
- <span style={{ color: "hsl(207 71% 38%)", fontWeight: 700 }}>/</span>{prompt.replace(/^\//, "")}
+ {prompt.replace(/^\//, "")}
  </motion.button>
  ))}
  </div>
@@ -2480,9 +2895,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  exit={{ opacity: 0 }}
  className="flex items-start gap-3"
  >
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaHeaderIcon size={32} bare inverted />
- </div>
+ <div className="la-avatar la-avatar-luka is-busy mt-0.5" aria-hidden="true" />
  <div className="flex items-center gap-1 pt-1">
  {[0, 1, 2].map(dot => (
  <motion.span
@@ -2497,54 +2910,101 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  <div ref={aiConvBottomRef} />
  </div>
+ ) : demoMsgs.length > 0 ? (
+ /* ── Demo conversation for the open thread ── */
+ <div className="flex-1 flex flex-col luka-chat-body la-convo" aria-live="polite" style={{ position: "relative" }}>
+ {demoMsgs.map((m, i) =>
+ m.role === "user" ? (
+ <div key={i} className="flex justify-end">
+ <div className="la-msg-u">{m.text}</div>
+ </div>
+ ) : m.role === "stopped" ? (
+ <div key={i} className="la-run-note">Stopped after {m.after}s</div>
  ) : (
- <div className="flex-1 flex flex-col items-center justify-center luka-chat-body">
- <motion.div
- initial={{ scale: 0.8, opacity: 0 }}
- animate={{ scale: 1, opacity: 1 }}
- transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
- className="flex flex-col items-center gap-5"
+ <div key={i} className="la-reply">
+ <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
+ <div className="la-reply-card">
+ <p>{m.reply.intro}</p>
+ <div className="la-reply-table-wrap">
+ <table className="la-reply-table">
+ <thead><tr>{m.reply.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+ <tbody>{m.reply.rows.map((row, ri) => (
+ <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+ ))}</tbody>
+ </table>
+ </div>
+ <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />{m.reply.source}</div>
+ {m.reply.file && (() => {
+ const file = m.reply.file;
+ const isOpen = filePreview?.name === file.name;
+ return (
+ <button
+ type="button"
+ className={cn("la-file-card", isOpen && "is-open")}
+ onClick={() => openFilePreview(file)}
+ aria-label={`Open ${file.name}`}
  >
+ <span className="la-file-ic" aria-hidden="true"><FileText size={18} strokeWidth={1.5} /></span>
+ <span className="la-file-txt">
+ <span className="la-file-name">{file.name}</span>
+ <span className="la-file-meta">{file.versions[0]} · PDF · {file.pages} pages</span>
+ </span>
+ <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ );
+ })()}
+ </div>
+ </div>
+ ),
+ )}
+ {activeRunStart && (
+ <div className="la-run-note is-working" role="status">
+ <span className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ Working… {demoElapsed}s
+ </div>
+ )}
+ <div ref={aiConvBottomRef} />
+ </div>
+ ) : (
+ <div className="flex-1 flex flex-col items-center justify-center luka-chat-body" style={{ position: "relative" }}>
  <motion.div
- className="luka-bolt-icon"
- animate={{
- scale: [1, 1.06, 1],
- boxShadow: [
- "0 0 0px hsla(270, 65%, 64%, 0.15)",
- "0 0 24px hsla(270, 65%, 64%, 0.25)",
- "0 0 0px hsla(270, 65%, 64%, 0.15)",
- ],
- }}
- transition={{
- duration: 3,
- repeat: Infinity,
- ease: "easeInOut",
- }}
+ initial={{ y: 8, opacity: 0 }}
+ animate={{ y: 0, opacity: 1 }}
+ transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+ className="la-welcome relative flex flex-col items-center text-center px-6"
  >
- <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
- <defs>
- <linearGradient id="luka-grad" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#9747FF" />
- <stop offset="100%" stopColor="#115697" />
- </linearGradient>
- </defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad)" />
- </svg>
- </motion.div>
- <h3 className="text-xl font-semibold text-foreground">How can I help you today?</h3>
+ <div className={cn("la-hero", anyRun && "is-working")} aria-hidden="true">
+ <span className="la-hero-halo" />
+ <span className="la-hero-orb"><span className="la-hero-shine" /></span>
+ <span className="la-hero-p p1" />
+ <span className="la-hero-p p2" />
+ <span className="la-hero-p p3" />
+ <span className="la-hero-p p4" />
+ </div>
+ <h2>Welcome back</h2>
+ <p>How can I help you today?</p>
 
  {/* Quick prompts */}
- <div className="flex flex-wrap items-center justify-center gap-2 max-w-sm">
- {quickPrompts.map((prompt) => (
- <motion.button
- key={prompt}
- whileHover={{ scale: 1.04, y: -1 }}
- whileTap={{ scale: 0.97 }}
- className="luka-prompt-chip"
- onClick={() => handlePromptSelect({ kind: "generic", label: prompt.replace(/^\//, "") })}
+ <div className="flex flex-wrap items-center justify-center gap-2" style={{ marginTop: 24, maxWidth: 520 }}>
+ {WELCOME_CHIPS.map(({ label, icon: Icon, text }) => (
+ <button
+ key={label}
+ type="button"
+ className="luka-prompt-chip la-wchip"
+ onClick={() => {
+ setInputValue(text);
+ setShowPromptWindow(false);
+ requestAnimationFrame(() => {
+ const el = inputRef.current;
+ if (!el) return;
+ el.focus();
+ el.setSelectionRange(text.length, text.length);
+ });
+ }}
  >
- <span style={{ color: "hsl(207 71% 38%)", fontWeight: 700 }}>/</span>{prompt.replace(/^\//, "")}
- </motion.button>
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ {label}
+ </button>
  ))}
  </div>
  </motion.div>
@@ -2554,7 +3014,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
  {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
- <div className="px-4 pb-4 pt-2 relative">
+ <div className="la-composer-wrap">
  {/* Prompt Window */}
  <AnimatePresence>
  {showPromptWindow && (
@@ -2631,20 +3091,20 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  value={inputValue}
  onChange={handleInputChange}
  onKeyDown={handleInputKeyDown}
- placeholder="Type / for prompts or just ask anything..."
+ placeholder="Ask Luka anything"
  rows={1}
  className="luka-input luka-input-autoresize"
  />
- <div className="flex items-center justify-between pt-1 px-1">
+ <div className="la-c-row flex items-center justify-between">
  <div className="flex items-center gap-2">
  {/* + Button with Tray */}
  <div ref={plusTrayRef} style={{ position: "relative" }}>
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
- whileTap={{ scale: 0.9 }}
  onClick={() => setShowPlusTray(prev => !prev)}
+ className={cn("la-chip", showPlusTray && "is-open")}
+ aria-label="Add files and connectors"
  style={{
  width: 30, height: 30, borderRadius: 8,
  display: "flex", alignItems: "center", justifyContent: "center",
@@ -2660,7 +3120,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </motion.div>
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Add files & connectors
  </TooltipContent>
  </Tooltip>
@@ -2792,37 +3252,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </AnimatePresence>
  </div>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setShowEngagementTray((v) => !v)}
- style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}
- >
- <Inbox size={15} strokeWidth={2.2} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
- Select Engagement
- </TooltipContent>
- </Tooltip>
  <div ref={modelDropdownRef} style={{ position: "relative" }}>
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.03 }}
- whileTap={{ scale: 0.97 }}
  className="luka-model-badge"
  onClick={() => setShowModelDropdown(prev => !prev)}
  style={{ cursor: "pointer" }}
  >
- <Sparkles size={12} style={{ color: "hsl(40 90% 50%)" }} />
  <span>{selectedModel}</span>
- <ChevronDown size={14} strokeWidth={2.2} className="ml-0.5 opacity-60" style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
+ <ChevronDown size={16} style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Change AI model
  </TooltipContent>
  </Tooltip>
@@ -2956,10 +3398,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={inputValue.trim() && !isEnhancing ? { scale: 1.1, boxShadow: "0 2px 8px hsla(270,65%,55%,0.18)" } : {}}
- whileTap={inputValue.trim() && !isEnhancing ? { scale: 0.9 } : {}}
  onClick={handleEnhancePrompt}
  disabled={!inputValue.trim() || isEnhancing}
+ className="la-chip"
+ aria-label="Improve prompt"
  style={{
  position: "relative",
  width: 30,
@@ -2971,10 +3413,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  background: "hsl(var(--background))",
  border: "1px solid hsl(var(--border) / 0.6)",
  boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)",
- color: "hsl(270 65% 55%)",
- cursor: !inputValue.trim() || isEnhancing ? "not-allowed" : "pointer",
- opacity: !inputValue.trim() ? 0.4 : 1,
- transition: "opacity 0.2s ease",
+ cursor: !inputValue.trim() || isEnhancing ? "default" : "pointer",
  }}
  >
  <AnimatePresence mode="wait">
@@ -3032,36 +3471,43 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </AnimatePresence>
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" className="text-xs">Enhance your prompt with Luka</TooltipContent>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">Enhance your prompt with Luka</TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }} whileTap={{ scale: 0.9 }} style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}>
+ <motion.button className="la-chip" aria-label="Dictate" style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
  <Mic size={15} strokeWidth={2.2} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Voice input
  </TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
+ {activeRunStart ? (
+ <motion.button className="luka-send-btn enabled is-stop" onClick={stopDemo} aria-label="Stop">
+ <Square size={12} strokeWidth={0} fill="currentColor" />
+ </motion.button>
+ ) : (
  <motion.button
- whileHover={inputValue.trim() ? { scale: 1.1 } : {}}
- whileTap={inputValue.trim() ? { scale: 0.9 } : {}}
  className={`luka-send-btn ${inputValue.trim() ? "enabled" : ""}`}
  disabled={!inputValue.trim()}
+ onClick={sendDemo}
+ aria-label="Send"
  >
- <Send size={15} strokeWidth={2.2} />
+ <ArrowUp size={16} strokeWidth={1.75} />
  </motion.button>
+ )}
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
- Send message
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
+ {activeRunStart ? "Stop" : "Send message"}
  </TooltipContent>
  </Tooltip>
  </div>
  </div>
  </div>
+ <div className="la-hint">Type / for prompts</div>
  </div>
  )}
  </>
@@ -3101,6 +3547,85 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  isMinimized={isMinimized}
  />
  </div>
+ {/* File preview pane (demo) — slides in beside the chat */}
+ {filePreview && !pbcViewingDoc && (
+ <section className="la-file-pane" aria-label={`Preview: ${filePreview.name}`}>
+ <div className="la-file-head">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Back to chat">
+ <ArrowLeft size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Back to chat</p></TooltipContent>
+ </Tooltip>
+ <span className="la-file-ic sm" aria-hidden="true"><FileText size={16} strokeWidth={1.5} /></span>
+ <span className="la-file-title" title={filePreview.name}>{filePreview.name}</span>
+ <DropdownMenu>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-file-ver" aria-label="Choose version">
+ {filePreview.versions[filePreview.version]}
+ <ChevronDown size={14} strokeWidth={1.5} />
+ </button>
+ </DropdownMenuTrigger>
+ <DropdownMenuContent align="start" className="la-file-ver-menu">
+ {filePreview.versions.map((v, vi) => (
+ <DropdownMenuItem key={v} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))}>
+ <span className="flex-1">{v}</span>
+ {vi === filePreview.version && <Check size={14} strokeWidth={1.75} />}
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ <div className="la-file-actions">
+ <button type="button" className="la-btn-sec" onClick={() => toast("Download started", { description: filePreview.name })}>
+ <Download size={16} strokeWidth={1.5} /> Download
+ </button>
+ <button type="button" className="la-btn-pri" onClick={() => toast.success("Saved to engagement", { description: `${filePreview.name} · ${filePreview.versions[filePreview.version]}` })}>
+ Save to engagement
+ </button>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Collapse preview">
+ <PanelRightClose size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Return to chat</p></TooltipContent>
+ </Tooltip>
+ </div>
+ </div>
+ <div className="la-file-body">
+ <div className="la-file-page">
+ <div className="la-file-page-head">
+ <div>
+ <div className="la-file-page-title">Bank statement — October 2026</div>
+ <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
+ </div>
+ <span className="la-file-page-ver">{filePreview.versions[filePreview.version]}</span>
+ </div>
+ <Table>
+ <TableHeader>
+ <TableRow>
+ <TableHead>Date</TableHead>
+ <TableHead>Description</TableHead>
+ <TableHead className="text-right">Amount</TableHead>
+ </TableRow>
+ </TableHeader>
+ <TableBody>
+ {BANK_STATEMENT_ROWS.map(([d, desc, amt]) => (
+ <TableRow key={desc}>
+ <TableCell className="whitespace-nowrap">{d}</TableCell>
+ <TableCell>{desc}</TableCell>
+ <TableCell className="text-right tabular-nums whitespace-nowrap">{amt}</TableCell>
+ </TableRow>
+ ))}
+ </TableBody>
+ </Table>
+ </div>
+ <div className="la-file-pager">Page 1 of {filePreview.pages}</div>
+ </div>
+ </section>
+ )}
  {/* Document viewer panel — workspace FinancialStatementPreview style */}
  {pbcViewingDoc && (
  <div className="flex-1 flex flex-col overflow-hidden" style={{ background: "hsl(220 30% 97%)", borderLeft: "1px solid hsl(220 20% 90%)" }}>
@@ -3232,6 +3757,33 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </div>
  </motion.div>
+
+ {/* Minimized tile — click to restore */}
+ <AnimatePresence>
+ {isMinimized && (
+ <motion.button
+ key="la-mini"
+ type="button"
+ className="luka-alive la-mini"
+ onClick={() => setIsMinimized(false)}
+ aria-label={`Restore Luka. ${tileThreadName}, ${lukaStatusLabel}`}
+ initial={{ opacity: 0, y: 12 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: 12 }}
+ transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+ >
+ <span className={cn("la-mini-orb", lukaStatus === "working" && "is-busy")} aria-hidden="true" />
+ <span className="la-mini-txt">
+ <span className="la-mini-name">{tileThreadName}</span>
+ <span className={cn("la-mini-st", `st-${lukaStatus}`)}>
+ <span className="la-mini-dot" aria-hidden="true" />
+ {lukaStatusLabel}
+ </span>
+ </span>
+ <span className="la-mini-open" aria-hidden="true"><ChevronUp size={16} strokeWidth={1.75} /></span>
+ </motion.button>
+ )}
+ </AnimatePresence>
  </>
  )}
  </AnimatePresence>
