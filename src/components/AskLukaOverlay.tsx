@@ -153,24 +153,37 @@ const quickPrompts = [
  "/Capital Asset Amortization",
 ];
 
-type ThreadItem = { name: string; createdAt: Date };
+type ThreadItem = { id: string; name: string; createdAt: Date; lastActivityAt: Date };
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
 
 const initialPinnedThreads: ThreadItem[] = [
- { name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 9, 14) },
- { name: "Generate Variance Analysis", createdAt: new Date(2026, 4, 26, 15, 42) },
- { name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 22, 11, 5) },
+ { id: "p1", name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 9, 14), lastActivityAt: hoursAgo(2) },
+ { id: "p2", name: "Generate Variance Analysis", createdAt: new Date(2026, 4, 26, 15, 42), lastActivityAt: hoursAgo(26) },
+ { id: "p3", name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 22, 11, 5), lastActivityAt: hoursAgo(72) },
 ];
 
 const initialRecentThreads: ThreadItem[] = [
- { name: "Run Client Health Check", createdAt: new Date(2026, 4, 30, 8, 21) },
- { name: "Aged AR Analysis", createdAt: new Date(2026, 4, 29, 17, 3) },
- { name: "Generate Trial Balance", createdAt: new Date(2026, 4, 29, 10, 47) },
- { name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 14, 12) },
- { name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 27, 9, 33) },
- { name: "Bank To Trial Balance", createdAt: new Date(2026, 4, 26, 16, 58) },
- { name: "Account Reconciliation", createdAt: new Date(2026, 4, 25, 13, 24) },
- { name: "Notes Generator", createdAt: new Date(2026, 4, 24, 11, 9) },
+ { id: "r1", name: "Run Client Health Check", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
+ { id: "r2", name: "Aged AR Analysis", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
+ { id: "r3", name: "Generate Trial Balance", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
+ { id: "r4", name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(28) },
+ { id: "r5", name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(50) },
+ { id: "r6", name: "Bank To Trial Balance", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(76) },
+ { id: "r7", name: "Account Reconciliation", createdAt: new Date(2026, 4, 25, 13, 24), lastActivityAt: hoursAgo(98) },
+ { id: "r8", name: "Notes Generator", createdAt: new Date(2026, 4, 24, 11, 9), lastActivityAt: hoursAgo(120) },
 ];
+
+const formatRelative = (d: Date) => {
+ const mins = Math.round((Date.now() - d.getTime()) / 60_000);
+ if (mins < 1) return "just now";
+ if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+ const hrs = Math.round(mins / 60);
+ if (hrs < 24) return `${hrs} hour${hrs === 1 ? "" : "s"} ago`;
+ const days = Math.round(hrs / 24);
+ if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+ return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
 
 const formatThreadDate = (d: Date) =>
  d.toLocaleString(undefined, {
@@ -185,17 +198,29 @@ interface ThreadRowProps {
  thread: ThreadItem;
  icon: React.ReactNode;
  isPinned: boolean;
+ isActive?: boolean;
+ onOpen?: () => void;
  onPinToggle: () => void;
  onDelete: () => void;
 }
 
-const ThreadRow = ({ thread, icon, isPinned, onPinToggle, onDelete }: ThreadRowProps) => {
+const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onDelete }: ThreadRowProps) => {
  const [menuOpen, setMenuOpen] = useState(false);
  return (
  <TooltipProvider delayDuration={300}>
  <Tooltip delayDuration={300}>
  <TooltipTrigger asChild>
- <div className="luka-thread-item group relative pr-7" role="button" tabIndex={0}>
+ <div
+ className={`luka-thread-item group relative pr-7${isActive ? " is-active" : ""}`}
+ role="button"
+ tabIndex={0}
+ aria-current={isActive ? "true" : undefined}
+ onClick={onOpen}
+ onKeyDown={(e) => {
+ if (e.target !== e.currentTarget) return;
+ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(); }
+ }}
+ >
  {icon}
  <span className="truncate flex-1 text-left">{thread.name}</span>
  <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
@@ -230,9 +255,8 @@ const ThreadRow = ({ thread, icon, isPinned, onPinToggle, onDelete }: ThreadRowP
  </DropdownMenu>
  </div>
  </TooltipTrigger>
- <TooltipContent side="bottom" align="start" sideOffset={4} className="la-tooltip max-w-[240px]">
- <div className="truncate">{thread.name}</div>
- <div className="opacity-70">Started {formatThreadDate(thread.createdAt)}</div>
+ <TooltipContent side="bottom" align="start" sideOffset={4} className="la-tooltip">
+ Started {formatThreadDate(thread.createdAt)}
  </TooltipContent>
  </Tooltip>
  </TooltipProvider>
@@ -647,6 +671,10 @@ export function AskLukaOverlay({
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
+ // The thread open in the main area: a rail row (by id) or, when none, the live flow/chat
+ const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+ const [liveThreadName, setLiveThreadName] = useState<string | null>(null);
+ const [liveActivityAt, setLiveActivityAt] = useState<Date>(() => new Date());
  const [settingsOpen, setSettingsOpen] = useState(false);
  const [analysisPhase, setAnalysisPhase] = useState<"idle" | "analyzing" | "ready">("idle");
  const [pap501Phase, setPap501Phase] = useState<"source-select" | "upload" | "analyzing" | "artifact">("source-select");
@@ -867,7 +895,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  } else {
  const newThreadId = `pbc-${Date.now()}`;
  const threadName = `PBC Request — ${new Date().toLocaleDateString()}`;
- setRecentThreads(prev => [{ name: threadName, createdAt: new Date() },...prev]);
+ setRecentThreads(prev => [{ id: newThreadId, name: threadName, createdAt: new Date(), lastActivityAt: new Date() },...prev]);
  setPBCThreadId(newThreadId);
  setPBCInitialPhase(undefined);
  setPBCInitialWpNumbers(undefined);
@@ -1218,6 +1246,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  pinnedThreads,
  recentThreads,
  selectedEngagement,
+ activeThreadId,
  activeFlow: activeFlow === "account-reconciliation" || activeFlow === "tax-payable" ? activeFlow : null,
  };
  try {
@@ -1237,7 +1266,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }
  try { tab.opener = null; } catch { /* ignore */ }
  onOpenChange(false);
- }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeFlow, onOpenChange]);
+ }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeThreadId, activeFlow, onOpenChange]);
 
  // In a popped-out tab: restore the snapshot once, then drop it from storage and the URL
  useEffect(() => {
@@ -1257,7 +1286,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!raw) return;
  try {
  const snap = JSON.parse(raw);
- const revive = (list: { name: string; createdAt: string }[]) => list.map((t) => ({ ...t, createdAt: new Date(t.createdAt) }));
+ const revive = (list: { id?: string; name: string; createdAt: string; lastActivityAt?: string }[]) =>
+ list.map((t, i) => ({ ...t, id: t.id ?? `t${i}`, createdAt: new Date(t.createdAt), lastActivityAt: new Date(t.lastActivityAt ?? t.createdAt) }));
  if (snap.activeTab) setActiveTab(snap.activeTab);
  if (Array.isArray(snap.aiConversation)) setAiConversation(snap.aiConversation);
  if (typeof snap.inputValue === "string") setInputValue(snap.inputValue);
@@ -1266,6 +1296,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (Array.isArray(snap.pinnedThreads)) setPinnedThreads(revive(snap.pinnedThreads));
  if (Array.isArray(snap.recentThreads)) setRecentThreads(revive(snap.recentThreads));
  if (snap.selectedEngagement) setSelectedEngagement(snap.selectedEngagement);
+ if (snap.activeThreadId) setActiveThreadId(snap.activeThreadId);
  if (snap.activeFlow) setActiveFlow(snap.activeFlow);
  } catch { /* ignore a bad snapshot */ }
  }, [open]);
@@ -1308,6 +1339,54 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  (engagementOverviewMode && (engagementLabel || "Engagement overview")) ||
  aiConversation.find((m) => m.role === "user")?.text ||
  (aiConversation.length ? "Luka chat" : "New thread");
+
+ /* ─── Open thread (header row under the toolbar) ─── */
+ const [editingThreadTitle, setEditingThreadTitle] = useState(false);
+ const [threadTitleDraft, setThreadTitleDraft] = useState("");
+ const railThread = activeThreadId
+ ? pinnedThreads.find((t) => t.id === activeThreadId) ?? recentThreads.find((t) => t.id === activeThreadId) ?? null
+ : null;
+ const hasLiveThread = !!activeFlow || aiConversation.length > 0;
+ const openThreadInfo = railThread
+ ? { name: railThread.name, lastActivityAt: railThread.lastActivityAt }
+ : hasLiveThread
+ ? { name: liveThreadName ?? activeThreadName, lastActivityAt: liveActivityAt }
+ : null;
+ const tileThreadName = openThreadInfo?.name ?? activeThreadName;
+
+ // A live flow/chat counts as activity; a new flow starts with its own name
+ useEffect(() => { setLiveActivityAt(new Date()); }, [activeFlow, aiConversation.length]);
+ useEffect(() => { setLiveThreadName(null); }, [activeFlow]);
+ // Drop a selection whose thread was deleted
+ useEffect(() => { if (activeThreadId && !railThread) setActiveThreadId(null); }, [activeThreadId, railThread]);
+ useEffect(() => { setEditingThreadTitle(false); }, [activeThreadId, activeFlow]);
+
+ const openThread = (id: string) => {
+ setActiveThreadId(id);
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setAiConversation([]);
+ setAiConversationTyping(false);
+ setRailPeek(false);
+ };
+
+ const startThreadRename = () => {
+ if (!openThreadInfo) return;
+ setThreadTitleDraft(openThreadInfo.name);
+ setEditingThreadTitle(true);
+ };
+ const commitThreadRename = () => {
+ const name = threadTitleDraft.trim();
+ setEditingThreadTitle(false);
+ if (!name || !openThreadInfo || name === openThreadInfo.name) return;
+ if (railThread) {
+ const rename = (list: ThreadItem[]) => list.map((t) => (t.id === railThread.id ? { ...t, name } : t));
+ setPinnedThreads(rename);
+ setRecentThreads(rename);
+ } else {
+ setLiveThreadName(name);
+ }
+ };
 
  // Share window state with the platform header (badge + restore). Only the open panel publishes.
  const publishedRef = useRef(false);
@@ -1366,6 +1445,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [threadsSidebarCollapsed]);
 
  const handleNewThread = useCallback(() => {
+ setActiveThreadId(null);
+ setLiveThreadName(null);
+ setEditingThreadTitle(false);
  setActiveFlow(null);
  setActiveFormCommand(null);
  setAiConversation([]);
@@ -1430,6 +1512,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  thread={t}
  icon={rowIcon}
  isPinned
+ isActive={activeThreadId === t.id}
+ onOpen={() => openThread(t.id)}
  onPinToggle={() => unpinThread(i)}
  onDelete={() => deletePinned(i)}
  />
@@ -1443,6 +1527,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  thread={t}
  icon={rowIcon}
  isPinned={false}
+ isActive={activeThreadId === t.id}
+ onOpen={() => openThread(t.id)}
  onPinToggle={() => pinThread(i)}
  onDelete={() => deleteRecent(i)}
  />
@@ -1774,6 +1860,41 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  })()}
  </AnimatePresence>
  </div>
+ {openThreadInfo && (
+ <div className="la-thread-head">
+ {editingThreadTitle ? (
+ <input
+ className="la-thread-title-input"
+ value={threadTitleDraft}
+ autoFocus
+ onFocus={(e) => e.currentTarget.select()}
+ onChange={(e) => setThreadTitleDraft(e.target.value)}
+ onBlur={commitThreadRename}
+ onKeyDown={(e) => {
+ if (e.key === "Enter") { e.preventDefault(); commitThreadRename(); }
+ if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditingThreadTitle(false); }
+ }}
+ aria-label="Thread name"
+ maxLength={120}
+ />
+ ) : (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-thread-title" onClick={startThreadRename} aria-label={`Rename thread: ${openThreadInfo.name}`}>
+ <span>{openThreadInfo.name}</span>
+ <Pencil size={12} strokeWidth={1.75} aria-hidden="true" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Rename</p></TooltipContent>
+ </Tooltip>
+ )}
+ <div className="la-thread-meta">
+ {[selectedEngagement?.client, selectedEngagement?.id, `Last activity ${formatRelative(openThreadInfo.lastActivityAt)}`]
+ .filter(Boolean)
+ .join(" · ")}
+ </div>
+ </div>
+ )}
  {(() => {
  const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
  const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
@@ -3258,7 +3379,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  type="button"
  className="luka-alive la-mini"
  onClick={() => setIsMinimized(false)}
- aria-label={`Restore Luka. ${activeThreadName}, ${lukaStatusLabel}`}
+ aria-label={`Restore Luka. ${tileThreadName}, ${lukaStatusLabel}`}
  initial={{ opacity: 0, y: 12 }}
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, y: 12 }}
@@ -3266,7 +3387,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  >
  <span className={cn("la-mini-orb", lukaStatus === "working" && "is-busy")} aria-hidden="true" />
  <span className="la-mini-txt">
- <span className="la-mini-name">{activeThreadName}</span>
+ <span className="la-mini-name">{tileThreadName}</span>
  <span className={cn("la-mini-st", `st-${lukaStatus}`)}>
  <span className="la-mini-dot" aria-hidden="true" />
  {lukaStatusLabel}
