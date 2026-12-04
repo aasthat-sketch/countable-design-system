@@ -31,7 +31,6 @@ import {
  ExternalLink,
  Zap,
  Plus,
- Inbox,
  Mic,
  Send,
  MessageSquare,
@@ -2953,21 +2952,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </AnimatePresence>
  </div>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- onClick={() => setShowEngagementTray((v) => !v)}
- className="la-chip"
- aria-label="Select engagement"
- style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}
- >
- <Inbox size={15} strokeWidth={2.2} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6} className="la-tooltip">
- Select Engagement
- </TooltipContent>
- </Tooltip>
  <div ref={modelDropdownRef} style={{ position: "relative" }}>
  <Tooltip>
  <TooltipTrigger asChild>
