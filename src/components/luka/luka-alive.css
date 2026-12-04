@@ -23,7 +23,8 @@
   --la-orb: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #5b5fdb 100%);
   --la-orb-user: radial-gradient(circle at 34% 30%, #ffffff 0%, #f1f2f4 26%, #d3d6dc 62%, #9ea3ab 100%);
   /* One icon gray + one hover for every icon and icon button */
-  --la-icon: #4f545a;
+  --la-icon: #181b1f;
+  --la-icon-btn: #3f444a;
   --la-icon-hover: #181b1f;
   --la-hover-bg: rgba(91, 95, 219, 0.06);
   /* Luka card */
@@ -35,7 +36,7 @@
   color: var(--la-text);
   letter-spacing: 0.005em;
   -webkit-font-smoothing: antialiased;
-  background: var(--la-white);
+  background: linear-gradient(180deg, #f0effd 0%, #f7f6fe 35%, #fcfcfb 70%);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(20, 16, 40, 0.18), 0 4px 12px rgba(20, 16, 40, 0.08);
@@ -52,7 +53,7 @@
   flex: none;
   background: rgba(255, 255, 255, 0.72);
   border-right: 1px solid var(--la-line);
-  box-shadow: 1px 0 2px rgba(91, 95, 219, 0.04), 6px 0 18px rgba(91, 95, 219, 0.05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 1px 0 2px rgba(91, 95, 219, 0.04), 6px 0 18px rgba(91, 95, 219, 0.05);
   overflow: hidden;
   position: relative;
   z-index: 10;
@@ -191,6 +192,68 @@
   font-weight: 500;
 }
 .luka-alive .luka-thread-item svg { color: var(--la-text); }
+.luka-alive .luka-thread-item:hover { background: rgba(91, 95, 219, 0.05); }
+
+/* Status sits left of the name, in the icon slot */
+.luka-alive .la-ri { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.luka-alive .la-ri-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--la-accent); }
+.luka-alive .luka-thread-item.st-r { font-weight: 500; }
+
+/* Working: strong glaze sweeping behind the row */
+.luka-alive .luka-thread-item.st-p {
+  overflow: hidden;
+  box-shadow: inset 0 0 0 999px rgba(91, 95, 219, 0.07);
+}
+.luka-alive .luka-thread-item.st-p::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 100%;
+  background: linear-gradient(100deg, rgba(91, 95, 219, 0) 0%, rgba(91, 95, 219, 0.3) 50%, rgba(91, 95, 219, 0) 100%);
+  transform: translateX(-100%);
+  animation: la-glaze-x 2s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+.luka-alive .luka-thread-item > * { position: relative; z-index: 1; }
+@keyframes la-glaze-x { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .luka-thread-item.st-p { box-shadow: inset 0 0 0 999px rgba(91, 95, 219, 0.1); }
+  .luka-alive .luka-thread-item.st-p::after { display: none; }
+}
+
+/* Hover actions: pin + rename only */
+.luka-alive .la-acts { display: none; align-items: center; gap: 2px; margin-left: auto; flex: none; }
+.luka-alive .luka-thread-item:hover .la-acts,
+.luka-alive .luka-thread-item:focus-within .la-acts { display: flex; }
+.luka-alive .la-act {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--la-text-2);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-act:hover { color: var(--la-text); background: var(--la-white); }
+.luka-alive .luka-thread-item .la-act svg.lucide { width: 14px; height: 14px; color: currentColor; }
+
+/* Inline rename */
+.luka-alive .luka-thread-item.is-editing { background: transparent; }
+.luka-alive .la-rename {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--la-text);
+  background: var(--la-white);
+  border: 1px solid var(--la-accent);
+  border-radius: 6px;
+  box-shadow: var(--la-focus);
+  outline: none;
+}
 
 /* Collapsed strip */
 .luka-alive .la-strip {
@@ -262,7 +325,7 @@
   height: 68px;
   padding: 0 16px;
   flex: none;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(252, 252, 251, 0.62);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -276,12 +339,12 @@
   height: 30px;
   border-radius: 999px;
   background: transparent;
-  color: var(--la-icon);
+  color: var(--la-icon-btn);
   transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
 }
 .luka-alive .la-icon-btn:hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-icon-hover); }
 .luka-alive .la-icon-btn.is-on { background: rgba(91, 95, 219, 0.12); color: var(--la-text); }
-.luka-alive .la-icon-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.luka-alive .la-icon-btn:disabled { cursor: default; }
 
 /* Threads / Workspace toggle with sliding thumb */
 .luka-alive .la-seg {
@@ -619,7 +682,7 @@
   border: 0 !important;
   background: transparent !important;
   box-shadow: none !important;
-  color: var(--la-icon) !important;
+  color: var(--la-text) !important;
   transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease) !important;
 }
 .luka-alive .la-chip:hover:not(:disabled) { background: var(--la-hover-bg) !important; color: var(--la-icon-hover) !important; }
@@ -903,3 +966,6 @@
   .luka-alive .la-mini-dot,
   .luka-hdr-badge { animation: none !important; }
 }
+
+/* Thread row tooltip: engagement ID · start date */
+.la-tooltip.la-tooltip.la-row-tip { padding: 5px 9px !important; max-width: 240px; }
