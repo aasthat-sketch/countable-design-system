@@ -116,12 +116,12 @@
   width: 36px;
   height: 36px;
   flex: none;
-  border-radius: 10px;
-  color: var(--la-text);
-  background: var(--la-white);
-  border: 1px solid var(--la-field-line);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
-  transition: transform 0.15s var(--la-ease);
+  border-radius: 999px;
+  color: #fff;
+  background: var(--la-accent);
+  border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18);
+  transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
 }
 .luka-alive .la-btn-new:hover { transform: translateY(-1px); }
 
@@ -192,8 +192,9 @@
 .luka-alive .luka-thread-item:hover { background: var(--la-tint-5); }
 .luka-alive .luka-thread-item.is-active,
 .luka-alive .luka-thread-item.is-active:hover {
-  background: rgba(91, 95, 219, 0.1);
+  background: rgba(91, 95, 219, 0.12);
   font-weight: 500;
+  color: var(--la-accent);
 }
 .luka-alive .luka-thread-item svg { color: var(--la-text); }
 .luka-alive .luka-thread-item:not(.is-active):hover { background: rgba(24, 27, 31, 0.04); }
@@ -205,7 +206,9 @@
 
 /* Working: no fill, a faint lavender shimmer moving across the row */
 .luka-alive .luka-thread-item.st-p { overflow: hidden; }
-.luka-alive .luka-thread-item.st-p::after {
+.luka-alive .luka-thread-item.st-fade { overflow: hidden; }
+.luka-alive .luka-thread-item.st-p::after,
+.luka-alive .luka-thread-item.st-fade::after {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
@@ -215,11 +218,20 @@
   animation: la-glaze-x 2.4s linear infinite;
   pointer-events: none;
   z-index: 0;
+  opacity: 1;
+  transition: opacity 0.3s var(--la-ease);
 }
+.luka-alive .luka-thread-item.st-fade:not(.st-p)::after { opacity: 0; }
+.luka-alive .la-ri-dot.is-pulse { box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.16); animation: la-pulse 1.2s ease-in-out infinite; }
+.luka-alive .la-ri-dot.is-in { animation: la-dot-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes la-dot-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .luka-alive .luka-thread-item > * { position: relative; z-index: 1; }
 @keyframes la-glaze-x { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .luka-alive .luka-thread-item.st-p::after { display: none; }
+  .luka-alive .luka-thread-item.st-p::after,
+  .luka-alive .luka-thread-item.st-fade::after { display: none; }
+  .luka-alive .la-ri-dot.is-pulse,
+  .luka-alive .la-ri-dot.is-in { animation: none; }
 }
 
 /* Hover actions: pin + rename only */
@@ -351,9 +363,9 @@
   position: relative;
   display: flex;
   gap: 2px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--la-tint-10);
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
 }
 .luka-alive .la-seg-thumb {
   position: absolute;
@@ -378,7 +390,8 @@
   white-space: nowrap;
   transition: color 0.15s var(--la-ease);
 }
-.luka-alive .la-seg button[aria-selected="true"] { color: var(--la-accent); font-weight: 500; }
+.luka-alive .la-seg button { border-radius: 0; box-shadow: inset 0 -2px 0 transparent; transition: color 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease); }
+.luka-alive .la-seg button[aria-selected="true"] { color: var(--la-accent); font-weight: 500; box-shadow: inset 0 -2px 0 var(--la-accent); }
 
 /* Sub bar: engagement picker */
 .luka-alive .la-sub {
@@ -822,9 +835,8 @@
 /* Inactive tab: dark gray at full opacity, light gray fill on hover */
 .luka-alive .la-seg button:not([aria-selected="true"]),
 .luka-alive .la-seg button:not([aria-selected="true"]) svg.lucide { color: #4b5563; opacity: 1; }
-.luka-alive .la-seg button:not([aria-selected="true"]) { transition: color 0.15s var(--la-ease), background 0.15s var(--la-ease); }
-.luka-alive .la-seg button:not([aria-selected="true"]):hover { background: rgba(24, 27, 31, 0.06); }
-.luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-text); }
+.luka-alive .la-seg button:not([aria-selected="true"]):hover { box-shadow: inset 0 -2px 0 rgba(75, 85, 99, 0.45); }
+.luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-accent); }
 .luka-alive .la-spin { animation: la-spin 0.9s linear infinite; }
 @keyframes la-spin { to { transform: rotate(360deg); } }
 
@@ -1042,15 +1054,13 @@
   inset: 0;
   border-radius: 50%;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 74% 80%, rgba(246, 190, 222, 0.9) 0%, rgba(246, 190, 222, 0) 42%),
-    radial-gradient(circle at 22% 70%, rgba(196, 198, 246, 0.7) 0%, rgba(196, 198, 246, 0) 40%),
-    radial-gradient(circle at 50% 56%, #3f3ab8 0%, #4f4fd0 22%, #5b5fdb 38%, #a2a5ef 66%, #e7cdf0 88%, #f7dceb 100%);
+  /* Same light palette as the small orb: white, soft lavender, gentle indigo tint */
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #7c80e2 100%);
   box-shadow:
-    inset 0 -8px 16px rgba(55, 48, 163, 0.45),
-    inset 0 5px 12px rgba(255, 255, 255, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.45),
-    0 12px 30px rgba(91, 95, 219, 0.28);
+    inset 0 -8px 16px rgba(91, 95, 219, 0.3),
+    inset 0 5px 12px rgba(255, 255, 255, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 12px 30px rgba(91, 95, 219, 0.16);
   animation: la-hero-breathe 7s ease-in-out infinite;
 }
 /* Slow rotating highlight for the glass feel */

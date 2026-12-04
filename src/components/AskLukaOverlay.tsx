@@ -273,7 +273,22 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  if (!cancelled.current && name && name !== thread.name) onRename(name);
  };
  const st = thread.status;
- const stClass = st === "working" ? " st-p" : st === "ready" ? " st-r" : st === "needs-input" ? " st-q" : "";
+ // When a thread finishes: shimmer fades out (300ms) and its dot scales in
+ const prevStatus = useRef(st);
+ const [fading, setFading] = useState(false);
+ const [landed, setLanded] = useState(false);
+ useEffect(() => {
+ const was = prevStatus.current;
+ prevStatus.current = st;
+ if (was === "working" && st !== "working") {
+ setFading(true);
+ setLanded(true);
+ const t = window.setTimeout(() => setFading(false), 300);
+ return () => window.clearTimeout(t);
+ }
+ }, [st]);
+ const stClass =
+ (st === "working" ? " st-p" : st === "ready" ? " st-r" : st === "needs-input" ? " st-q" : "") + (fading ? " st-fade" : "");
  return (
  <TooltipProvider delayDuration={350}>
  <Tooltip delayDuration={350} open={editing ? false : undefined}>
@@ -291,7 +306,13 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  }}
  >
  <span className="la-ri" aria-hidden="true">
- {st === "ready" || st === "needs-input" ? <span className="la-ri-dot" /> : icon}
+ {st === "working" ? (
+ <span key="w" className="la-ri-dot is-pulse" />
+ ) : st === "ready" || st === "needs-input" ? (
+ <span key="d" className={`la-ri-dot${landed ? " is-in" : ""}`} />
+ ) : (
+ icon
+ )}
  </span>
  {editing ? (
  <input
@@ -757,6 +778,20 @@ export function AskLukaOverlay({
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
+ const demoFinishStarted = useRef(false);
+ useEffect(() => {
+ if (!open || demoFinishStarted.current) return;
+ demoFinishStarted.current = true;
+ const finish = (id: string) => {
+ const apply = (list: ThreadItem[]) =>
+ list.map((t) => (t.id === id && t.status === "working" ? { ...t, status: "ready" as const, lastActivityAt: new Date() } : t));
+ setPinnedThreads(apply);
+ setRecentThreads(apply);
+ };
+ const a = window.setTimeout(() => finish("p1"), 3000);
+ const b = window.setTimeout(() => finish("r1"), 5000);
+ return () => { window.clearTimeout(a); window.clearTimeout(b); demoFinishStarted.current = false; };
+ }, [open]);
  // The thread open in the main area: a rail row (by id) or, when none, the live flow/chat
  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
  const [liveThreadName, setLiveThreadName] = useState<string | null>(null);
@@ -1645,7 +1680,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
- <Plus size={16} strokeWidth={1.5} />
+ <Plus size={16} strokeWidth={2} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
@@ -1854,11 +1889,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Threads / Workspace toggle */}
  <div className="la-seg" role="tablist" aria-label="Luka mode">
- <span
- className="la-seg-thumb"
- aria-hidden="true"
- style={{ left: 3, width: activeTab === "threads" ? 101 : 118, transform: `translateX(${activeTab === "threads" ? 0 : 103}px)` }}
- />
  {([
  { id: "threads", label: "Threads", icon: MessagesSquare, w: 101 },
  { id: "workspace", label: "Workspace", icon: Zap, w: 118 },
