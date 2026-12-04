@@ -306,9 +306,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  }}
  >
  <span className="la-ri" aria-hidden="true">
- {st === "working" ? (
- <span key="w" className="la-ri-dot is-pulse" />
- ) : st === "ready" || st === "needs-input" ? (
+ {st === "ready" || st === "needs-input" ? (
  <span key="d" className={`la-ri-dot${landed ? " is-in" : ""}`} />
  ) : (
  icon
