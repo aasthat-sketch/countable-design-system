@@ -14,9 +14,12 @@
   --la-field-line: #e6e7e9;
   --la-pill: #f1f2f3;
   --la-white: #ffffff;
-  --la-tint-5: rgba(91, 95, 219, 0.05);
-  --la-tint-9: rgba(91, 95, 219, 0.09);
-  --la-tint-10: rgba(91, 95, 219, 0.1);
+  /* Neutral fills (lavender is reserved for accents) */
+  --la-tint-5: rgba(24, 27, 31, 0.04);
+  --la-tint-9: rgba(24, 27, 31, 0.06);
+  --la-tint-10: rgba(24, 27, 31, 0.06);
+  --la-panel-bg: #fcfcfd;
+  --la-rail-bg: #f8f8fa;
   --la-border-accent: rgba(91, 95, 219, 0.28);
   --la-ease: cubic-bezier(0.2, 0, 0, 1);
   --la-focus: 0 0 0 3px rgba(91, 95, 219, 0.14);
@@ -25,17 +28,17 @@
   /* One icon gray + one hover for every icon and icon button */
   --la-icon: #4f545a;
   --la-icon-hover: #181b1f;
-  --la-hover-bg: rgba(91, 95, 219, 0.06);
+  --la-hover-bg: rgba(24, 27, 31, 0.05);
   /* Luka card */
-  --la-card-border: rgba(91, 95, 219, 0.1);
-  --la-card-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 10px 28px rgba(91, 95, 219, 0.08);
+  --la-card-border: rgba(24, 27, 31, 0.08);
+  --la-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
   --la-card-radius: 12px;
 
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--la-text);
   letter-spacing: 0.005em;
   -webkit-font-smoothing: antialiased;
-  background: var(--la-white);
+  background: var(--la-panel-bg);
   border: 1px solid rgba(0, 0, 0, 0.08);
   border-radius: 16px;
   box-shadow: 0 24px 64px rgba(20, 16, 40, 0.18), 0 4px 12px rgba(20, 16, 40, 0.08);
@@ -50,9 +53,9 @@
   flex-direction: column;
   height: 100%;
   flex: none;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--la-rail-bg);
   border-right: 1px solid var(--la-line);
-  box-shadow: 1px 0 2px rgba(91, 95, 219, 0.04), 6px 0 18px rgba(91, 95, 219, 0.05);
+  box-shadow: none;
   overflow: hidden;
   position: relative;
   z-index: 10;
@@ -114,9 +117,10 @@
   height: 36px;
   flex: none;
   border-radius: 10px;
-  color: #fff;
-  background: linear-gradient(180deg, var(--la-accent-hi) 0%, var(--la-accent) 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18);
+  color: var(--la-text);
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
   transition: transform 0.15s var(--la-ease);
 }
 .luka-alive .la-btn-new:hover { transform: translateY(-1px); }
@@ -187,11 +191,11 @@
 }
 .luka-alive .luka-thread-item:hover { background: var(--la-tint-5); }
 .luka-alive .luka-thread-item.is-active {
-  background: linear-gradient(135deg, rgba(91, 95, 219, 0.16) 0%, rgba(91, 95, 219, 0.1) 100%);
+  background: rgba(24, 27, 31, 0.07);
   font-weight: 500;
 }
 .luka-alive .luka-thread-item svg { color: var(--la-text); }
-.luka-alive .luka-thread-item:hover { background: rgba(91, 95, 219, 0.05); }
+.luka-alive .luka-thread-item:hover { background: rgba(24, 27, 31, 0.04); }
 
 /* Status sits left of the name, in the icon slot */
 .luka-alive .la-ri { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
@@ -201,14 +205,14 @@
 /* Working: strong glaze sweeping behind the row */
 .luka-alive .luka-thread-item.st-p {
   overflow: hidden;
-  box-shadow: inset 0 0 0 999px rgba(91, 95, 219, 0.07);
+  box-shadow: inset 0 0 0 999px rgba(24, 27, 31, 0.04);
 }
 .luka-alive .luka-thread-item.st-p::after {
   content: "";
   position: absolute;
   inset: 0 auto 0 0;
   width: 100%;
-  background: linear-gradient(100deg, rgba(91, 95, 219, 0) 0%, rgba(91, 95, 219, 0.3) 50%, rgba(91, 95, 219, 0) 100%);
+  background: linear-gradient(100deg, rgba(24, 27, 31, 0) 0%, rgba(24, 27, 31, 0.09) 50%, rgba(24, 27, 31, 0) 100%);
   transform: translateX(-100%);
   animation: la-glaze-x 2s linear infinite;
   pointer-events: none;
@@ -217,7 +221,7 @@
 .luka-alive .luka-thread-item > * { position: relative; z-index: 1; }
 @keyframes la-glaze-x { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) {
-  .luka-alive .luka-thread-item.st-p { box-shadow: inset 0 0 0 999px rgba(91, 95, 219, 0.1); }
+  .luka-alive .luka-thread-item.st-p { box-shadow: inset 0 0 0 999px rgba(24, 27, 31, 0.06); }
   .luka-alive .luka-thread-item.st-p::after { display: none; }
 }
 
@@ -304,10 +308,10 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  background: var(--la-white);
+  background: var(--la-rail-bg);
   border-right: 1px solid var(--la-line);
   border-radius: 16px 0 0 16px;
-  box-shadow: 0 8px 30px rgba(91, 95, 219, 0.12), 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
   z-index: 2;
 }
 .luka-alive .la-pin-open { color: var(--la-text); }
@@ -324,7 +328,7 @@
   height: 68px;
   padding: 0 16px;
   flex: none;
-  background: rgba(255, 255, 255, 0.62);
+  background: rgba(252, 252, 253, 0.8);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
 }
@@ -342,7 +346,7 @@
   transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
 }
 .luka-alive .la-icon-btn:hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-icon-hover); }
-.luka-alive .la-icon-btn.is-on { background: rgba(91, 95, 219, 0.12); color: var(--la-text); }
+.luka-alive .la-icon-btn.is-on { background: rgba(24, 27, 31, 0.07); color: var(--la-text); }
 .luka-alive .la-icon-btn:disabled { cursor: default; }
 
 /* Threads / Workspace toggle with sliding thumb */
@@ -360,7 +364,7 @@
   bottom: 3px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 1px 3px rgba(91, 95, 219, 0.24), 0 1px 1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1), 0 1px 1px rgba(0, 0, 0, 0.04);
   transition: transform 0.2s var(--la-ease), width 0.2s var(--la-ease);
 }
 .luka-alive .la-seg button {
@@ -397,15 +401,15 @@
   height: 30px;
   padding: 0 10px 0 9px;
   border-radius: 999px;
-  background: #f4f3fe;
-  border: 1px solid rgba(91, 95, 219, 0.24);
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
   color: var(--la-text);
   font-size: 13px;
   font-weight: 500;
   white-space: nowrap;
   transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease);
 }
-.luka-alive .la-eng-pick:hover { background: #ecebfc; border-color: rgba(91, 95, 219, 0.4); }
+.luka-alive .la-eng-pick:hover { background: var(--la-white); border-color: rgba(24, 27, 31, 0.2); }
 .luka-alive .la-eng { position: relative; flex: none; }
 .luka-alive .la-eng-pick-l { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 300px; }
 .luka-alive .la-eng-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -481,7 +485,7 @@
   background: var(--la-white);
   border: 1px solid var(--la-line);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 12px 32px rgba(91, 95, 219, 0.14);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
 }
 .luka-alive .la-eng-search {
   display: flex;
@@ -541,7 +545,7 @@
 .luka-alive .la-eng-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; }
 .luka-alive .la-eng-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .luka-alive .la-eng-id { font-size: 11.5px; color: var(--la-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.luka-alive .la-eng-check { flex: none; color: var(--la-accent); }
+.luka-alive .la-eng-check { flex: none; color: var(--la-text); }
 .luka-alive .la-eng-empty { padding: 14px 10px; font-size: 13px; color: var(--la-text-2); }
 
 /* Aurora behind the welcome state */
@@ -570,6 +574,9 @@
   animation: la-drift-c 26s ease-in-out infinite alternate;
 }
 .luka-alive .la-aurora.is-hidden { opacity: 0; }
+.luka-alive .la-aurora.is-leaving { animation: la-aurora-out 0.7s var(--la-ease) forwards; }
+@keyframes la-aurora-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+.luka-alive .la-convo > :not(.la-aurora) { position: relative; z-index: 1; }
 @keyframes la-drift-a { to { transform: translate(56px, 28px) scale(1.06); } }
 @keyframes la-drift-b { to { transform: translate(-48px, -22px) scale(0.95); } }
 @keyframes la-drift-c { to { transform: translate(-40px, 10px); } }
@@ -603,18 +610,18 @@
   padding: 0 14px;
   border-radius: 999px;
   background: #fff;
-  border: 1px solid var(--la-border-accent);
+  border: 1px solid var(--la-field-line);
   color: var(--la-text);
   font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(91, 95, 219, 0.08);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease), box-shadow 0.15s var(--la-ease);
 }
 .luka-alive .luka-prompt-chip:hover {
-  background: #f4f3fe;
-  border-color: rgba(91, 95, 219, 0.42);
-  box-shadow: 0 4px 12px rgba(91, 95, 219, 0.12);
+  background: var(--la-white);
+  border-color: rgba(24, 27, 31, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 .luka-alive .la-sugg {
   display: inline-grid;
@@ -626,7 +633,7 @@
   font-weight: 500;
   color: var(--la-text-2);
   background: #fff;
-  border: 1px solid rgba(91, 95, 219, 0.22);
+  border: 1px solid var(--la-field-line);
 }
 
 /* Messages */
@@ -692,22 +699,18 @@
 .luka-alive .la-composer-wrap { padding: 12px 20px 18px; }
 .luka-alive .luka-input-wrapper {
   padding: 0;
-  border: 1.5px solid transparent;
+  border: 1px solid var(--la-field-line);
   border-radius: 12px;
-  background: linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(120deg, #5b5fdb, #c7c8f4 50%, #8f92ea) border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 1px 2px rgba(91, 95, 219, 0.06),
-    0 10px 28px rgba(91, 95, 219, 0.08);
-  transition: box-shadow 0.15s var(--la-ease);
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 32px rgba(91, 95, 219, 0.1);
+  transition: box-shadow 0.15s var(--la-ease), border-color 0.15s var(--la-ease);
 }
 .luka-alive .luka-input-wrapper:focus-within {
-  border-width: 1.5px;
+  border-width: 1px;
   padding: 0;
-  border-color: transparent;
-  background: linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(120deg, #5b5fdb, #c7c8f4 50%, #5b5fdb) border-box;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 0 0 4px rgba(91, 95, 219, 0.08),
-    0 1px 2px rgba(91, 95, 219, 0.06), 0 10px 28px rgba(91, 95, 219, 0.08);
+  border-color: var(--la-accent);
+  background: #fff;
+  box-shadow: var(--la-focus), 0 10px 32px rgba(91, 95, 219, 0.1);
 }
 .luka-alive .luka-input {
   display: block;
@@ -772,8 +775,8 @@
 
 /* Engagement tray + menus opened from the panel */
 .luka-alive .luka-tray {
-  border-color: rgba(91, 95, 219, 0.1);
-  box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 10px 28px rgba(91, 95, 219, 0.12);
+  border-color: var(--la-card-border);
+  box-shadow: var(--la-card-shadow);
 }
 
 /* Tooltips opened from the panel. Radix portals them to <body>, so they sit
@@ -863,7 +866,7 @@
   transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease);
 }
 .luka-alive .la-act-chip svg.lucide { color: var(--la-icon); }
-.luka-alive .la-act-chip:hover { background: var(--la-hover-bg); border-color: rgba(91, 95, 219, 0.28); }
+.luka-alive .la-act-chip:hover { background: var(--la-hover-bg); border-color: rgba(24, 27, 31, 0.16); }
 .luka-alive .la-act-live { width: 7px; height: 7px; border-radius: 50%; background: var(--la-accent); box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.16); animation: la-pulse 1.2s ease-in-out infinite; }
 .luka-alive .la-act-panel {
   position: absolute;
@@ -888,9 +891,9 @@
 .luka-alive .la-act-empty { padding: 16px; text-align: center; font-size: 12px; color: var(--la-muted); }
 .luka-alive .la-act-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 8px; }
 .luka-alive .la-act-ic { display: grid; place-items: center; width: 16px; height: 20px; flex: none; color: var(--la-icon); }
-.luka-alive .la-act-row.st-processing .la-act-ic { color: var(--la-accent); }
+.luka-alive .la-act-row.st-processing .la-act-ic { color: var(--la-text); }
 .luka-alive .la-act-row.st-pending .la-act-ic { color: #c3c6cc; }
-.luka-alive .la-act-row.is-key.st-done .la-act-ic { color: var(--la-accent); }
+.luka-alive .la-act-row.is-key.st-done .la-act-ic { color: var(--la-text); }
 .luka-alive .la-act-txt { flex: 1; min-width: 0; }
 .luka-alive .la-act-txt p { font-size: 13px; line-height: 1.45; color: var(--la-text); }
 .luka-alive .la-act-row.st-pending .la-act-txt p { color: var(--la-text-2); }
@@ -909,18 +912,18 @@
   background: var(--la-white);
   border: 1px solid var(--la-card-border);
   border-radius: var(--la-card-radius);
-  box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   color: var(--la-text);
   cursor: pointer;
   transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease), border-color 0.12s var(--la-ease), background 0.12s var(--la-ease);
 }
 .luka-alive .la-recon-card:hover:not(:disabled):not(.is-selected) {
   transform: translateY(-1px);
-  border-color: rgba(91, 95, 219, 0.28);
+  border-color: rgba(24, 27, 31, 0.16);
   box-shadow: var(--la-card-shadow);
 }
 .luka-alive .la-recon-card:disabled { cursor: default; }
-.luka-alive .la-recon-card.is-selected { background: #f4f3fe; border-color: rgba(91, 95, 219, 0.42); box-shadow: 0 4px 12px rgba(91, 95, 219, 0.12); cursor: default; }
+.luka-alive .la-recon-card.is-selected { background: var(--la-white); border-color: rgba(24, 27, 31, 0.32); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); cursor: default; }
 .luka-alive .la-recon-ic {
   display: grid;
   place-items: center;
@@ -933,7 +936,7 @@
 }
 .luka-alive .la-recon-title { font-size: 14px; font-weight: 500; line-height: 1.3; }
 .luka-alive .la-recon-desc { font-size: 12px; line-height: 1.4; color: var(--la-text-2); }
-.luka-alive .la-recon-check { position: absolute; top: 10px; right: 10px; color: var(--la-accent); }
+.luka-alive .la-recon-check { position: absolute; top: 10px; right: 10px; color: var(--la-text); }
 
 /* ---------- Minimized tile (280×56, bottom right) ---------- */
 .luka-alive.la-mini {
@@ -950,14 +953,14 @@
   border: 1px solid var(--la-line);
   border-radius: 999px;
   background: var(--la-white);
-  box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 10px 28px rgba(91, 95, 219, 0.1);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.08);
   overflow: hidden;
   text-align: left;
   cursor: pointer;
   transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
 }
-.luka-alive.la-mini:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgba(91, 95, 219, 0.06), 0 14px 32px rgba(91, 95, 219, 0.14); }
-.luka-alive.la-mini:focus-visible { box-shadow: var(--la-focus), 0 10px 28px rgba(91, 95, 219, 0.1); }
+.luka-alive.la-mini:hover { transform: translateY(-1px); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 14px 32px rgba(0, 0, 0, 0.1); }
+.luka-alive.la-mini:focus-visible { box-shadow: var(--la-focus), 0 10px 28px rgba(0, 0, 0, 0.08); }
 .luka-alive .la-mini-orb {
   width: 36px;
   height: 36px;
@@ -986,7 +989,7 @@
   color: var(--la-text-2);
   transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
 }
-.luka-alive.la-mini:hover .la-mini-open { background: var(--la-tint-9); color: var(--la-accent); }
+.luka-alive.la-mini:hover .la-mini-open { background: var(--la-tint-9); color: var(--la-text); }
 @keyframes la-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
 
 /* Status badge on the platform header's Luka button (rendered outside .luka-alive) */

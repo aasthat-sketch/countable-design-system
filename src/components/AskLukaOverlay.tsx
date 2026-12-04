@@ -2830,7 +2830,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  ) : demoMsgs.length > 0 ? (
  /* ── Demo conversation for the open thread ── */
- <div className="flex-1 flex flex-col luka-chat-body la-convo" aria-live="polite">
+ <div className="flex-1 flex flex-col luka-chat-body la-convo" aria-live="polite" style={{ position: "relative" }}>
+ {/* Welcome aurora fades out as the chat starts */}
+ <div className="la-aurora is-leaving" aria-hidden="true"><span /><span /><span /></div>
  {demoMsgs.map((m, i) =>
  m.role === "user" ? (
  <div key={i} className="flex justify-end">
