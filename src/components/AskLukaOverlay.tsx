@@ -66,6 +66,10 @@ import {
  Clock,
  HelpCircle,
  Download,
+ Square,
+ Scale,
+ FileSearch,
+ NotebookPen,
 } from "lucide-react";
 import "@/components/luka/luka-alive.css";
 import {
@@ -183,6 +187,64 @@ const formatThreadDate = (d: Date) =>
  hour: "numeric",
  minute: "2-digit",
  });
+
+/* ── Demo conversation (UI only, no real APIs) ── */
+type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string };
+type DemoMsg =
+ | { role: "user"; text: string }
+ | { role: "luka"; reply: DemoReply; workedFor: number }
+ | { role: "stopped"; after: number };
+
+const demoReplyFor = (prompt: string, eng: string): DemoReply => {
+ const p = prompt.toLowerCase();
+ const src = (what: string) => `Source: ${what}${eng ? ` · ${eng}` : ""}`;
+ if (/reconcil|bank/.test(p))
+ return {
+ intro: "Bank reconciles to the GL with one timing difference left to clear.",
+ cols: ["Item", "Bank", "GL", "Difference"],
+ rows: [["Closing balance", "$482,310", "$478,960", "$3,350"], ["Outstanding cheques", "($3,350)", "—", "($3,350)"], ["Adjusted balance", "$478,960", "$478,960", "$0"]],
+ source: src("Bank statement Dec 2025, GL 1010"),
+ };
+ if (/review|draft fs|financial statement/.test(p))
+ return {
+ intro: "I reviewed the draft and found 3 items worth a look before sign-off.",
+ cols: ["Area", "Finding", "Severity"],
+ rows: [["Revenue", "Up 18% vs prior year, no note", "Medium"], ["Accruals", "Payroll accrual missing for Dec 31", "High"], ["Notes", "Related-party note references 2023", "Low"]],
+ source: src("Draft financial statements v3"),
+ };
+ if (/\btb\b|trial balance|notes/.test(p))
+ return {
+ intro: "Here are draft notes built from the trial balance. Review the amounts before use.",
+ cols: ["Note", "Account group", "Amount"],
+ rows: [["4 · Capital assets", "1500–1599", "$1,284,500"], ["5 · Long-term debt", "2600–2699", "$640,000"], ["6 · Share capital", "3000–3099", "$100"]],
+ source: src("Trial balance Dec 31, 2025"),
+ };
+ if (/amorti|capital asset/.test(p))
+ return {
+ intro: "Amortization for the year is calculated by asset class.",
+ cols: ["Class", "Cost", "Rate", "Amortization"],
+ rows: [["Equipment", "$842,000", "20% DB", "$96,400"], ["Vehicles", "$210,500", "30% DB", "$38,100"], ["Computers", "$62,000", "3 yr SL", "$20,670"]],
+ source: src("Fixed asset register"),
+ };
+ return {
+ intro: "Here's a quick summary of what I found.",
+ cols: ["Metric", "Current", "Prior", "Change"],
+ rows: [["Revenue", "$14.2M", "$13.1M", "+8.4%"], ["Gross margin", "38.6%", "37.9%", "+0.7 pts"], ["Net income", "$1.12M", "$0.98M", "+14.3%"]],
+ source: src("Trial balance, prior-year comparatives"),
+ };
+};
+
+const seedConvo = (t: ThreadItem): DemoMsg[] => [
+ { role: "user", text: t.name },
+ { role: "luka", reply: demoReplyFor(t.name, t.eng), workedFor: 3 + (t.id.charCodeAt(t.id.length - 1) % 6) },
+];
+
+const WELCOME_CHIPS = [
+ { label: "Reconcile", icon: Scale, text: "Reconcile the bank account to the general ledger for December" },
+ { label: "Review draft", icon: FileSearch, text: "Review the draft financial statements and flag anything unusual" },
+ { label: "TB draft notes", icon: NotebookPen, text: "Draft notes to the financial statements from the trial balance" },
+ { label: "Upload file", icon: Upload, text: "Summarise the file I'm uploading: " },
+];
 
 interface ThreadRowProps {
  thread: ThreadItem;
@@ -691,6 +753,11 @@ export function AskLukaOverlay({
  const [threadSearch, setThreadSearch] = useState("");
  const [aiConversation, setAiConversation] = useState<{ role: "luka" | "user"; text: string; chips?: string[] }[]>([]);
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
+ // Demo conversations per thread id, and which threads are "working" (start time)
+ const [convos, setConvos] = useState<Record<string, DemoMsg[]>>({});
+ const [demoRuns, setDemoRuns] = useState<Record<string, number>>({});
+ const demoTimers = useRef<Record<string, number>>({});
+ const [demoNow, setDemoNow] = useState(() => Date.now());
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(false);
@@ -725,9 +792,9 @@ export function AskLukaOverlay({
 
  useEffect(() => {
  if (aiConvBottomRef.current) {
- aiConvBottomRef.current.scrollIntoView({ behavior: "smooth" });
+ aiConvBottomRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
  }
- }, [aiConversation, aiConversationTyping]);
+ }, [aiConversation, aiConversationTyping, convos, demoRuns, activeThreadId]);
 
  useEffect(() => {
  if (open && autoFillMode) {
@@ -1200,7 +1267,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
 
  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
- if (!showPromptWindow) return;
+ if (!showPromptWindow) {
+ if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+ e.preventDefault();
+ sendDemo();
+ }
+ return;
+ }
  if (e.key === "ArrowDown") {
  e.preventDefault();
  setSelectedPromptIndex((prev) => Math.min(prev + 1, allPromptItems.length - 1));
@@ -1337,13 +1410,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  /* ─── Active thread name + status (minimized tile, header badge) ─── */
  const lastLukaMsg = aiConversation.length ? aiConversation[aiConversation.length - 1] : undefined;
+ const demoWorking = !!(activeThreadId && demoRuns[activeThreadId]);
+ const demoReady = !!(activeThreadId && !demoWorking && convos[activeThreadId]?.length);
  const lukaStatus: LukaStatus =
- aiConversationTyping || analysisPhase === "analyzing" || (pap501Mode && pap501Phase === "analyzing")
+ demoWorking || aiConversationTyping || analysisPhase === "analyzing" || (pap501Mode && pap501Phase === "analyzing")
  ? "working"
  : (pap501Mode && (pap501Phase === "source-select" || pap501Phase === "upload")) ||
  (lastLukaMsg?.role === "luka" && !!lastLukaMsg.chips?.length)
  ? "needs-input"
- : analysisPhase === "ready" || (pap501Mode && pap501Phase === "artifact") || lastLukaMsg?.role === "luka" ||
+ : demoReady || analysisPhase === "ready" || (pap501Mode && pap501Phase === "artifact") || lastLukaMsg?.role === "luka" ||
  summaryMode || !!allTemplateSummary || engagementOverviewMode || !!activeFlow
  ? "ready"
  : "idle";
@@ -1389,6 +1464,76 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPinnedThreads(rename);
  setRecentThreads(rename);
  };
+ const activeThreadIdRef = useRef(activeThreadId);
+ activeThreadIdRef.current = activeThreadId;
+ const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
+ const setThreadFields = (id: string, patch: Partial<ThreadItem>) => {
+ const apply = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t));
+ setPinnedThreads(apply);
+ setRecentThreads(apply);
+ };
+ const endRun = (id: string) => {
+ window.clearTimeout(demoTimers.current[id]);
+ delete demoTimers.current[id];
+ setDemoRuns((r) => { const next = { ...r }; delete next[id]; return next; });
+ };
+ const sendDemo = () => {
+ const text = inputValue.trim();
+ if (!text) return;
+ if (initialAiMessage) { setInputValue(""); handleInitialAiChip(text); return; }
+ if (activeThreadId && demoRuns[activeThreadId]) return;
+ const now = new Date();
+ let id: string;
+ let eng: string;
+ let base: DemoMsg[];
+ if (railThread) {
+ id = railThread.id;
+ eng = railThread.eng;
+ base = demoMsgs;
+ setThreadFields(id, { status: "working", lastActivityAt: now });
+ } else {
+ id = `n${now.getTime()}`;
+ eng = selectedEngagement?.id ?? "";
+ base = [];
+ const name = text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
+ setRecentThreads((prev) => [{ id, name, eng, status: "working", createdAt: now, lastActivityAt: now }, ...prev]);
+ setActiveThreadId(id);
+ }
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setShowPromptWindow(false);
+ setConvos((c) => ({ ...c, [id]: [...base, { role: "user", text }] }));
+ setInputValue("");
+ const started = Date.now();
+ setDemoNow(started);
+ setDemoRuns((r) => ({ ...r, [id]: started }));
+ demoTimers.current[id] = window.setTimeout(() => {
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "luka", reply: demoReplyFor(text, eng), workedFor: 3 }] }));
+ endRun(id);
+ // A reply that lands while you're elsewhere shows as "ready" in the list
+ setThreadFields(id, { status: activeThreadIdRef.current === id ? undefined : "ready", lastActivityAt: new Date() });
+ }, 3000);
+ };
+ const stopDemo = () => {
+ const id = activeThreadId;
+ if (!id || !demoRuns[id]) return;
+ const after = Math.max(1, Math.round((Date.now() - demoRuns[id]) / 1000));
+ endRun(id);
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "stopped", after }] }));
+ setThreadFields(id, { status: undefined, lastActivityAt: new Date() });
+ requestAnimationFrame(() => inputRef.current?.focus());
+ };
+ // Tick the "Working… Ns" timer
+ const anyRun = Object.keys(demoRuns).length > 0;
+ useEffect(() => {
+ if (!anyRun) return;
+ const t = window.setInterval(() => setDemoNow(Date.now()), 250);
+ return () => window.clearInterval(t);
+ }, [anyRun]);
+ useEffect(() => () => { Object.values(demoTimers.current).forEach((t) => window.clearTimeout(t)); }, []);
+ const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
+ const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
+
  const openThread = (id: string) => {
  // Opening a "ready" thread marks it read (demo only).
  const markRead = (list: ThreadItem[]) => list.map((t) => (t.id === id && t.status === "ready" ? { ...t, status: undefined } : t));
@@ -1921,7 +2066,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </Tooltip>
  )}
  <div className="la-thread-meta">
- {[selectedEngagement?.client, selectedEngagement?.id, `Last activity ${formatRelative(openThreadInfo.lastActivityAt)}`]
+ {[
+ (railThread?.eng ? ENGAGEMENTS.find((e) => e.id === railThread.eng)?.client : selectedEngagement?.client),
+ railThread?.eng || selectedEngagement?.id,
+ `Last activity ${formatRelative(openThreadInfo.lastActivityAt)}`]
  .filter(Boolean)
  .join(" · ")}
  </div>
@@ -2680,6 +2828,42 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  <div ref={aiConvBottomRef} />
  </div>
+ ) : demoMsgs.length > 0 ? (
+ /* ── Demo conversation for the open thread ── */
+ <div className="flex-1 flex flex-col luka-chat-body la-convo" aria-live="polite">
+ {demoMsgs.map((m, i) =>
+ m.role === "user" ? (
+ <div key={i} className="flex justify-end">
+ <div className="la-msg-u">{m.text}</div>
+ </div>
+ ) : m.role === "stopped" ? (
+ <div key={i} className="la-run-note">Stopped after {m.after}s</div>
+ ) : (
+ <div key={i} className="la-reply">
+ <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
+ <div className="la-reply-card">
+ <p>{m.reply.intro}</p>
+ <div className="la-reply-table-wrap">
+ <table className="la-reply-table">
+ <thead><tr>{m.reply.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+ <tbody>{m.reply.rows.map((row, ri) => (
+ <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+ ))}</tbody>
+ </table>
+ </div>
+ <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />{m.reply.source}</div>
+ </div>
+ </div>
+ ),
+ )}
+ {activeRunStart && (
+ <div className="la-run-note is-working" role="status">
+ <span className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ Working… {demoElapsed}s
+ </div>
+ )}
+ <div ref={aiConvBottomRef} />
+ </div>
  ) : (
  <div className="flex-1 flex flex-col items-center justify-center luka-chat-body" style={{ position: "relative" }}>
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
@@ -2695,15 +2879,24 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Quick prompts */}
  <div className="flex flex-wrap items-center justify-center gap-2" style={{ marginTop: 24, maxWidth: 520 }}>
- {quickPrompts.map((prompt, idx) => (
+ {WELCOME_CHIPS.map(({ label, icon: Icon, text }) => (
  <button
- key={prompt}
+ key={label}
  type="button"
- className="luka-prompt-chip"
- onClick={() => handlePromptSelect({ kind: "generic", label: prompt.replace(/^\//, "") })}
+ className="luka-prompt-chip la-wchip"
+ onClick={() => {
+ setInputValue(text);
+ setShowPromptWindow(false);
+ requestAnimationFrame(() => {
+ const el = inputRef.current;
+ if (!el) return;
+ el.focus();
+ el.setSelectionRange(text.length, text.length);
+ });
+ }}
  >
- {prompt.replace(/^\//, "")}
- {idx === 0 && <span className="la-sugg">Suggested</span>}
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ {label}
  </button>
  ))}
  </div>
@@ -3185,16 +3378,23 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
+ {activeRunStart ? (
+ <motion.button className="luka-send-btn enabled is-stop" onClick={stopDemo} aria-label="Stop">
+ <Square size={12} strokeWidth={0} fill="currentColor" />
+ </motion.button>
+ ) : (
  <motion.button
  className={`luka-send-btn ${inputValue.trim() ? "enabled" : ""}`}
  disabled={!inputValue.trim()}
+ onClick={sendDemo}
  aria-label="Send"
  >
  <ArrowUp size={16} strokeWidth={1.75} />
  </motion.button>
+ )}
  </TooltipTrigger>
  <TooltipContent side="top" sideOffset={6} className="la-tooltip">
- Send message
+ {activeRunStart ? "Stop" : "Send message"}
  </TooltipContent>
  </Tooltip>
  </div>

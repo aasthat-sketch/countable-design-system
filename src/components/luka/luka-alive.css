@@ -640,6 +640,54 @@
   line-height: 1.5;
 }
 
+.luka-alive .la-msg-u { white-space: pre-wrap; word-break: break-word; }
+
+/* Demo conversation */
+.luka-alive .la-convo { gap: 16px; padding: 20px 24px; overflow-y: auto; }
+.luka-alive .la-run-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--la-text-2);
+}
+.luka-alive .la-run-note .la-avatar { width: 20px; height: 20px; flex: none; }
+.luka-alive .la-run-note.is-working { color: var(--la-text); font-variant-numeric: tabular-nums; }
+.luka-alive .la-reply { display: flex; flex-direction: column; gap: 8px; max-width: 92%; }
+.luka-alive .la-reply-card {
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: var(--la-card-shadow);
+  padding: 14px 16px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--la-text);
+}
+.luka-alive .la-reply-card > p { margin: 0 0 10px; }
+.luka-alive .la-reply-table-wrap { overflow-x: auto; border: 1px solid var(--la-line); border-radius: 8px; }
+.luka-alive .la-reply-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.luka-alive .la-reply-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--la-text-2);
+  background: #fafafb;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--la-line);
+  white-space: nowrap;
+}
+.luka-alive .la-reply-table td { padding: 7px 10px; border-bottom: 1px solid var(--la-line); white-space: nowrap; }
+.luka-alive .la-reply-table tr:last-child td { border-bottom: 0; }
+.luka-alive .la-reply-src { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--la-text-2); }
+.luka-alive .la-reply-src svg.lucide { width: 14px; height: 14px; color: var(--la-text-2); }
+
+/* Welcome chips with icons */
+.luka-alive .la-wchip { display: inline-flex; align-items: center; gap: 6px; }
+.luka-alive .la-wchip svg.lucide { width: 16px; height: 16px; color: var(--la-icon); }
+
+/* Send turns into Stop while Luka works */
+.luka-alive .luka-send-btn.is-stop { background: var(--la-text); }
+
 /* ---------- Composer ---------- */
 .luka-alive .la-composer-wrap { padding: 12px 20px 18px; }
 .luka-alive .luka-input-wrapper {
