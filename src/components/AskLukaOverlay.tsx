@@ -256,14 +256,6 @@ interface ThreadRowProps {
  onRename: (name: string) => void;
 }
 
-const NeedsInputIcon = () => (
- <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
- <circle cx="8" cy="8" r="8" fill="#E5A13A" />
- <path d="M6.1 6.1a1.95 1.95 0 0 1 3.8.55c0 1.3-1.9 1.6-1.9 2.75" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" />
- <circle cx="8" cy="11.7" r="0.9" fill="#fff" />
- </svg>
-);
-
 const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
 
 const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename }: ThreadRowProps) => {
@@ -299,7 +291,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  }}
  >
  <span className="la-ri" aria-hidden="true">
- {st === "ready" ? <span className="la-ri-dot" /> : st === "needs-input" ? <NeedsInputIcon /> : icon}
+ {st === "ready" || st === "needs-input" ? <span className="la-ri-dot" /> : icon}
  </span>
  {editing ? (
  <input
@@ -1831,6 +1823,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Main area */}
  <div className={cn("la-main relative flex", pbcViewingDoc ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
+ {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
+ <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
  <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : "flex-1")} style={pbcViewingDoc ? { borderColor: "var(--la-line)" } : undefined}>
  {/* Header */}
@@ -2831,8 +2825,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  ) : demoMsgs.length > 0 ? (
  /* ── Demo conversation for the open thread ── */
  <div className="flex-1 flex flex-col luka-chat-body la-convo" aria-live="polite" style={{ position: "relative" }}>
- {/* Welcome aurora fades out as the chat starts */}
- <div className="la-aurora is-leaving" aria-hidden="true"><span /><span /><span /></div>
  {demoMsgs.map((m, i) =>
  m.role === "user" ? (
  <div key={i} className="flex justify-end">
@@ -2868,7 +2860,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  ) : (
  <div className="flex-1 flex flex-col items-center justify-center luka-chat-body" style={{ position: "relative" }}>
- <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  <motion.div
  initial={{ y: 8, opacity: 0 }}
  animate={{ y: 0, opacity: 1 }}
