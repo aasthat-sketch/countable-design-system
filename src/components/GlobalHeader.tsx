@@ -3,7 +3,6 @@ import userAvatar from "@/assets/user-avatar.png";
 import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
 import { toast } from "sonner";
-import { LukaIcon } from "@/components/LukaIcon";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -157,11 +156,11 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Button */}
  <Button 
- className="relative h-8 px-3 rounded-full bg-gradient-to-r from-[#1C63A6] to-[#7A31D8] hover:from-[#1a5a96] hover:to-[#6a2bc2] text-white text-xs font-medium gap-1.5 shadow-md"
+ className={`luka-hdr-btn relative h-8 px-3 rounded-full text-xs font-medium gap-1.5${askLukaOpen ? " is-open" : ""}${lukaWindow.status === "working" ? " is-working" : ""}`}
  onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
  aria-label={lukaWindow.status === "working" ? "Luka, a thread is working" : lukaWindow.status === "ready" ? "Luka, a thread is ready" : "Luka"}
  >
- <LukaIcon size={20} bare animated />
+ <span className="luka-hdr-orb" aria-hidden="true" />
  Luka
  {(lukaWindow.status === "working" || lukaWindow.status === "ready") && (
  <span

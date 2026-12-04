@@ -1035,6 +1035,36 @@
 }
 .luka-hdr-badge.is-working { animation: la-pulse 1.2s ease-in-out infinite; }
 
+/* Platform header Luka button: Alive pill (size and position unchanged) */
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn {
+  color: #2e2f86;
+  background: linear-gradient(135deg, #e9e9fb 0%, #f6f6fe 55%, #ffffff 100%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn:hover {
+  background: linear-gradient(135deg, #e9e9fb 0%, #f6f6fe 55%, #ffffff 100%);
+  color: #2e2f86;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 3px rgba(165, 168, 240, 0.22), 0 0 16px rgba(165, 168, 240, 0.45);
+}
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open { border-color: #5b5fdb; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(91, 95, 219, 0.35); }
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open:hover { box-shadow: 0 0 0 1px rgba(91, 95, 219, 0.35), 0 0 16px rgba(165, 168, 240, 0.45); }
+.luka-hdr-orb {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #5b5fdb 100%);
+  box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.3), 0 1px 3px rgba(91, 95, 219, 0.2);
+}
+.luka-hdr-btn.is-working .luka-hdr-orb { animation: la-hdr-orb 1.6s ease-in-out infinite; }
+@keyframes la-hdr-orb {
+  0%, 100% { transform: scale(1); box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.3), 0 0 0 0 rgba(91, 95, 219, 0.35); }
+  50% { transform: scale(1.08); box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.3), 0 0 0 4px rgba(91, 95, 219, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .luka-hdr-btn .luka-hdr-orb { animation: none !important; } }
+
 @media (prefers-reduced-motion: reduce) {
   .luka-alive .la-aurora span,
   .luka-alive .la-orb,
