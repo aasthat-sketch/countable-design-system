@@ -6,7 +6,7 @@ import { loadEngagements } from "@/store/engagementsStore";
 import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaActivityPanel";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
  Tooltip,
  TooltipContent,
@@ -1665,28 +1665,85 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
  const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ const railIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ const pointerInRail = useRef(false);
+ const reduceMotion = useReducedMotion();
+
+ const clearRailTimers = () => {
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
+ railLeaveTimer.current = null;
+ railIntentTimer.current = null;
+ };
 
  useEffect(() => {
  if (!threadsSidebarCollapsed) setRailPeek(false);
  }, [threadsSidebarCollapsed]);
- useEffect(() => () => { if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current); }, []);
+ useEffect(() => () => clearRailTimers(), []);
 
+ // Opens right away (explicit clicks: Search, Pinned, Recents; keyboard focus)
  const openRailPeek = useCallback(() => {
  if (!threadsSidebarCollapsed) return;
- if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ clearRailTimers();
  setRailPeek(true);
  }, [threadsSidebarCollapsed]);
 
+ // Hover intent: open only after the pointer rests on a strip icon for 300ms
+ const RAIL_ICON = ".la-strip-btn, .la-btn-new";
+ const onStripPointerOver = (e: React.PointerEvent) => {
+ if (railPeek || !threadsSidebarCollapsed) return;
+ if (!(e.target as HTMLElement).closest(RAIL_ICON)) return;
+ if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
+ railIntentTimer.current = setTimeout(() => {
+ railIntentTimer.current = null;
+ if (pointerInRail.current) setRailPeek(true);
+ }, 300);
+ };
+ const onStripPointerOut = (e: React.PointerEvent) => {
+ const from = (e.target as HTMLElement).closest(RAIL_ICON);
+ const to = (e.relatedTarget as HTMLElement | null)?.closest?.(RAIL_ICON);
+ if (from && from !== to && railIntentTimer.current) {
+ clearTimeout(railIntentTimer.current);
+ railIntentTimer.current = null;
+ }
+ };
+
+ // Close 500ms after the pointer leaves both the strip and the open rail
  const closeRailPeek = useCallback(() => {
+ if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
  railLeaveTimer.current = setTimeout(() => {
+ railLeaveTimer.current = null;
+ if (pointerInRail.current) return;
  const a = document.activeElement;
- // Stay open while typing in the search field or using a row's menu
+ // Stay open while typing in the search field or renaming a row
  if (a && railRef.current?.contains(a) && a.tagName === "INPUT") return;
  if (document.querySelector('[role="menu"][data-state="open"]')) return;
  setRailPeek(false);
- }, 160);
+ }, 500);
  }, []);
+ const onRailPointerEnter = () => {
+ pointerInRail.current = true;
+ if (railLeaveTimer.current) { clearTimeout(railLeaveTimer.current); railLeaveTimer.current = null; }
+ };
+ const onRailPointerLeave = () => {
+ pointerInRail.current = false;
+ if (railPeek) closeRailPeek();
+ else if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
+ };
+
+ // Escape closes the peek
+ useEffect(() => {
+ if (!railPeek) return;
+ const onKey = (e: KeyboardEvent) => {
+ if (e.key !== "Escape") return;
+ if (document.querySelector('[role="menu"][data-state="open"]')) return;
+ clearRailTimers();
+ setRailPeek(false);
+ };
+ window.addEventListener("keydown", onKey);
+ return () => window.removeEventListener("keydown", onKey);
+ }, [railPeek]);
 
  const pinRailOpen = useCallback(() => {
  setRailPeek(false);
@@ -1854,10 +1911,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  ref={railRef}
  className={cn("la-rail", threadsSidebarCollapsed && "is-collapsed")}
  aria-label="Thread history"
- onMouseEnter={openRailPeek}
- onMouseLeave={closeRailPeek}
- onFocus={openRailPeek}
- onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
+ onPointerEnter={onRailPointerEnter}
+ onPointerLeave={onRailPointerLeave}
+ onPointerOver={onStripPointerOver}
+ onPointerOut={onStripPointerOut}
+ onFocus={(e) => { if ((e.target as HTMLElement).matches?.(":focus-visible")) openRailPeek(); }}
+ onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
  animate={{ width: threadsSidebarCollapsed ? 64 : 292 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
@@ -1897,10 +1956,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <motion.div
  key="rail-peek"
  className="la-rail-peek"
- initial={{ width: 64, opacity: 0.6 }}
- animate={{ width: 292, opacity: 1 }}
- exit={{ width: 64, opacity: 0 }}
- transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ style={{ width: 292 }}
+ initial={reduceMotion ? { opacity: 1 } : { x: -8, opacity: 0 }}
+ animate={{ x: 0, opacity: 1, transition: { duration: reduceMotion ? 0 : 0.2, ease: "easeOut" } }}
+ exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.15, ease: "easeIn" } }}
  >
  {renderRailBody(true)}
  </motion.div>
