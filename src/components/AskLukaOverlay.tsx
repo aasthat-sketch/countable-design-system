@@ -1779,11 +1779,16 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  const flyListRef = useRef<HTMLDivElement>(null);
  const jumpToSection = (sec: "pinned" | "recents") => {
+ const wasOpen = railPeek;
  openRailPeek();
- requestAnimationFrame(() => {
- const el = flyListRef.current?.querySelector<HTMLElement>(`[data-sec="${sec}"]`);
- if (el && flyListRef.current) flyListRef.current.scrollTo({ top: Math.max(0, el.offsetTop - 4), behavior: "smooth" });
- });
+ // Scroll once the rail has finished opening, so the list has its final height
+ setTimeout(() => {
+ const list = flyListRef.current;
+ const el = list?.querySelector<HTMLElement>(`[data-sec="${sec}"]`);
+ if (!list || !el) return;
+ const top = el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+ list.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" });
+ }, wasOpen || reduceMotion ? 0 : 230);
  };
 
  const renderThreadList = () => (() => {
@@ -1954,14 +1959,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onChange={(e) => setThreadSearch(e.target.value)}
  />
  </div>
- <button type="button" className="la-fly-row" aria-label="Pinned" onClick={() => jumpToSection("pinned")}>
+ {/* Strip-only jumps: they fold away as the rail opens, so the open rail goes search → Pinned → Recents */}
+ <div className="la-fly-jump">
+ <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
  <span className="la-fly-ico"><Pin size={16} strokeWidth={1.5} /></span>
- <span className="la-fly-label">Pinned</span>
  </button>
- <button type="button" className="la-fly-row" aria-label="Recents" onClick={() => jumpToSection("recents")}>
+ <button type="button" className="la-fly-row" aria-label="Recents" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("recents")}>
  <span className="la-fly-ico"><Clock size={16} strokeWidth={1.5} /></span>
- <span className="la-fly-label">Recents</span>
  </button>
+ </div>
  </div>
  <div className="la-fly-list la-fly-fade" ref={flyListRef}>
  <div className="la-fly-list-in">{renderThreadList()}</div>
