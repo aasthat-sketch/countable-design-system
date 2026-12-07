@@ -70,6 +70,10 @@ import {
  ArrowLeft,
  PanelRightClose,
  PanelLeftOpen,
+ FileX,
+ RotateCw,
+ AlertCircle,
+ ChevronLeft,
  Save as SaveIcon,
  ChevronRight,
  Scale,
@@ -204,18 +208,9 @@ const formatThreadDate = (d: Date) =>
 
 /* ── Demo conversation (UI only, no real APIs) ── */
 // versions are newest first: versions[0] is the latest
-type DemoFile = { name: string; versions: string[]; pages: number; type: string; uploaded: string };
+type DemoFile = { name: string; versions: string[]; pages: number; type: string; uploaded: string; engagement: string };
 type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string; file?: DemoFile };
 
-// Demo bank statement shown in the file preview (UI only)
-const BANK_STATEMENT_ROWS: [string, string, string][] = [
- ["Oct 1, 2026", "Opening balance", "$478,960.00"],
- ["Oct 6, 2026", "Deposit — customer receipts", "$126,400.00"],
- ["Oct 9, 2026", "Cheque #1043 — Halton Steel Supply", "($18,250.00)"],
- ["Oct 15, 2026", "Payroll — Oct 1–15", "($64,980.00)"],
- ["Oct 31, 2026", "Bank fees", "($145.00)"],
- ["Oct 31, 2026", "Closing balance", "$521,985.00"],
-];
 type DemoMsg =
  | { role: "user"; text: string }
  | { role: "luka"; reply: DemoReply; workedFor: number }
@@ -271,7 +266,7 @@ const SEED_CONVOS: Record<string, DemoMsg[]> = {
  cols: ["Item", "Bank", "GL", "Difference"],
  rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "—", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
  source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
- file: { name: "Bank statement – October 2026.pdf", versions: ["Version 3", "Version 2", "Version 1"], pages: 3, type: "PDF", uploaded: "Nov 3" },
+ file: { name: "Bank statement – October 2026.pdf", versions: ["Version 3", "Version 2", "Version 1"], pages: 3, type: "PDF", uploaded: "Nov 3", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025" },
  },
  },
  ],
@@ -291,6 +286,145 @@ const WELCOME_CHIPS = [
  { label: "TB draft notes", icon: NotebookPen, text: "Draft notes to the financial statements from the trial balance" },
  { label: "Upload file", icon: Upload, text: "Summarise the file I'm uploading: " },
 ];
+
+/* ─── File preview body: the statement, paged, with loading / empty / error states (demo) ─── */
+// Amounts in dollars; negatives render in parentheses. Opening and closing are balance rows.
+type StatementRow = { date: string; desc: string; amount: number; kind?: "balance" };
+const STATEMENT_ROWS: StatementRow[] = [
+ { date: "Oct 1, 2026", desc: "Opening balance", amount: 478960, kind: "balance" },
+ { date: "Oct 1, 2026", desc: "Deposit — customer receipts", amount: 42300 },
+ { date: "Oct 2, 2026", desc: "ACH — Halton Steel Supply", amount: -12480 },
+ { date: "Oct 3, 2026", desc: "Wire in — Brightline Distributors", amount: 38750 },
+ { date: "Oct 5, 2026", desc: "Utilities — Hydro One", amount: -3214.55 },
+ { date: "Oct 6, 2026", desc: "Deposit — customer receipts", amount: 126400 },
+ { date: "Oct 7, 2026", desc: "Lease — Riverside Properties", amount: -18500 },
+ { date: "Oct 8, 2026", desc: "Card settlement — Moneris", amount: 9842.1 },
+ { date: "Oct 9, 2026", desc: "Cheque #1043 — Halton Steel Supply", amount: -18250 },
+ { date: "Oct 10, 2026", desc: "Insurance — Northbridge", amount: -4120 },
+ { date: "Oct 13, 2026", desc: "Deposit — customer receipts", amount: 51200 },
+ { date: "Oct 14, 2026", desc: "Freight — Purolator", amount: -2385.4 },
+ { date: "Oct 15, 2026", desc: "Payroll — Oct 1–15", amount: -64980 },
+ { date: "Oct 16, 2026", desc: "Payroll remittance — CRA", amount: -19494 },
+ { date: "Oct 17, 2026", desc: "Wire in — Kestrel Automation", amount: 27600 },
+ { date: "Oct 20, 2026", desc: "ACH — Dalton Tooling", amount: -22740 },
+ { date: "Oct 21, 2026", desc: "Card settlement — Moneris", amount: 11306.75 },
+ { date: "Oct 22, 2026", desc: "Software — Microsoft 365", amount: -1268.4 },
+ { date: "Oct 23, 2026", desc: "Cheque #1044 — Precision Coatings", amount: -8915 },
+ { date: "Oct 24, 2026", desc: "Deposit — customer receipts", amount: 33480 },
+ { date: "Oct 27, 2026", desc: "Loan payment — BDC", amount: -15600 },
+ { date: "Oct 28, 2026", desc: "Wire in — Brightline Distributors", amount: 24950 },
+ { date: "Oct 29, 2026", desc: "ACH — Halton Steel Supply", amount: -16830 },
+ { date: "Oct 30, 2026", desc: "Corporate tax instalment — CRA", amount: -48853.87 },
+ { date: "Oct 30, 2026", desc: "Interest earned", amount: 212.37 },
+ { date: "Oct 31, 2026", desc: "Payroll — Oct 16–31", amount: -65240 },
+ { date: "Oct 31, 2026", desc: "Bank fees", amount: -145 },
+ { date: "Oct 31, 2026", desc: "Closing balance", amount: 521985, kind: "balance" },
+];
+const STATEMENT_PAGE_SIZE = 10;
+const fmtAmount = (n: number) => {
+ const s = "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ return n < 0 ? `(${s})` : s;
+};
+
+// Demo states by version: newest loads, Version 2 has no rows, Version 1 fails once (Retry loads it)
+const StatementBody = ({ file, version }: { file: DemoFile; version: number }) => {
+ const [page, setPage] = useState(0);
+ const [status, setStatus] = useState<"loading" | "ready" | "empty" | "error">("loading");
+ const failedOnce = useRef(false);
+ const load = useCallback(() => {
+ setStatus("loading");
+ const t = window.setTimeout(() => {
+ if (version === 1) setStatus("empty");
+ else if (version === 2 && !failedOnce.current) { failedOnce.current = true; setStatus("error"); }
+ else setStatus("ready");
+ }, 700);
+ return t;
+ }, [version]);
+ useEffect(() => {
+ setPage(0);
+ const t = load();
+ return () => window.clearTimeout(t);
+ }, [load]);
+
+ const pages = Math.max(1, Math.ceil(STATEMENT_ROWS.length / STATEMENT_PAGE_SIZE));
+ const rows = STATEMENT_ROWS.slice(page * STATEMENT_PAGE_SIZE, (page + 1) * STATEMENT_PAGE_SIZE);
+ const bodyRef = useRef<HTMLDivElement>(null);
+ const goPage = (p: number) => { setPage(p); bodyRef.current?.scrollTo({ top: 0 }); };
+
+ return (
+ <div className="la-file-body" ref={bodyRef} aria-busy={status === "loading" || undefined}>
+ <div className="la-file-page">
+ <div className="la-file-page-head">
+ <div>
+ <div className="la-file-page-title">Bank statement — October 2026</div>
+ <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
+ </div>
+ </div>
+
+ {status === "loading" && (
+ <div className="la-skel" role="status" aria-label="Loading file">
+ <div className="la-skel-row is-head"><span /><span /><span /></div>
+ {Array.from({ length: 8 }).map((_, i) => (
+ <div className="la-skel-row" key={i}><span /><span style={{ width: `${48 + ((i * 17) % 30)}%` }} /><span /></div>
+ ))}
+ </div>
+ )}
+
+ {status === "empty" && (
+ <div className="la-file-state">
+ <span className="la-file-state-ic" aria-hidden="true"><FileX size={20} strokeWidth={1.5} /></span>
+ <p className="la-file-state-title">No transactions in this version</p>
+ <p className="la-file-state-sub">{file.versions[version]} has no rows to show. Try the latest version.</p>
+ </div>
+ )}
+
+ {status === "error" && (
+ <div className="la-file-state is-error" role="alert">
+ <span className="la-file-state-ic" aria-hidden="true"><AlertCircle size={20} strokeWidth={1.5} /></span>
+ <p className="la-file-state-title">Couldn't load this file</p>
+ <p className="la-file-state-sub">Something went wrong opening {file.versions[version]}.</p>
+ <button type="button" className="la-btn-sec" onClick={() => load()}>
+ <RotateCw size={16} strokeWidth={1.5} /> Try again
+ </button>
+ </div>
+ )}
+
+ {status === "ready" && (
+ <Table className="la-stmt">
+ <TableHeader>
+ <TableRow>
+ <TableHead>Date</TableHead>
+ <TableHead>Description</TableHead>
+ <TableHead className="text-right">Amount</TableHead>
+ </TableRow>
+ </TableHeader>
+ <TableBody>
+ {rows.map((r, i) => (
+ <TableRow key={`${page}-${i}`} className={r.kind === "balance" ? "is-balance" : undefined}>
+ <TableCell className="whitespace-nowrap">{r.date}</TableCell>
+ <TableCell>{r.desc}</TableCell>
+ <TableCell className={cn("la-amt", r.amount < 0 && "is-neg")}>{fmtAmount(r.amount)}</TableCell>
+ </TableRow>
+ ))}
+ </TableBody>
+ </Table>
+ )}
+ </div>
+
+ {status === "ready" && (
+ <nav className="la-file-pager" aria-label="Pages">
+ <button type="button" className="la-icon-btn" aria-label="Previous page" disabled={page === 0} onClick={() => goPage(page - 1)}>
+ <ChevronLeft size={16} strokeWidth={1.5} />
+ </button>
+ <span aria-live="polite">Page {page + 1} of {pages}</span>
+ <button type="button" className="la-icon-btn" aria-label="Next page" disabled={page >= pages - 1} onClick={() => goPage(page + 1)}>
+ <ChevronRight size={16} strokeWidth={1.5} />
+ </button>
+ </nav>
+ )}
+ </div>
+ );
+};
 
 interface ThreadRowProps {
  thread: ThreadItem;
@@ -820,6 +954,7 @@ export function AskLukaOverlay({
  const prePreviewFullscreen = useRef<boolean | null>(null);
  // File preview view state: chat only → split (chat | preview) → focus (preview fills Luka)
  const [previewView, setPreviewView] = useState<"chat" | "split" | "focus">("chat");
+ const [savedFiles, setSavedFiles] = useState<Record<string, true>>({});
  const [splitChatPct, setSplitChatPct] = useState(40);
  const [splitDragging, setSplitDragging] = useState(false);
  const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1642,7 +1777,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!filePreview) return;
  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
  const ver = filePreview.versions[filePreview.version] + (filePreview.version === 0 ? ", latest" : "");
- const rows = BANK_STATEMENT_ROWS.map(([d, desc, amt]) => `<tr><td>${esc(d)}</td><td>${esc(desc)}</td><td class="n">${esc(amt)}</td></tr>`).join("");
+ const rows = STATEMENT_ROWS.map((r) => `<tr${r.kind === "balance" ? ' class="b"' : ""}><td>${esc(r.date)}</td><td>${esc(r.desc)}</td><td class="n">${esc(fmtAmount(r.amount))}</td></tr>`).join("");
  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(filePreview.name)}</title>
 <style>
@@ -1656,7 +1791,7 @@ main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px
 .page{width:100%;max-width:720px;padding:24px 24px 16px;background:#fff;border:1px solid #ececec;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
 .pt{font-size:16px;font-weight:600}.ps{font-size:12.5px;color:#4f545a;margin:2px 0 16px}
 table{width:100%;border-collapse:collapse}th{height:40px;padding:0 12px;text-align:left;font-weight:500;color:#4f545a;background:#f6f6f8}
-td{padding:12px;border-top:1px solid #ececec}.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{position:sticky;top:69px}.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .pager{font-size:12.5px;color:#4f545a}
 </style></head><body>
 <header><span class="ic" aria-hidden="true">&#128196;</span><div style="min-width:0"><h1>${esc(filePreview.name)}</h1>
@@ -1664,7 +1799,7 @@ td{padding:12px;border-top:1px solid #ececec}.n,th.n{text-align:right;font-varia
 <main><div class="page"><div class="pt">Bank statement — October 2026</div>
 <div class="ps">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
 <table><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
-<div class="pager">Page 1 of ${filePreview.pages}</div></main></body></html>`;
+<div class="pager">${filePreview.pages} pages</div></main></body></html>`;
  const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
  const tab = window.open(url, "_blank");
  if (!tab) toast("Allow pop-ups to open the file in a new tab");
@@ -3842,53 +3977,62 @@ td{padding:12px;border-top:1px solid #ececec}.n,th.n{text-align:right;font-varia
  </div>
  </div>
  <div className="la-file-actions">
+ <DropdownMenu>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-btn-sec" aria-label="Download" onClick={() => toast("Download started", { description: filePreview.name })}>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-btn-sec" aria-label="Download">
  <Download size={16} strokeWidth={1.5} /><span className="la-btn-txt">Download</span>
+ <ChevronDown size={14} strokeWidth={1.5} className="la-btn-caret" />
  </button>
+ </DropdownMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Download</p></TooltipContent>
  </Tooltip>
+ <DropdownMenuContent align="end" className="la-file-ver-menu">
+ {([
+ { label: "PDF", ext: "pdf", icon: FileText },
+ { label: "Excel", ext: "xlsx", icon: FileSpreadsheet },
+ ] as const).map(({ label, ext, icon: Icon }) => (
+ <DropdownMenuItem
+ key={ext}
+ onSelect={() => toast("Download started", { description: `${filePreview.name.replace(/\.pdf$/i, "")}.${ext} · ${filePreview.versions[filePreview.version]}` })}
+ >
+ <Icon size={14} strokeWidth={1.5} />
+ <span className="flex-1">{label}</span>
+ <span className="la-menu-hint">.{ext}</span>
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ {(() => {
+ const saveKey = `${filePreview.name}|${filePreview.version}`;
+ const saved = !!savedFiles[saveKey];
+ return (
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-btn-pri" aria-label="Save to engagement" onClick={() => toast.success("Saved to engagement", { description: `${filePreview.name} · ${filePreview.versions[filePreview.version]}` })}>
- <SaveIcon size={16} strokeWidth={1.5} /><span className="la-btn-txt">Save to engagement</span>
+ <button
+ type="button"
+ className={cn("la-btn-pri", saved && "is-saved")}
+ aria-label={saved ? `Saved to ${filePreview.engagement}` : "Save to engagement"}
+ aria-disabled={saved || undefined}
+ onClick={() => {
+ if (saved) return;
+ setSavedFiles((m) => ({ ...m, [saveKey]: true }));
+ toast.success("Saved to engagement", { description: `${filePreview.name} · ${filePreview.versions[filePreview.version]} → ${filePreview.engagement}` });
+ }}
+ >
+ {saved ? <Check size={16} strokeWidth={2} /> : <SaveIcon size={16} strokeWidth={1.5} />}
+ <span className="la-btn-txt">{saved ? "Saved" : "Save to engagement"}</span>
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Save to engagement</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{saved ? `Saved to ${filePreview.engagement}` : "Save to engagement"}</p></TooltipContent>
  </Tooltip>
+ );
+ })()}
  </div>
  </div>
- <div className="la-file-body">
- <div className="la-file-page">
- <div className="la-file-page-head">
- <div>
- <div className="la-file-page-title">Bank statement — October 2026</div>
- <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
- </div>
- </div>
- <Table>
- <TableHeader>
- <TableRow>
- <TableHead>Date</TableHead>
- <TableHead>Description</TableHead>
- <TableHead className="text-right">Amount</TableHead>
- </TableRow>
- </TableHeader>
- <TableBody>
- {BANK_STATEMENT_ROWS.map(([d, desc, amt]) => (
- <TableRow key={desc}>
- <TableCell className="whitespace-nowrap">{d}</TableCell>
- <TableCell>{desc}</TableCell>
- <TableCell className="text-right tabular-nums whitespace-nowrap">{amt}</TableCell>
- </TableRow>
- ))}
- </TableBody>
- </Table>
- </div>
- <div className="la-file-pager">Page 1 of {filePreview.pages}</div>
- </div>
+ <StatementBody key={`${filePreview.name}-${filePreview.version}`} file={filePreview} version={filePreview.version} />
  </div>
  </section>
  </>

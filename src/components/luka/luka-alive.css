@@ -1400,7 +1400,7 @@
 /* Narrow preview (split): Download and Save collapse to icons, names in tooltips */
 @container (max-width: 520px) {
   .luka-alive .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 32px; padding: 0; justify-content: center; }
-  .luka-alive .la-file-actions .la-btn-txt { display: none; }
+  .luka-alive .la-file-actions :is(.la-btn-txt, .la-btn-caret) { display: none; }
 }
 /* Luka window controls: pinned to the top-right of the whole window in every state */
 .luka-alive .la-winctl {
@@ -1502,7 +1502,52 @@
 .luka-alive .la-file-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .luka-alive .la-file-page-title { font-size: 16px; font-weight: 600; }
 .luka-alive .la-file-page-sub { font-size: 12.5px; color: var(--la-text-2); margin-top: 2px; }
-.luka-alive .la-file-pager { font-size: 12.5px; color: var(--la-text-2); }
+.luka-alive .la-file-pager { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--la-text-2); font-variant-numeric: tabular-nums; }
+.luka-alive .la-file-pager .la-icon-btn:disabled { opacity: 0.4; }
+
+/* Statement table: header sticks to the top of the scrolling body while rows scroll under it.
+   The platform Table wraps itself in an overflow box, which would trap the sticky header. */
+.luka-alive .la-file-page > div:has(> table.la-stmt) { overflow: visible; }
+.luka-alive .la-stmt thead th {
+  position: sticky;
+  top: -24px; /* body padding: stick flush to the visible top edge */
+  z-index: 1;
+  background: #f6f6f8;
+  box-shadow: inset 0 -1px 0 var(--la-line);
+}
+.luka-alive .la-stmt .la-amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.luka-alive .la-stmt tr.is-balance td { font-weight: 600; }
+
+/* Loading skeleton */
+.luka-alive .la-skel { display: flex; flex-direction: column; }
+.luka-alive .la-skel-row { display: grid; grid-template-columns: 110px 1fr 110px; gap: 16px; align-items: center; height: 45px; padding: 0 12px; border-top: 1px solid var(--la-line); }
+.luka-alive .la-skel-row.is-head { height: 40px; border-top: 0; background: #f6f6f8; }
+.luka-alive .la-skel-row span {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(24, 27, 31, 0.06) 0%, rgba(24, 27, 31, 0.1) 50%, rgba(24, 27, 31, 0.06) 100%);
+  background-size: 200% 100%;
+  animation: la-skel 1.4s ease-in-out infinite;
+}
+.luka-alive .la-skel-row span:last-child { justify-self: end; width: 72px; }
+.luka-alive .la-skel-row.is-head span { height: 8px; width: 56px; }
+@keyframes la-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .luka-alive .la-skel-row span { animation: none; } }
+
+/* Empty / error states */
+.luka-alive .la-file-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 48px 16px 40px; }
+.luka-alive .la-file-state-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 999px; background: var(--la-pill); color: var(--la-text-2); }
+.luka-alive .la-file-state.is-error .la-file-state-ic { background: rgba(180, 35, 24, 0.08); color: #b42318; }
+.luka-alive .la-file-state-title { margin: 0; font-size: 14px; font-weight: 500; color: var(--la-text); }
+.luka-alive .la-file-state-sub { margin: 0 0 10px; font-size: 13px; color: var(--la-text-2); }
+
+/* Download caret, menu hints, Saved state */
+.luka-alive .la-btn-sec .la-btn-caret { width: 14px; height: 14px; margin-left: -2px; color: var(--la-text-2); }
+.la-file-ver-menu.la-file-ver-menu .la-menu-hint { font-size: 12px; color: #4f545a; }
+.luka-alive .la-btn-pri.is-saved,
+.luka-alive .la-btn-pri.is-saved:hover { color: var(--la-accent); background: rgba(91, 95, 219, 0.12); box-shadow: none; transform: none; cursor: default; }
+.luka-alive .la-btn-pri.is-saved svg.lucide { color: var(--la-accent); }
 
 /* Platform table inside the light panel: keep its structure, use panel colours */
 .luka-alive .la-file-page thead { background: #f6f6f8; }
@@ -1510,7 +1555,7 @@
 .luka-alive .la-file-page td { color: var(--la-text); padding: 12px; font-size: 13.5px; }
 .luka-alive .la-file-page tr { border-color: var(--la-line); }
 .luka-alive .la-file-page tbody tr:hover { background: rgba(24, 27, 31, 0.03); box-shadow: none; }
-.luka-alive .la-file-page tbody tr:last-child td { font-weight: 600; }
+
 /* Version menu is portalled outside the panel; keep it light like the panel */
 .la-file-ver-menu.la-file-ver-menu {
   min-width: 168px;
