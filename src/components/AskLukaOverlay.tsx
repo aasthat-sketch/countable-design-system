@@ -1688,8 +1688,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setRailPeek(true);
  }, [threadsSidebarCollapsed]);
 
- // Hover intent: open only after the pointer rests on a strip icon for 300ms
- const RAIL_ICON = ".la-strip-btn, .la-btn-new";
+ // Hover intent: open only after the pointer rests on a strip icon for 150ms
+ const RAIL_ICON = ".la-fly-row, .la-fly-menu";
  const onStripPointerOver = (e: React.PointerEvent) => {
  if (railPeek || !threadsSidebarCollapsed) return;
  if (!(e.target as HTMLElement).closest(RAIL_ICON)) return;
@@ -1697,7 +1697,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  railIntentTimer.current = setTimeout(() => {
  railIntentTimer.current = null;
  if (pointerInRail.current) setRailPeek(true);
- }, 300);
+ }, 150);
  };
  const onStripPointerOut = (e: React.PointerEvent) => {
  const from = (e.target as HTMLElement).closest(RAIL_ICON);
@@ -1708,7 +1708,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }
  };
 
- // Close 500ms after the pointer leaves both the strip and the open rail
+ // Close 350ms after the pointer leaves the rail
  const closeRailPeek = useCallback(() => {
  if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
@@ -1720,7 +1720,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (a && railRef.current?.contains(a) && a.tagName === "INPUT") return;
  if (document.querySelector('[role="menu"][data-state="open"]')) return;
  setRailPeek(false);
- }, 500);
+ }, 350);
  }, []);
  const onRailPointerEnter = () => {
  pointerInRail.current = true;
@@ -1777,43 +1777,16 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  requestAnimationFrame(() => inputRef.current?.focus());
  }, []);
 
- const renderRailBody = (peek: boolean) => (
- <div className="flex flex-col h-full" style={{ width: 291 }}>
- <div className="la-rail-top">
- <label className="la-search">
- <Search size={14} strokeWidth={1.5} />
- <input
- ref={railSearchRef}
- type="text"
- placeholder="Search threads"
- aria-label="Search threads"
- value={threadSearch}
- onChange={(e) => setThreadSearch(e.target.value)}
- />
- <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
- </label>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
- <Plus size={16} strokeWidth={2} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
- </Tooltip>
- {peek && (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-strip-btn la-pin-open" aria-label="Keep menu open" onClick={pinRailOpen}>
- <Pin size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Keep menu open</p></TooltipContent>
- </Tooltip>
- )}
- </div>
+ const flyListRef = useRef<HTMLDivElement>(null);
+ const jumpToSection = (sec: "pinned" | "recents") => {
+ openRailPeek();
+ requestAnimationFrame(() => {
+ const el = flyListRef.current?.querySelector<HTMLElement>(`[data-sec="${sec}"]`);
+ if (el && flyListRef.current) flyListRef.current.scrollTo({ top: Math.max(0, el.offsetTop - 4), behavior: "smooth" });
+ });
+ };
 
- <div className="la-reel">
- {(() => {
+ const renderThreadList = () => (() => {
  const q = threadSearch.trim().toLowerCase();
  const match = (t: ThreadItem) => !q || t.name.toLowerCase().includes(q);
  const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
@@ -1824,7 +1797,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <>
  {pinned.length > 0 && (
  <>
- <div className="la-sec"><Pin size={14} strokeWidth={1.5} />Pinned</div>
+ <div className="la-sec" data-sec="pinned"><Pin size={14} strokeWidth={1.5} />Pinned</div>
  {pinned.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
@@ -1839,7 +1812,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  ))}
  </>
  )}
- <div className="la-sec"><Clock size={14} strokeWidth={1.5} />Recents</div>
+ <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents</div>
  {visibleRecents.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
@@ -1863,7 +1836,35 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </>
  );
- })()}
+ })();
+
+ const renderRailBody = () => (
+ <div className="flex flex-col h-full" style={{ width: 291 }}>
+ <div className="la-rail-top">
+ <label className="la-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ ref={railSearchRef}
+ type="text"
+ placeholder="Search threads"
+ aria-label="Search threads"
+ value={threadSearch}
+ onChange={(e) => setThreadSearch(e.target.value)}
+ />
+ <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
+ </label>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
+ <Plus size={16} strokeWidth={2} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
+ </Tooltip>
+ </div>
+
+ <div className="la-reel">
+ {renderThreadList()}
  </div>
 
  <div className="la-rail-foot">
@@ -1922,53 +1923,63 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
  {threadsSidebarCollapsed ? (
- /* ─── Collapsed icon strip ─── */
- <div className="la-strip">
- <div className="la-strip-top">
- <button type="button" className="la-strip-btn la-tip" data-tip="Open menu" aria-label="Open menu" onClick={pinRailOpen}>
+ /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
+ <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
+ <div className="la-fly-top">
+ <button type="button" className="la-strip-btn la-fly-menu" aria-label="Open menu" onClick={pinRailOpen}>
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
- </div>
- <div className="la-strip-mid">
- <button type="button" className="la-btn-new la-tip" data-tip="New thread" aria-label="New thread" onClick={handleNewThread}>
- <Plus size={16} strokeWidth={1.5} />
- </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Search" aria-label="Search" onClick={focusRailSearch}>
- <Search size={16} strokeWidth={1.5} />
- </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Pinned" aria-label="Pinned" onClick={openRailPeek}>
+ <span className="la-fly-label la-fly-title">Threads</span>
+ <button type="button" className="la-strip-btn la-fly-pin la-fly-fade" aria-label="Keep menu open" tabIndex={railPeek ? 0 : -1} onClick={pinRailOpen}>
  <Pin size={16} strokeWidth={1.5} />
  </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Recents" aria-label="Recents" onClick={openRailPeek}>
- <Clock size={16} strokeWidth={1.5} />
+ </div>
+ <div className="la-fly-mid">
+ <button type="button" className="la-fly-row is-new" aria-label="New thread" onClick={handleNewThread}>
+ <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">New thread</span>
+ </button>
+ <div className="la-fly-row is-search">
+ <button type="button" className="la-fly-ico" aria-label="Search" onClick={focusRailSearch}>
+ <Search size={16} strokeWidth={1.5} />
+ </button>
+ <input
+ ref={railSearchRef}
+ className="la-fly-label"
+ type="text"
+ placeholder="Search threads"
+ aria-label="Search threads"
+ tabIndex={railPeek ? 0 : -1}
+ value={threadSearch}
+ onChange={(e) => setThreadSearch(e.target.value)}
+ />
+ </div>
+ <button type="button" className="la-fly-row" aria-label="Pinned" onClick={() => jumpToSection("pinned")}>
+ <span className="la-fly-ico"><Pin size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Pinned</span>
+ </button>
+ <button type="button" className="la-fly-row" aria-label="Recents" onClick={() => jumpToSection("recents")}>
+ <span className="la-fly-ico"><Clock size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Recents</span>
  </button>
  </div>
- <div className="la-strip-foot">
- <button type="button" className="la-strip-btn la-tip" data-tip="Settings" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
- <Settings size={16} strokeWidth={1.5} />
+ <div className="la-fly-list la-fly-fade" ref={flyListRef}>
+ <div className="la-fly-list-in">{renderThreadList()}</div>
+ </div>
+ <div className="la-fly-foot">
+ <button type="button" className="la-fly-row" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+ <span className="la-fly-ico"><Settings size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Settings</span>
  </button>
- <button type="button" className="la-strip-btn la-tip" data-tip="Help" aria-label="Help">
- <HelpCircle size={16} strokeWidth={1.5} />
+ <button type="button" className="la-fly-row" aria-label="Help">
+ <span className="la-fly-ico"><HelpCircle size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Help</span>
  </button>
  </div>
- <AnimatePresence>
- {railPeek && (
- <motion.div
- key="rail-peek"
- className="la-rail-peek"
- style={{ width: 292 }}
- initial={reduceMotion ? { opacity: 1 } : { x: -8, opacity: 0 }}
- animate={{ x: 0, opacity: 1, transition: { duration: reduceMotion ? 0 : 0.2, ease: "easeOut" } }}
- exit={{ opacity: 0, transition: { duration: reduceMotion ? 0 : 0.15, ease: "easeIn" } }}
- >
- {renderRailBody(true)}
- </motion.div>
- )}
- </AnimatePresence>
  </div>
  ) : (
  /* ─── Expanded rail ─── */
- renderRailBody(false)
+ renderRailBody()
  )}
  </motion.aside>
  )}

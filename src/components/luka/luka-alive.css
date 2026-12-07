@@ -266,32 +266,7 @@
   outline: none;
 }
 
-/* Collapsed strip */
-.luka-alive .la-strip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  height: 100%;
-  width: 64px;
-}
-.luka-alive .la-strip-top {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--la-line);
-}
-.luka-alive .la-strip-mid { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 0; }
-.luka-alive .la-strip-foot {
-  margin-top: auto;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 0 12px;
-  border-top: 1px solid var(--la-line);
-}
+/* Round icon button used in the collapsed strip */
 .luka-alive .la-strip-btn {
   display: grid;
   place-items: center;
@@ -304,25 +279,128 @@
 }
 .luka-alive .la-strip-btn:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
 
-/* Collapsed rail: the 64px strip keeps its slot; the full rail peeks over the
-   chat on hover/focus, so the panel width never changes. */
+/* Collapsed rail: the 64px slot never changes. The strip itself (.la-fly) grows
+   from 64px to 292px over the chat on hover/focus; icons stay put and labels
+   plus the thread list fade in over the last 120ms of the 220ms open. */
 .luka-alive .la-rail.is-collapsed { overflow: visible; z-index: 20; }
-.luka-alive .la-rail.is-collapsed .la-strip { position: relative; }
-.luka-alive .la-rail-peek {
+.luka-alive .la-fly {
+  --la-fly-open: cubic-bezier(0.2, 0, 0, 1);
+  --la-fly-close: cubic-bezier(0.4, 0, 0.2, 1);
   position: absolute;
   top: 0;
   bottom: 0;
   left: 0;
-  overflow: hidden;
+  width: 64px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
   background: var(--la-rail-bg);
   border-right: 1px solid var(--la-line);
   border-radius: 16px 0 0 16px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0), 0 1px 2px rgba(0, 0, 0, 0);
   z-index: 2;
+  /* close: 180ms total, labels gone in the first 60ms */
+  transition: width 180ms var(--la-fly-close), box-shadow 180ms var(--la-fly-close);
 }
-.luka-alive .la-pin-open { color: var(--la-text); }
+.luka-alive .la-fly.is-open {
+  width: 292px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: width 220ms var(--la-fly-open), box-shadow 220ms var(--la-fly-open);
+}
+.luka-alive .la-fly :is(.la-fly-label, .la-fly-fade) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 60ms linear, visibility 0s linear 60ms;
+}
+.luka-alive .la-fly.is-open :is(.la-fly-label, .la-fly-fade) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 120ms var(--la-fly-open) 100ms, visibility 0s;
+}
+.luka-alive .la-fly.no-motion,
+.luka-alive .la-fly.no-motion :is(.la-fly-label, .la-fly-fade, .la-fly-row) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-fly,
+  .luka-alive .la-fly :is(.la-fly-label, .la-fly-fade, .la-fly-row) { transition: none !important; }
+}
+
+.luka-alive .la-fly-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid var(--la-line);
+  white-space: nowrap;
+}
+.luka-alive .la-fly-title { font-size: 15px; font-weight: 500; color: #1f2328; }
+.luka-alive .la-fly-pin { position: absolute; top: 14px; left: 242px; }
+.luka-alive .la-fly-mid { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
+.luka-alive .la-fly-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--la-line);
+}
+.luka-alive .la-fly-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  width: calc(100% - 28px);
+  height: 36px;
+  margin: 0 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  color: #1f2328;
+  font-size: 15px;
+  transition: background 0.12s var(--la-ease), box-shadow 120ms var(--la-fly-open);
+}
+.luka-alive .la-fly-row:hover { background: var(--la-hover-bg); }
+.luka-alive .la-fly-ico { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 999px; }
+.luka-alive .la-fly :is(.la-fly-row, .la-fly-menu, .la-fly-pin) svg.lucide { width: 18px; height: 18px; color: var(--la-icon); }
+.luka-alive .la-fly-row.is-new {
+  color: #fff;
+  background: var(--la-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18);
+}
+.luka-alive .la-fly-row.is-new:hover { background: var(--la-accent); filter: brightness(1.06); }
+.luka-alive .la-fly .la-fly-row.is-new svg.lucide { color: #fff; }
+.luka-alive .la-fly-row.is-search:hover { background: var(--la-hover-bg); }
+.luka-alive .la-fly.is-open .la-fly-row.is-search {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--la-line);
+  transition: background 120ms var(--la-fly-open) 100ms, box-shadow 120ms var(--la-fly-open) 100ms;
+}
+.luka-alive .la-fly.is-open .la-fly-row.is-search:focus-within { box-shadow: inset 0 0 0 1px var(--la-accent), var(--la-focus); }
+.luka-alive .la-fly-row.is-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+  color: var(--la-text);
+}
+.luka-alive .la-fly-row.is-search input::placeholder { color: var(--la-text-2); }
+.luka-alive .la-fly-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-top: 1px solid var(--la-line);
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.luka-alive .la-fly-list::-webkit-scrollbar { display: none; }
+.luka-alive .la-fly-list-in { width: 291px; padding: 0 10px 12px; }
+.luka-alive .la-fly-list-in > .la-sec:first-child { padding-top: 12px; }
 
 /* ---------- Main column ---------- */
 .luka-alive .la-main { position: relative; background: transparent; }
