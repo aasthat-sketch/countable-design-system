@@ -69,6 +69,9 @@ import {
  Square,
  ArrowLeft,
  PanelRightClose,
+ PanelLeftOpen,
+ Columns2,
+ Save as SaveIcon,
  ChevronRight,
  Scale,
  FileSearch,
@@ -815,6 +818,11 @@ export function AskLukaOverlay({
  // File preview pane (demo): opens beside the chat inside the Luka window
  const [filePreview, setFilePreview] = useState<(DemoFile & { version: number }) | null>(null);
  const prePreviewFullscreen = useRef<boolean | null>(null);
+ // File preview view state: chat only → split (chat | preview) → focus (preview fills Luka)
+ const [previewView, setPreviewView] = useState<"chat" | "split" | "focus">("chat");
+ const [splitChatPct, setSplitChatPct] = useState(40);
+ const [splitDragging, setSplitDragging] = useState(false);
+ const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(false);
@@ -1606,18 +1614,67 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
 
  const openFilePreview = (file: DemoFile) => {
- if (!filePreview) prePreviewFullscreen.current = isFullscreen;
+ if (previewCloseTimer.current) { clearTimeout(previewCloseTimer.current); previewCloseTimer.current = null; }
+ if (previewView === "chat") prePreviewFullscreen.current = isFullscreen;
  setFilePreview({ ...file, version: 0 });
+ setPreviewView((v) => (v === "chat" ? "split" : v));
  setIsFullscreen(true);
  };
+ // Back to chat only: the pane animates shut (200ms), then unmounts
  const closeFilePreview = () => {
- setFilePreview(null);
+ setPreviewView("chat");
  if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
  prePreviewFullscreen.current = null;
+ if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
+ previewCloseTimer.current = setTimeout(() => { previewCloseTimer.current = null; setFilePreview(null); }, 220);
+ };
+ const closeFilePreviewRef = useRef(closeFilePreview);
+ closeFilePreviewRef.current = closeFilePreview;
+ // One step back: Focus → Split → Chat only
+ const stepBackPreview = () => {
+ if (previewView === "focus") setPreviewView("split");
+ else if (previewView === "split") closeFilePreview();
+ };
+ const previewActive = !!filePreview && previewView !== "chat";
+ useEffect(() => () => { if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current); }, []);
+
+ // Draggable split divider: chat and preview each keep at least 320px
+ const startSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+ const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+ e.preventDefault();
+ (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+ setSplitDragging(true);
+ const move = (ev: PointerEvent) => {
+ const minPct = (320 / main.width) * 100;
+ const maxPct = 100 - (321 / main.width) * 100; // preview keeps 320px beside the 1px divider
+ const pct = ((ev.clientX - main.left) / main.width) * 100;
+ setSplitChatPct(Math.min(maxPct, Math.max(minPct, pct)));
+ };
+ const up = () => {
+ setSplitDragging(false);
+ window.removeEventListener("pointermove", move);
+ window.removeEventListener("pointerup", up);
+ };
+ window.addEventListener("pointermove", move);
+ window.addEventListener("pointerup", up);
+ };
+ const nudgeSplit = (e: React.KeyboardEvent<HTMLDivElement>) => {
+ const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+ const minPct = (320 / main.width) * 100;
+ const step = e.shiftKey ? 10 : 2;
+ let next: number | null = null;
+ if (e.key === "ArrowLeft") next = splitChatPct - step;
+ else if (e.key === "ArrowRight") next = splitChatPct + step;
+ else if (e.key === "Home") next = minPct;
+ const maxPct = 100 - (321 / main.width) * 100;
+ if (e.key === "End") next = maxPct;
+ if (next === null) return;
+ e.preventDefault();
+ setSplitChatPct(Math.min(maxPct, Math.max(minPct, next)));
  };
 
  const openThread = (id: string) => {
- if (filePreview) closeFilePreview();
+ if (previewActive) closeFilePreview();
  // Opening a "ready" thread marks it read (demo only).
  const markRead = (list: ThreadItem[]) => list.map((t) => (t.id === id && t.status === "ready" ? { ...t, status: undefined } : t));
  setPinnedThreads(markRead);
@@ -1748,6 +1805,20 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  return () => window.removeEventListener("keydown", onKey);
  }, [railPeek]);
 
+ // Esc steps the file preview back one state: Focus → Split → Chat only
+ const stepBackPreviewRef = useRef(stepBackPreview);
+ stepBackPreviewRef.current = stepBackPreview;
+ useEffect(() => {
+ if (!previewActive || railPeek || settingsOpen) return;
+ const onKey = (e: KeyboardEvent) => {
+ if (e.key !== "Escape" || e.defaultPrevented) return;
+ if (document.querySelector('[role="menu"][data-state="open"], [role="dialog"][data-state="open"]')) return;
+ stepBackPreviewRef.current();
+ };
+ window.addEventListener("keydown", onKey);
+ return () => window.removeEventListener("keydown", onKey);
+ }, [previewActive, railPeek, settingsOpen]);
+
  const pinRailOpen = useCallback(() => {
  setRailPeek(false);
  setThreadsSidebarCollapsed(false);
@@ -1762,11 +1833,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [threadsSidebarCollapsed]);
 
  const handleNewThread = useCallback(() => {
- setFilePreview((fp) => {
- if (fp && prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
- prePreviewFullscreen.current = null;
- return null;
- });
+ closeFilePreviewRef.current();
  setActiveThreadId(null);
  setLiveThreadName(null);
  setEditingThreadTitle(false);
@@ -1918,7 +1985,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {!isWorkspace && !isPostAutomation && (
  <motion.aside
  ref={railRef}
- className={cn("la-rail", threadsSidebarCollapsed && "is-collapsed")}
+ className={cn("la-rail", threadsSidebarCollapsed && "is-collapsed", previewActive && previewView === "focus" && "is-gone")}
+ aria-hidden={(previewActive && previewView === "focus") || undefined}
+ {...(previewActive && previewView === "focus" ? { inert: "" } : {})}
  aria-label="Thread history"
  onPointerEnter={onRailPointerEnter}
  onPointerLeave={onRailPointerLeave}
@@ -1927,7 +1996,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onFocus={(e) => { if ((e.target as HTMLElement).matches?.(":focus-visible")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
- animate={{ width: threadsSidebarCollapsed ? 64 : 292 }}
+ animate={{ width: previewActive && previewView === "focus" ? 0 : threadsSidebarCollapsed ? 64 : 292 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
  {threadsSidebarCollapsed ? (
@@ -1993,12 +2062,69 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </motion.aside>
  )}
 
+ {/* Luka window controls — far top-right of the whole window, in every view state.
+ X only hides Luka; the thread and preview state stay as they are. */}
+ <div className="la-winctl">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
+ <Minus size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ onClick={activeTab === "workspace" ? undefined : handleFullscreen}
+ disabled={activeTab === "workspace"}
+ className={cn("la-icon-btn", isFullscreen && "is-on")}
+ aria-pressed={isFullscreen}
+ aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}
+ >
+ {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={handleOpenNewWindow} className="la-icon-btn" aria-label="Pop out">
+ <ExternalLink size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Pop out</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label="Close">
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ </Tooltip>
+ </div>
  {/* Main area */}
  <div className={cn("la-main relative flex", pbcViewingDoc || filePreview ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
- <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "w-[45%] border-r shrink-0" : "flex-1")} style={pbcViewingDoc || filePreview ? { borderColor: "var(--la-line)" } : undefined}>
+ <div
+ className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1")}
+ style={
+ pbcViewingDoc
+ ? { borderColor: "var(--la-line)" }
+ : filePreview
+ ? {
+ width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : "100%",
+ transition: splitDragging || reduceMotion ? "none" : "width 200ms cubic-bezier(0.2, 0, 0, 1)",
+ }
+ : undefined
+ }
+ aria-hidden={(filePreview && previewView === "focus") || undefined}
+ {...(filePreview && previewView === "focus" ? { inert: "" } : {})}
+ >
  {/* Header */}
  <div className="la-bar">
  {/* Left: menu toggle */}
@@ -2058,48 +2184,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  })}
  </div>
 
- {/* Window controls */}
- <div className="la-bar-r">
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
- <Minus size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <button
- type="button"
- onClick={activeTab === "workspace" ? undefined : handleFullscreen}
- disabled={activeTab === "workspace"}
- className={cn("la-icon-btn", isFullscreen && "is-on")}
- aria-pressed={isFullscreen}
- aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}
- >
- {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" onClick={handleOpenNewWindow} className="la-icon-btn" aria-label="Pop out">
- <ExternalLink size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Pop out</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label="Close">
- <X size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
+ {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
+ <div className="la-bar-r" aria-hidden="true">{!previewActive && <span className="la-winctl-space" />}</div>
  </div>
 
  {activeTab === "threads" ? (
@@ -3015,7 +3101,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />{m.reply.source}</div>
  {m.reply.file && (() => {
  const file = m.reply.file;
- const isOpen = filePreview?.name === file.name;
+ const isOpen = previewActive && filePreview?.name === file.name;
  return (
  <button
  type="button"
@@ -3628,16 +3714,43 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  {/* File preview pane (demo) — slides in beside the chat */}
  {filePreview && !pbcViewingDoc && (
- <section className="la-file-pane" aria-label={`Preview: ${filePreview.name}`}>
+ <>
+ {/* Draggable divider (split only) */}
+ <div
+ className={cn("la-split-div", previewView === "split" && "is-on", splitDragging && "is-dragging")}
+ role="separator"
+ aria-orientation="vertical"
+ aria-label="Resize chat and preview"
+ aria-valuemin={0}
+ aria-valuemax={100}
+ aria-valuenow={Math.round(splitChatPct)}
+ tabIndex={previewView === "split" ? 0 : -1}
+ onPointerDown={previewView === "split" ? startSplitDrag : undefined}
+ onKeyDown={nudgeSplit}
+ onDoubleClick={() => setSplitChatPct(40)}
+ />
+ <section
+ className={cn("la-file-pane", `is-${previewView}`)}
+ aria-label={`Preview: ${filePreview.name}`}
+ aria-hidden={previewView === "chat" || undefined}
+ {...(previewView === "chat" ? { inert: "" } : {})}
+ >
+ <div className="la-file-in">
  <div className="la-file-head">
+ {previewView === "focus" ? (
+ <button type="button" className="la-btn-sec la-show-chat" onClick={() => setPreviewView("split")}>
+ <PanelLeftOpen size={16} strokeWidth={1.5} /> Show chat
+ </button>
+ ) : (
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Back to chat">
+ <button type="button" className="la-icon-btn" onClick={stepBackPreview} aria-label="Back to chat">
  <ArrowLeft size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Back to chat</p></TooltipContent>
  </Tooltip>
+ )}
  <span className="la-file-ic sm" aria-hidden="true"><FileText size={16} strokeWidth={1.5} /></span>
  <span className="la-file-title" title={filePreview.name}>{filePreview.name}</span>
  <DropdownMenu>
@@ -3657,19 +3770,43 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </DropdownMenuContent>
  </DropdownMenu>
  <div className="la-file-actions">
- <button type="button" className="la-btn-sec" onClick={() => toast("Download started", { description: filePreview.name })}>
- <Download size={16} strokeWidth={1.5} /> Download
- </button>
- <button type="button" className="la-btn-pri" onClick={() => toast.success("Saved to engagement", { description: `${filePreview.name} · ${filePreview.versions[filePreview.version]}` })}>
- Save to engagement
- </button>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Collapse preview">
+ <button type="button" className="la-btn-sec" aria-label="Download" onClick={() => toast("Download started", { description: filePreview.name })}>
+ <Download size={16} strokeWidth={1.5} /><span className="la-btn-txt">Download</span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Download</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-btn-pri" aria-label="Save to engagement" onClick={() => toast.success("Saved to engagement", { description: `${filePreview.name} · ${filePreview.versions[filePreview.version]}` })}>
+ <SaveIcon size={16} strokeWidth={1.5} /><span className="la-btn-txt">Save to engagement</span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Save to engagement</p></TooltipContent>
+ </Tooltip>
+ <span className="la-file-sep" aria-hidden="true" />
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className="la-icon-btn"
+ aria-label={previewView === "focus" ? "Split view" : "Focus preview"}
+ onClick={() => setPreviewView(previewView === "focus" ? "split" : "focus")}
+ >
+ {previewView === "focus" ? <Columns2 size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Split view" : "Focus preview"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Close preview">
  <PanelRightClose size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Return to chat</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close preview</p></TooltipContent>
  </Tooltip>
  </div>
  </div>
@@ -3680,7 +3817,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <div className="la-file-page-title">Bank statement — October 2026</div>
  <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
  </div>
- <span className="la-file-page-ver">{filePreview.versions[filePreview.version]}</span>
  </div>
  <Table>
  <TableHeader>
@@ -3703,7 +3839,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  <div className="la-file-pager">Page 1 of {filePreview.pages}</div>
  </div>
+ </div>
  </section>
+ </>
  )}
  {/* Document viewer panel — workspace FinancialStatementPreview style */}
  {pbcViewingDoc && (

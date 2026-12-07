@@ -1371,23 +1371,56 @@
 .luka-alive .la-file-meta { font-size: 12px; color: var(--la-text-2); }
 
 /* ---------- File preview pane ---------- */
+/* Three view states. The chat column's width animates (200ms) between 100% (chat
+   only), the split % and 0 (focus); the preview takes the rest. */
 .luka-alive .la-file-pane {
   position: relative;
   z-index: 1;
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
+  overflow: hidden;
   background: var(--la-rail-bg);
-  animation: la-pane-in 0.2s var(--la-ease) both;
+  container-type: inline-size;
 }
-@keyframes la-pane-in { from { transform: translateX(100%); opacity: 0.6; } to { transform: translateX(0); opacity: 1; } }
+.luka-alive .la-file-in { display: flex; flex-direction: column; height: 100%; min-width: 320px; }
+.luka-alive .la-chat-col { position: relative; min-width: 0; overflow: hidden; }
+.luka-alive .la-split-div {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  width: 0;
+  background: var(--la-line);
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-split-div.is-on { width: 1px; cursor: col-resize; touch-action: none; }
+.luka-alive .la-split-div.is-on::before { content: ""; position: absolute; inset: 0 -5px; }
+.luka-alive .la-split-div.is-on:hover,
+.luka-alive .la-split-div.is-dragging,
+.luka-alive .la-split-div:focus-visible { background: var(--la-accent); box-shadow: 0 0 0 1px var(--la-accent); outline: none; }
+.luka-alive .la-rail.la-rail.is-gone { overflow: hidden; border-right-width: 0; }
+.luka-alive .la-file-sep { width: 1px; height: 20px; background: var(--la-line); margin: 0 2px; }
+.luka-alive .la-show-chat { margin-right: 4px; }
+/* Narrow preview (split): Download and Save collapse to icons, names in tooltips */
+@container (max-width: 760px) {
+  .luka-alive .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 32px; padding: 0; justify-content: center; }
+  .luka-alive .la-file-actions .la-btn-txt { display: none; }
+}
+/* Luka window controls: pinned to the top-right of the whole window in every state */
+.luka-alive .la-winctl {
+  position: absolute;
+  top: 19px;
+  right: 16px;
+  z-index: 40;
+  display: flex;
+  gap: 6px;
+}
+.luka-alive .la-winctl-space { display: block; width: 138px; height: 30px; }
 .luka-alive .la-file-head {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 68px;
-  padding: 0 16px 0 12px;
+  padding: 0 166px 0 12px; /* right side clears the window controls */
   flex: none;
   background: var(--la-white);
   border-bottom: 1px solid var(--la-line);
@@ -1442,9 +1475,8 @@
 .luka-alive .la-file-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
 .luka-alive .la-file-page-title { font-size: 16px; font-weight: 600; }
 .luka-alive .la-file-page-sub { font-size: 12.5px; color: var(--la-text-2); margin-top: 2px; }
-.luka-alive .la-file-page-ver { font-size: 12px; color: var(--la-text-2); white-space: nowrap; }
 .luka-alive .la-file-pager { font-size: 12.5px; color: var(--la-text-2); }
-@media (prefers-reduced-motion: reduce) { .luka-alive .la-file-pane { animation: none; } }
+
 /* Platform table inside the light panel: keep its structure, use panel colours */
 .luka-alive .la-file-page thead { background: #f6f6f8; }
 .luka-alive .la-file-page th { color: var(--la-text-2); height: 40px; padding: 0 12px; }
