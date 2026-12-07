@@ -1636,6 +1636,40 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  else if (previewView === "split") closeFilePreview();
  };
  const previewActive = !!filePreview && previewView !== "chat";
+
+ // Pop-out while previewing: open only the file, as a standalone page in a new tab (demo data)
+ const popOutFile = () => {
+ if (!filePreview) return;
+ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+ const ver = filePreview.versions[filePreview.version] + (filePreview.version === 0 ? ", latest" : "");
+ const rows = BANK_STATEMENT_ROWS.map(([d, desc, amt]) => `<tr><td>${esc(d)}</td><td>${esc(desc)}</td><td class="n">${esc(amt)}</td></tr>`).join("");
+ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(filePreview.name)}</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f8f8fa;color:#1f2328;font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid #ececec}
+.ic{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#f1f1f4;font-size:16px}
+h1{margin:0;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12.5px;color:#4f545a}
+main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
+.page{width:100%;max-width:720px;padding:24px 24px 16px;background:#fff;border:1px solid #ececec;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.pt{font-size:16px;font-weight:600}.ps{font-size:12.5px;color:#4f545a;margin:2px 0 16px}
+table{width:100%;border-collapse:collapse}th{height:40px;padding:0 12px;text-align:left;font-weight:500;color:#4f545a;background:#f6f6f8}
+td{padding:12px;border-top:1px solid #ececec}.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pager{font-size:12.5px;color:#4f545a}
+</style></head><body>
+<header><span class="ic" aria-hidden="true">&#128196;</span><div style="min-width:0"><h1>${esc(filePreview.name)}</h1>
+<div class="sub">${esc(ver)} · ${esc(filePreview.type)} · ${filePreview.pages} pages · uploaded ${esc(filePreview.uploaded)}</div></div></header>
+<main><div class="page"><div class="pt">Bank statement — October 2026</div>
+<div class="ps">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
+<table><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="pager">Page 1 of ${filePreview.pages}</div></main></body></html>`;
+ const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+ const tab = window.open(url, "_blank");
+ if (!tab) toast("Allow pop-ups to open the file in a new tab");
+ setTimeout(() => URL.revokeObjectURL(url), 60_000);
+ };
  useEffect(() => () => { if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current); }, []);
 
  // Draggable split divider: chat and preview each keep at least 320px
@@ -2093,11 +2127,16 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" onClick={handleOpenNewWindow} className="la-icon-btn" aria-label="Pop out">
+ <button
+ type="button"
+ onClick={previewActive ? popOutFile : handleOpenNewWindow}
+ className="la-icon-btn"
+ aria-label={previewActive ? "Open file in new tab" : "Pop out"}
+ >
  <ExternalLink size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Pop out</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
