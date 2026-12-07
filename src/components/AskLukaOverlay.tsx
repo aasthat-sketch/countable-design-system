@@ -279,6 +279,9 @@ const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
  { role: "luka", reply: demoReplyFor(t.name, t.eng), workedFor: 3 + (t.id.charCodeAt(t.id.length - 1) % 6) },
 ];
 
+// Demo signed-in user for the welcome greeting (UI demo data only)
+const DEMO_USER_FIRST_NAME = "Aastha";
+
 const WELCOME_CHIPS = [
  { label: "Reconcile", icon: Scale, text: "Reconcile the bank account to the general ledger for December" },
  { label: "Review draft", icon: FileSearch, text: "Review the draft financial statements and flag anything unusual" },
@@ -3057,11 +3060,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <span className="la-hero-p p3" />
  <span className="la-hero-p p4" />
  </div>
- <h2>Welcome back</h2>
+ <h2>Welcome back, {DEMO_USER_FIRST_NAME}</h2>
  <p>How can I help you today?</p>
 
- {/* Quick prompts */}
- <div className="flex flex-wrap items-center justify-center gap-2" style={{ marginTop: 24, maxWidth: 520 }}>
+ {/* Quick prompts: one centred row */}
+ <div className="la-wchips">
  {WELCOME_CHIPS.map(({ label, icon: Icon, text }) => (
  <button
  key={label}

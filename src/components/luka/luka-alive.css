@@ -704,7 +704,18 @@
 .luka-alive .la-orb.sm { width: 28px; height: 28px; box-shadow: inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 2px 6px rgba(91, 95, 219, 0.1); animation-duration: 5s; }
 @keyframes la-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 .luka-alive .la-welcome h2 { font-size: 24px; font-weight: 400; letter-spacing: -0.015em; color: var(--la-text); }
-.luka-alive .la-welcome p { font-size: 15px; color: var(--la-text-2); margin-top: 6px; }
+.luka-alive .la-welcome p { font-size: 15px; color: #6b7076; margin-top: 6px; }
+/* Welcome group sits centred in the space above the composer, nudged up slightly
+   so it reads as optically centred rather than sinking toward the input. */
+.luka-alive .la-welcome { padding-bottom: 4vh; }
+.luka-alive .la-wchips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+}
 
 /* Quick prompt chips */
 .luka-alive .luka-prompt-chip {
@@ -794,7 +805,7 @@
 .luka-alive .la-reply-src svg.lucide { width: 14px; height: 14px; color: var(--la-text-2); }
 
 /* Welcome chips with icons */
-.luka-alive .la-wchip { display: inline-flex; align-items: center; gap: 6px; }
+.luka-alive .la-wchip { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; height: 32px; }
 .luka-alive .la-wchip svg.lucide { width: 16px; height: 16px; color: var(--la-icon); }
 
 /* Send turns into Stop while Luka works */
