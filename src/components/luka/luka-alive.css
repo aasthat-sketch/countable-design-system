@@ -767,6 +767,8 @@
 
 /* Demo conversation */
 .luka-alive .la-convo { gap: 16px; padding: 20px 24px; overflow-y: auto; }
+/* Messages share the composer's 720px column and edges, centred */
+.luka-alive .la-convo.la-convo { padding-left: max(20px, calc((100% - 720px) / 2)); padding-right: max(20px, calc((100% - 720px) / 2)); }
 .luka-alive .la-run-note {
   display: flex;
   align-items: center;
@@ -1425,7 +1427,9 @@
   padding: 0 166px 0 12px;
   flex: none;
   background: var(--la-white);
-  border-bottom: 1px solid var(--la-line);
+  /* Inset line instead of a border keeps the full 44px for centring, so these
+     controls share one centre line with the window controls */
+  box-shadow: inset 0 -1px 0 var(--la-line);
 }
 /* Row 2: file header */
 .luka-alive .la-file-head {
@@ -1460,7 +1464,8 @@
   height: 22px;
   padding: 0 6px 0 8px;
   flex: none;
-  font-size: 12.5px;
+  font-size: 13px;
+  font-weight: 400;
   color: var(--la-text);
   background: var(--la-white);
   border: 1px solid var(--la-field-line);
@@ -1544,7 +1549,7 @@
 
 /* Download caret, menu hints, Saved state */
 .luka-alive .la-btn-sec .la-btn-caret { width: 14px; height: 14px; margin-left: -2px; color: var(--la-text-2); }
-.la-file-ver-menu.la-file-ver-menu .la-menu-hint { font-size: 12px; color: #4f545a; }
+.la-file-ver-menu.la-file-ver-menu .la-menu-hint { font-size: 12px; font-weight: 400; color: #6b7076; }
 .luka-alive .la-btn-pri.is-saved,
 .luka-alive .la-btn-pri.is-saved:hover { color: var(--la-accent); background: rgba(91, 95, 219, 0.12); box-shadow: none; transform: none; cursor: default; }
 .luka-alive .la-btn-pri.is-saved svg.lucide { color: var(--la-accent); }
@@ -1567,7 +1572,12 @@
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
-.la-file-ver-menu.la-file-ver-menu [role="menuitem"] { gap: 8px; font-size: 13px; color: #181b1f; border-radius: 6px; cursor: pointer; }
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"] { gap: 8px; height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px !important; /* beats the platform's .text-sm { 1rem !important } */ font-weight: 400; line-height: 18px; color: #181b1f; border-radius: 6px; cursor: pointer; }
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"] svg.lucide { width: 16px; height: 16px; flex: none; }
+/* Show preview picker: one row per thread file (icon, name, version) */
+.la-file-pick-menu.la-file-pick-menu { max-width: 340px; }
+.la-file-pick-menu.la-file-pick-menu .la-pick-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-file-pick-menu.la-file-pick-menu .la-menu-hint { flex: none; }
 .la-file-ver-menu.la-file-ver-menu [role="menuitem"]:hover,
 .la-file-ver-menu.la-file-ver-menu [role="menuitem"][data-highlighted] { background: rgba(24, 27, 31, 0.05); color: #181b1f; }
 .la-file-ver-menu.la-file-ver-menu svg.lucide { color: #5b5fdb; }

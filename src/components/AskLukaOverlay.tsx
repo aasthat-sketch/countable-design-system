@@ -67,9 +67,9 @@ import {
  HelpCircle,
  Download,
  Square,
- ArrowLeft,
+ PanelRight,
+ Columns2,
  PanelRightClose,
- PanelLeftOpen,
  FileX,
  RotateCw,
  AlertCircle,
@@ -175,7 +175,7 @@ const initialPinnedThreads: ThreadItem[] = [
 ];
 
 const initialRecentThreads: ThreadItem[] = [
- { id: "r0", name: "Bank Reconciliation — October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
+ { id: "r0", name: "Bank Reconciliation: October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
  { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
  { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", status: "ready", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
  { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", status: "needs-input", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
@@ -223,7 +223,7 @@ const demoReplyFor = (prompt: string, eng: string): DemoReply => {
  return {
  intro: "Bank reconciles to the GL with one timing difference left to clear.",
  cols: ["Item", "Bank", "GL", "Difference"],
- rows: [["Closing balance", "$482,310", "$478,960", "$3,350"], ["Outstanding cheques", "($3,350)", "—", "($3,350)"], ["Adjusted balance", "$478,960", "$478,960", "$0"]],
+ rows: [["Closing balance", "$482,310", "$478,960", "$3,350"], ["Outstanding cheques", "($3,350)", "-", "($3,350)"], ["Adjusted balance", "$478,960", "$478,960", "$0"]],
  source: src("Bank statement Dec 2025, GL 1010"),
  };
  if (/review|draft fs|financial statement/.test(p))
@@ -264,7 +264,7 @@ const SEED_CONVOS: Record<string, DemoMsg[]> = {
  reply: {
  intro: "October is reconciled. Bank and GL agree after one outstanding cheque.",
  cols: ["Item", "Bank", "GL", "Difference"],
- rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "—", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
+ rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "-", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
  source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
  file: { name: "Bank statement – October 2026.pdf", versions: ["Version 3", "Version 2", "Version 1"], pages: 3, type: "PDF", uploaded: "Nov 3", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025" },
  },
@@ -292,31 +292,31 @@ const WELCOME_CHIPS = [
 type StatementRow = { date: string; desc: string; amount: number; kind?: "balance" };
 const STATEMENT_ROWS: StatementRow[] = [
  { date: "Oct 1, 2026", desc: "Opening balance", amount: 478960, kind: "balance" },
- { date: "Oct 1, 2026", desc: "Deposit — customer receipts", amount: 42300 },
- { date: "Oct 2, 2026", desc: "ACH — Halton Steel Supply", amount: -12480 },
- { date: "Oct 3, 2026", desc: "Wire in — Brightline Distributors", amount: 38750 },
- { date: "Oct 5, 2026", desc: "Utilities — Hydro One", amount: -3214.55 },
- { date: "Oct 6, 2026", desc: "Deposit — customer receipts", amount: 126400 },
- { date: "Oct 7, 2026", desc: "Lease — Riverside Properties", amount: -18500 },
- { date: "Oct 8, 2026", desc: "Card settlement — Moneris", amount: 9842.1 },
- { date: "Oct 9, 2026", desc: "Cheque #1043 — Halton Steel Supply", amount: -18250 },
- { date: "Oct 10, 2026", desc: "Insurance — Northbridge", amount: -4120 },
- { date: "Oct 13, 2026", desc: "Deposit — customer receipts", amount: 51200 },
- { date: "Oct 14, 2026", desc: "Freight — Purolator", amount: -2385.4 },
- { date: "Oct 15, 2026", desc: "Payroll — Oct 1–15", amount: -64980 },
- { date: "Oct 16, 2026", desc: "Payroll remittance — CRA", amount: -19494 },
- { date: "Oct 17, 2026", desc: "Wire in — Kestrel Automation", amount: 27600 },
- { date: "Oct 20, 2026", desc: "ACH — Dalton Tooling", amount: -22740 },
- { date: "Oct 21, 2026", desc: "Card settlement — Moneris", amount: 11306.75 },
- { date: "Oct 22, 2026", desc: "Software — Microsoft 365", amount: -1268.4 },
- { date: "Oct 23, 2026", desc: "Cheque #1044 — Precision Coatings", amount: -8915 },
- { date: "Oct 24, 2026", desc: "Deposit — customer receipts", amount: 33480 },
- { date: "Oct 27, 2026", desc: "Loan payment — BDC", amount: -15600 },
- { date: "Oct 28, 2026", desc: "Wire in — Brightline Distributors", amount: 24950 },
- { date: "Oct 29, 2026", desc: "ACH — Halton Steel Supply", amount: -16830 },
- { date: "Oct 30, 2026", desc: "Corporate tax instalment — CRA", amount: -48853.87 },
+ { date: "Oct 1, 2026", desc: "Deposit - customer receipts", amount: 42300 },
+ { date: "Oct 2, 2026", desc: "ACH - Halton Steel Supply", amount: -12480 },
+ { date: "Oct 3, 2026", desc: "Wire in - Brightline Distributors", amount: 38750 },
+ { date: "Oct 5, 2026", desc: "Utilities - Hydro One", amount: -3214.55 },
+ { date: "Oct 6, 2026", desc: "Deposit - customer receipts", amount: 126400 },
+ { date: "Oct 7, 2026", desc: "Lease - Riverside Properties", amount: -18500 },
+ { date: "Oct 8, 2026", desc: "Card settlement - Moneris", amount: 9842.1 },
+ { date: "Oct 9, 2026", desc: "Cheque #1043 - Halton Steel Supply", amount: -18250 },
+ { date: "Oct 10, 2026", desc: "Insurance - Northbridge", amount: -4120 },
+ { date: "Oct 13, 2026", desc: "Deposit - customer receipts", amount: 51200 },
+ { date: "Oct 14, 2026", desc: "Freight - Purolator", amount: -2385.4 },
+ { date: "Oct 15, 2026", desc: "Payroll - Oct 1–15", amount: -64980 },
+ { date: "Oct 16, 2026", desc: "Payroll remittance - CRA", amount: -19494 },
+ { date: "Oct 17, 2026", desc: "Wire in - Kestrel Automation", amount: 27600 },
+ { date: "Oct 20, 2026", desc: "ACH - Dalton Tooling", amount: -22740 },
+ { date: "Oct 21, 2026", desc: "Card settlement - Moneris", amount: 11306.75 },
+ { date: "Oct 22, 2026", desc: "Software - Microsoft 365", amount: -1268.4 },
+ { date: "Oct 23, 2026", desc: "Cheque #1044 - Precision Coatings", amount: -8915 },
+ { date: "Oct 24, 2026", desc: "Deposit - customer receipts", amount: 33480 },
+ { date: "Oct 27, 2026", desc: "Loan payment - BDC", amount: -15600 },
+ { date: "Oct 28, 2026", desc: "Wire in - Brightline Distributors", amount: 24950 },
+ { date: "Oct 29, 2026", desc: "ACH - Halton Steel Supply", amount: -16830 },
+ { date: "Oct 30, 2026", desc: "Corporate tax instalment - CRA", amount: -48853.87 },
  { date: "Oct 30, 2026", desc: "Interest earned", amount: 212.37 },
- { date: "Oct 31, 2026", desc: "Payroll — Oct 16–31", amount: -65240 },
+ { date: "Oct 31, 2026", desc: "Payroll - Oct 16–31", amount: -65240 },
  { date: "Oct 31, 2026", desc: "Bank fees", amount: -145 },
  { date: "Oct 31, 2026", desc: "Closing balance", amount: 521985, kind: "balance" },
 ];
@@ -356,7 +356,7 @@ const StatementBody = ({ file, version }: { file: DemoFile; version: number }) =
  <div className="la-file-page">
  <div className="la-file-page-head">
  <div>
- <div className="la-file-page-title">Bank statement — October 2026</div>
+ <div className="la-file-page-title">Bank statement: October 2026</div>
  <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
  </div>
  </div>
@@ -1681,6 +1681,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const activeThreadIdRef = useRef(activeThreadId);
  activeThreadIdRef.current = activeThreadId;
  const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
+ // Files attached to this thread's replies (unique by name, in thread order)
+ const threadFiles: DemoFile[] = [];
+ for (const m of demoMsgs) if (m.role === "luka" && m.reply.file && !threadFiles.some((f) => f.name === m.reply.file!.name)) threadFiles.push(m.reply.file);
+ const reopenFile = (file: DemoFile) => openFilePreview(file, lastViewedFile?.name === file.name ? lastViewedFile.version : 0);
  const setThreadFields = (id: string, patch: Partial<ThreadItem>) => {
  const apply = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t));
  setPinnedThreads(apply);
@@ -1748,10 +1752,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
  const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
 
- const openFilePreview = (file: DemoFile) => {
+ const openFilePreview = (file: DemoFile, version = 0) => {
  if (previewCloseTimer.current) { clearTimeout(previewCloseTimer.current); previewCloseTimer.current = null; }
  if (previewView === "chat") prePreviewFullscreen.current = isFullscreen;
- setFilePreview({ ...file, version: 0 });
+ setFilePreview({ ...file, version });
  setPreviewView((v) => (v === "chat" ? "split" : v));
  setIsFullscreen(true);
  };
@@ -1771,6 +1775,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  else if (previewView === "split") closeFilePreview();
  };
  const previewActive = !!filePreview && previewView !== "chat";
+ // Last file viewed in the preview (and its version), so "Show preview" can reopen it
+ const [lastViewedFile, setLastViewedFile] = useState<(DemoFile & { version: number }) | null>(null);
+ useEffect(() => { if (filePreview) setLastViewedFile(filePreview); }, [filePreview]);
 
  // Pop-out while previewing: open only the file, as a standalone page in a new tab (demo data)
  const popOutFile = () => {
@@ -1796,7 +1803,7 @@ td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{po
 </style></head><body>
 <header><span class="ic" aria-hidden="true">&#128196;</span><div style="min-width:0"><h1>${esc(filePreview.name)}</h1>
 <div class="sub">${esc(ver)} · ${esc(filePreview.type)} · ${filePreview.pages} pages · uploaded ${esc(filePreview.uploaded)}</div></div></header>
-<main><div class="page"><div class="pt">Bank statement — October 2026</div>
+<main><div class="page"><div class="pt">Bank statement: October 2026</div>
 <div class="ps">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
 <table><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
 <div class="pager">${filePreview.pages} pages</div></main></body></html>`;
@@ -2362,7 +2369,46 @@ td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{po
  </div>
 
  {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
- <div className="la-bar-r" aria-hidden="true">{!previewActive && <span className="la-winctl-space" />}</div>
+ <div className="la-bar-r">
+ {!previewActive && activeTab === "threads" && threadFiles.length > 0 && (
+ threadFiles.length === 1 ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Show preview" onClick={() => reopenFile(threadFiles[0])}>
+ <PanelRight size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
+ </Tooltip>
+ ) : (
+ <DropdownMenu>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Show preview">
+ <PanelRight size={16} strokeWidth={1.5} />
+ </button>
+ </DropdownMenuTrigger>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
+ </Tooltip>
+ <DropdownMenuContent align="end" className="la-file-ver-menu la-file-pick-menu">
+ {threadFiles.map((file) => {
+ const ver = lastViewedFile?.name === file.name ? lastViewedFile.version : 0;
+ return (
+ <DropdownMenuItem key={file.name} onSelect={() => reopenFile(file)}>
+ {/\.xlsx?$/i.test(file.name) ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}
+ <span className="la-pick-name">{file.name}</span>
+ <span className="la-menu-hint">{file.versions[ver]}</span>
+ </DropdownMenuItem>
+ );
+ })}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ )
+ )}
+ {!previewActive && <span className="la-winctl-space" aria-hidden="true" />}
+ </div>
  </div>
 
  {activeTab === "threads" ? (
@@ -3917,24 +3963,16 @@ td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{po
  <div className="la-file-bar">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" onClick={stepBackPreview} aria-label={previewView === "focus" ? "Back to split view" : "Back to chat"}>
- <ArrowLeft size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Back to split view" : "Back to chat"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
  <button
  type="button"
  className="la-icon-btn"
- aria-label={previewView === "focus" ? "Show chat" : "Focus preview"}
+ aria-label={previewView === "focus" ? "Split view" : "Expand"}
  onClick={() => setPreviewView(previewView === "focus" ? "split" : "focus")}
  >
- {previewView === "focus" ? <PanelLeftOpen size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
+ {previewView === "focus" ? <Columns2 size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Show chat" : "Focus preview"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Split view" : "Expand"}</p></TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
@@ -3968,7 +4006,7 @@ td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{po
  {filePreview.versions.map((v, vi) => (
  <DropdownMenuItem key={v} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))}>
  <span className="flex-1">{v}{vi === 0 ? ", latest" : ""}</span>
- {vi === filePreview.version && <Check size={14} strokeWidth={1.75} />}
+ {vi === filePreview.version && <Check size={16} strokeWidth={1.75} />}
  </DropdownMenuItem>
  ))}
  </DropdownMenuContent>
@@ -3998,7 +4036,7 @@ td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{po
  key={ext}
  onSelect={() => toast("Download started", { description: `${filePreview.name.replace(/\.pdf$/i, "")}.${ext} · ${filePreview.versions[filePreview.version]}` })}
  >
- <Icon size={14} strokeWidth={1.5} />
+ <Icon size={16} strokeWidth={1.5} />
  <span className="flex-1">{label}</span>
  <span className="la-menu-hint">.{ext}</span>
  </DropdownMenuItem>
