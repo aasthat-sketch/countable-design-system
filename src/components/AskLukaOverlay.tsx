@@ -70,7 +70,6 @@ import {
  ArrowLeft,
  PanelRightClose,
  PanelLeftOpen,
- Columns2,
  Save as SaveIcon,
  ChevronRight,
  Scale,
@@ -204,7 +203,8 @@ const formatThreadDate = (d: Date) =>
  });
 
 /* ── Demo conversation (UI only, no real APIs) ── */
-type DemoFile = { name: string; versions: string[]; pages: number };
+// versions are newest first: versions[0] is the latest
+type DemoFile = { name: string; versions: string[]; pages: number; type: string; uploaded: string };
 type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string; file?: DemoFile };
 
 // Demo bank statement shown in the file preview (UI only)
@@ -271,7 +271,7 @@ const SEED_CONVOS: Record<string, DemoMsg[]> = {
  cols: ["Item", "Bank", "GL", "Difference"],
  rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "—", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
  source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
- file: { name: "Bank statement – October 2026.pdf", versions: ["Version 1", "Version 2", "Version 3"], pages: 3 },
+ file: { name: "Bank statement – October 2026.pdf", versions: ["Version 3", "Version 2", "Version 1"], pages: 3, type: "PDF", uploaded: "Nov 3" },
  },
  },
  ],
@@ -1977,7 +1977,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }
  exit={{ x: "110%", opacity: 0.6 }}
  transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- className="luka-alive fixed z-50 flex"
+ className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview")}
  style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
  >
@@ -3112,7 +3112,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <span className="la-file-ic" aria-hidden="true"><FileText size={18} strokeWidth={1.5} /></span>
  <span className="la-file-txt">
  <span className="la-file-name">{file.name}</span>
- <span className="la-file-meta">{file.versions[0]} · PDF · {file.pages} pages</span>
+ <span className="la-file-meta">{file.versions[0]} · {file.type} · {file.pages} pages</span>
  </span>
  <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
  </button>
@@ -3736,39 +3736,69 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {...(previewView === "chat" ? { inert: "" } : {})}
  >
  <div className="la-file-in">
- <div className="la-file-head">
- {previewView === "focus" ? (
- <button type="button" className="la-btn-sec la-show-chat" onClick={() => setPreviewView("split")}>
- <PanelLeftOpen size={16} strokeWidth={1.5} /> Show chat
- </button>
- ) : (
+ {/* Row 1 — toolbar: view controls left; Luka's window controls float in on the right (.la-winctl) */}
+ <div className="la-file-bar">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" onClick={stepBackPreview} aria-label="Back to chat">
+ <button type="button" className="la-icon-btn" onClick={stepBackPreview} aria-label={previewView === "focus" ? "Back to split view" : "Back to chat"}>
  <ArrowLeft size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Back to chat</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Back to split view" : "Back to chat"}</p></TooltipContent>
  </Tooltip>
- )}
- <span className="la-file-ic sm" aria-hidden="true"><FileText size={16} strokeWidth={1.5} /></span>
- <span className="la-file-title" title={filePreview.name}>{filePreview.name}</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className="la-icon-btn"
+ aria-label={previewView === "focus" ? "Show chat" : "Focus preview"}
+ onClick={() => setPreviewView(previewView === "focus" ? "split" : "focus")}
+ >
+ {previewView === "focus" ? <PanelLeftOpen size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Show chat" : "Focus preview"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Close preview">
+ <PanelRightClose size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close preview</p></TooltipContent>
+ </Tooltip>
+ </div>
+
+ {/* Row 2 — file header */}
+ <div className="la-file-head">
+ <span className="la-file-ic" aria-hidden="true"><FileText size={18} strokeWidth={1.5} /></span>
+ <div className="la-file-id">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <h3 className="la-file-title" tabIndex={0}>{filePreview.name}</h3>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{filePreview.name}</p></TooltipContent>
+ </Tooltip>
+ <div className="la-file-sub">
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
- <button type="button" className="la-file-ver" aria-label="Choose version">
- {filePreview.versions[filePreview.version]}
+ <button type="button" className="la-file-ver" aria-label={`Version: ${filePreview.versions[filePreview.version]}. Choose version`}>
+ {filePreview.versions[filePreview.version]}{filePreview.version === 0 ? ", latest" : ""}
  <ChevronDown size={14} strokeWidth={1.5} />
  </button>
  </DropdownMenuTrigger>
  <DropdownMenuContent align="start" className="la-file-ver-menu">
  {filePreview.versions.map((v, vi) => (
  <DropdownMenuItem key={v} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))}>
- <span className="flex-1">{v}</span>
+ <span className="flex-1">{v}{vi === 0 ? ", latest" : ""}</span>
  {vi === filePreview.version && <Check size={14} strokeWidth={1.75} />}
  </DropdownMenuItem>
  ))}
  </DropdownMenuContent>
  </DropdownMenu>
+ <span className="la-file-facts">{filePreview.type} · {filePreview.pages} pages · uploaded {filePreview.uploaded}</span>
+ </div>
+ </div>
  <div className="la-file-actions">
  <Tooltip>
  <TooltipTrigger asChild>
@@ -3785,28 +3815,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Save to engagement</p></TooltipContent>
- </Tooltip>
- <span className="la-file-sep" aria-hidden="true" />
- <Tooltip>
- <TooltipTrigger asChild>
- <button
- type="button"
- className="la-icon-btn"
- aria-label={previewView === "focus" ? "Split view" : "Focus preview"}
- onClick={() => setPreviewView(previewView === "focus" ? "split" : "focus")}
- >
- {previewView === "focus" ? <Columns2 size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Split view" : "Focus preview"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Close preview">
- <PanelRightClose size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close preview</p></TooltipContent>
  </Tooltip>
  </div>
  </div>
