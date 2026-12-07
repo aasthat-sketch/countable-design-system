@@ -1728,6 +1728,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const railIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const pointerInRail = useRef(false);
  const reduceMotion = useReducedMotion();
+ // In Focus the preview takes the middle area; the rail drops to its icon strip
+ // (the pinned/collapsed preference itself is kept for when Focus ends).
+ const railCollapsed = threadsSidebarCollapsed || (previewActive && previewView === "focus");
 
  const clearRailTimers = () => {
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
@@ -1737,21 +1740,21 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
 
  useEffect(() => {
- if (!threadsSidebarCollapsed) setRailPeek(false);
- }, [threadsSidebarCollapsed]);
+ if (!railCollapsed) setRailPeek(false);
+ }, [railCollapsed]);
  useEffect(() => () => clearRailTimers(), []);
 
  // Opens right away (explicit clicks: Search, Pinned, Recents; keyboard focus)
  const openRailPeek = useCallback(() => {
- if (!threadsSidebarCollapsed) return;
+ if (!railCollapsed) return;
  clearRailTimers();
  setRailPeek(true);
- }, [threadsSidebarCollapsed]);
+ }, [railCollapsed]);
 
  // Hover intent: open only after the pointer rests on a strip icon for 150ms
  const RAIL_ICON = ".la-fly-row, .la-fly-menu";
  const onStripPointerOver = (e: React.PointerEvent) => {
- if (railPeek || !threadsSidebarCollapsed) return;
+ if (railPeek || !railCollapsed) return;
  if (!(e.target as HTMLElement).closest(RAIL_ICON)) return;
  if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
  railIntentTimer.current = setTimeout(() => {
@@ -1822,15 +1825,17 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const pinRailOpen = useCallback(() => {
  setRailPeek(false);
  setThreadsSidebarCollapsed(false);
+ // Pinning the full rail from Focus steps back to Split so the rail has room
+ setPreviewView((v) => (v === "focus" ? "split" : v));
  }, []);
 
  const focusRailSearch = useCallback(() => {
- if (threadsSidebarCollapsed) setRailPeek(true);
+ if (railCollapsed) setRailPeek(true);
  requestAnimationFrame(() => {
  railSearchRef.current?.focus();
  railSearchRef.current?.select();
  });
- }, [threadsSidebarCollapsed]);
+ }, [railCollapsed]);
 
  const handleNewThread = useCallback(() => {
  closeFilePreviewRef.current();
@@ -1985,9 +1990,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {!isWorkspace && !isPostAutomation && (
  <motion.aside
  ref={railRef}
- className={cn("la-rail", threadsSidebarCollapsed && "is-collapsed", previewActive && previewView === "focus" && "is-gone")}
- aria-hidden={(previewActive && previewView === "focus") || undefined}
- {...(previewActive && previewView === "focus" ? { inert: "" } : {})}
+ className={cn("la-rail", railCollapsed && "is-collapsed")}
  aria-label="Thread history"
  onPointerEnter={onRailPointerEnter}
  onPointerLeave={onRailPointerLeave}
@@ -1996,10 +1999,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onFocus={(e) => { if ((e.target as HTMLElement).matches?.(":focus-visible")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
- animate={{ width: previewActive && previewView === "focus" ? 0 : threadsSidebarCollapsed ? 64 : 292 }}
+ animate={{ width: railCollapsed ? 64 : 292 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
- {threadsSidebarCollapsed ? (
+ {railCollapsed ? (
  /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
  <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
  <div className="la-fly-top">

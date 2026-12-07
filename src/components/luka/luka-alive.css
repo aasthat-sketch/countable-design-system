@@ -1397,7 +1397,6 @@
 .luka-alive .la-split-div.is-on:hover,
 .luka-alive .la-split-div.is-dragging,
 .luka-alive .la-split-div:focus-visible { background: var(--la-accent); box-shadow: 0 0 0 1px var(--la-accent); outline: none; }
-.luka-alive .la-rail.la-rail.is-gone { overflow: hidden; border-right-width: 0; }
 /* Narrow preview (split): Download and Save collapse to icons, names in tooltips */
 @container (max-width: 520px) {
   .luka-alive .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 32px; padding: 0; justify-content: center; }
