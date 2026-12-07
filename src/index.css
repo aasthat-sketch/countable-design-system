@@ -2020,3 +2020,61 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   #worksheet-print-area textarea,
   #worksheet-print-area input { border: none; background: none; }
 }
+
+/* ── Import Trial Balance ─────────────────────────────────────────────────── */
+/* Row actions — Countable small outlined secondary button */
+.import-tb-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 32px;
+  padding: 4px 9.45px;
+  border-radius: 10px;
+  border: 1px solid #D3DBE3;
+  background: #F5F7FA;
+  color: #0C2D55;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+.import-tb-action-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+.import-tb-action-btn--delete { color: #BB1B1B; }
+.import-tb-action-btn:not(:disabled):hover {
+  background: #EBEFF5;
+  border: 1px solid #C1CBD7;
+  box-shadow: 0 0 0 2px rgba(163, 163, 163, 0.5);
+}
+.import-tb-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+/* Flagged rows — highlight Debit and Credit inputs only */
+input.import-tb-amount--flagged,
+input.import-tb-amount--flagged:focus-visible {
+  background: #FDECEC;
+  border: 1px solid #C62828;
+  color: #132439;
+}
+
+/* Review note above the table */
+.import-tb-review-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #FDECEC;
+  border: 1px solid #F3B4B4;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: #8A1C1C;
+}
+
+/* "Show rows to review" toggle — pressed */
+button.import-tb-review-toggle--on,
+button.import-tb-review-toggle--on:hover {
+  background: #E8EFF7;
+  border: 1px solid #1C63A6;
+  color: #1C63A6;
+}

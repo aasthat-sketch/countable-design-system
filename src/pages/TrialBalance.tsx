@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useEngagements } from "@/store/EngagementsContext";
 import { toast } from "sonner";
@@ -30,6 +30,8 @@ import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJso
 import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
+import { ImportTrialBalance } from "@/components/trial-balance/ImportTrialBalance";
+import { yearEndLabels } from "@/components/trial-balance/importTB";
 import {
  ChevronDown,
  ChevronLeft,
@@ -60,9 +62,6 @@ import {
  EyeOff,
  Eye,
  ListFilter,
- ArrowLeft,
- X,
- Info,
  CloudUpload,
  Plug,
 } from "lucide-react";
@@ -174,7 +173,7 @@ function computeAdjFromStorage(engId: string): Record<string, number> {
         const net = (parseFloat(l.debit) || 0) - (parseFloat(l.credit) || 0);
         if (net !== 0) accAdj[l.accNo] = (accAdj[l.accNo] ?? 0) + net;
       });
-    } catch {}
+    } catch { /* skip malformed entries */ }
   });
   return accAdj;
 }
@@ -211,13 +210,6 @@ export default function TrialBalance() {
  engagementId ? !!localStorage.getItem(TB_LOADED_KEY(engagementId)) : false
  );
  const [showImport, setShowImport] = useState(false);
- const [cyFile, setCyFile] = useState<File | null>(null);
- const [py1File, setPy1File] = useState<File | null>(null);
- const [py2File, setPy2File] = useState<File | null>(null);
- const [isUploading, setIsUploading] = useState(false);
- const cyInputRef = useRef<HTMLInputElement>(null);
- const py1InputRef = useRef<HTMLInputElement>(null);
- const py2InputRef = useRef<HTMLInputElement>(null);
 
  const { engagements, updateEngagement } = useEngagements();
  const contextEng = engagements.find(e => e.id === engagementId);
@@ -232,25 +224,15 @@ export default function TrialBalance() {
  };
  const clearFilters = () => setActiveFilters(new Set());
 
- const handleUpload = () => {
- if (!cyFile || !engagementId) return;
- setIsUploading(true);
- setTimeout(() => {
+ // Import TB — the import screen shows the toast; mark the TB loaded and return to it.
+ const handleImported = () => {
+ if (engagementId) {
  localStorage.setItem(TB_LOADED_KEY(engagementId), '1');
+ updateEngagement(engagementId, { status: 'In Progress', statusVariant: 'inProgress' });
+ }
  setTbLoaded(true);
  setShowImport(false);
- setIsUploading(false);
- setCyFile(null); setPy1File(null); setPy2File(null);
- updateEngagement(engagementId, { status: 'In Progress', statusVariant: 'inProgress' });
- toast.success('Trial balance imported successfully');
- }, 1200);
  };
-
- const cyYear = (() => {
- const ye = contextEng?.yearEnd || staticEng?.yearEnd || '';
- const m = ye.match(/\d{4}/);
- return m ? parseInt(m[0]) : new Date().getFullYear();
- })();
 
  const engagement = staticEng;
  const displayId = engagementId || "Unknown";
@@ -429,106 +411,13 @@ export default function TrialBalance() {
 
  // ── Import view ───────────────────────────────────────────────────────────
  if (showImport) {
- const years = [cyYear, cyYear - 1, cyYear - 2];
- const DropZone = ({ label, file, onFile, inputRef }: { label: string; file: File | null; onFile: (f: File | null) => void; inputRef: React.RefObject<HTMLInputElement> }) => (
- <div className="flex items-start gap-6 py-4 border-b border-border last:border-b-0">
- <span className="w-44 shrink-0 text-sm font-medium text-foreground pt-4">{label}</span>
- <div className="flex-1">
- {file ? (
- <div className="flex items-center gap-3 border border-border rounded-lg px-4 py-3 bg-card">
- <FileText className="h-4 w-4 text-muted-foreground shrink-0" />
- <span className="text-sm text-foreground flex-1 truncate">{file.name}</span>
- <button onClick={() => onFile(null)} className="text-destructive hover:text-destructive/80">
- <X className="h-4 w-4" />
- </button>
- </div>
- ) : (
- <div
- className="border-2 border-dashed border-border rounded-lg p-8 flex flex-col items-center gap-2 cursor-pointer hover:border-primary/50 hover:bg-muted/40 transition-colors"
- onClick={() => inputRef.current?.click()}
- >
- <CloudUpload className="h-8 w-8 text-muted-foreground" />
- <p className="text-sm text-muted-foreground">
- <span className="text-link font-medium">Click to upload</span> or Drag and drop the file
- </p>
- <p className="text-xs text-muted-foreground">(CSV/Excel/PDF)</p>
- </div>
- )}
- <input ref={inputRef} type="file" accept=".csv,.xlsx,.xls,.pdf" className="hidden"
- onChange={e => { const f = e.target.files?.[0] ?? null; onFile(f); e.target.value = ''; }} />
- </div>
- </div>
- );
-
  return (
  <Layout title="Engagements" headerContent={trialBalanceBreadcrumb}>
- <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
- {/* Level-1 sticky header — matches main TB page */}
- <div className="sticky top-0 z-10 flex items-center justify-between px-4 py-1.5 border-b border-border bg-gradient-to-r from-card via-card to-secondary/20">
- <div className="flex items-center gap-2">
- <button
- onClick={() => setShowImport(false)}
- className="w-7 h-7 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
- >
- <ArrowLeft className="h-4 w-4" />
- </button>
- <h1 className="text-lg font-semibold text-foreground">Import Trial Balance</h1>
- </div>
- <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setShowImport(false)}>
- <FileSpreadsheet className="h-4 w-4" /> Import TB
- </Button>
- </div>
-
- {/* Level-2 sticky sub-toolbar — year tabs + upload actions */}
- <div className="sticky top-[42px] z-10 bg-card px-4 py-2 border-b border-border/50">
- <div className="flex items-center justify-between">
- <div>
- <p className="text-xs font-medium text-muted-foreground mb-1.5">Year End</p>
- <div className="flex">
- {years.map((y, i) => (
- <button key={y} className={`px-3 py-1.5 text-sm border transition-colors
- ${i === 0 ? 'rounded-l-md' : '-ml-px'}
- ${i === years.length - 1 ? 'rounded-r-md' : ''}
- ${i === 0 ? 'bg-[#1C63A6] text-white border-primary z-10 relative' : 'border-border text-muted-foreground hover:bg-muted'}`}>
- {y} (0)
- </button>
- ))}
- </div>
- </div>
- <div className="flex items-center gap-2">
- <Button size="sm" variant="outline" disabled={!cyFile && !py1File && !py2File}>Delete Draft</Button>
- <Button size="sm" disabled={!cyFile} onClick={handleUpload} className="gap-1.5">
- {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
- Upload
- </Button>
- </div>
- </div>
- </div>
-
- {/* Body — full width */}
- <div className="flex-1 overflow-auto p-6">
- <p className="text-sm text-muted-foreground mb-2">
- This feature allows you to upload trial balance data from desktop-based accounting software for one or multiple years. Ensure files follow the specified format in the upload section. The system will auto-generate groupings, and data can only be imported once all items are fully mapped.
- </p>
- <p className="text-sm text-link mb-6 flex items-start gap-1.5">
- <Info className="h-4 w-4 shrink-0 mt-0.5" />
- <em>Note: If results are not as expected, ensure your file has accurate headers with Acc No., Description, Debit, and Credit details and import again.</em>
- </p>
-
- {/* Upload zones */}
- <div className="bg-card border border-border rounded-xl p-6">
- <DropZone label="Current Year (CY) Trial Balance" file={cyFile} onFile={setCyFile} inputRef={cyInputRef} />
- <DropZone label="Prior Year 1 (PY1) Trial Balance" file={py1File} onFile={setPy1File} inputRef={py1InputRef} />
- <DropZone label="Prior Year 2 (PY2) Trial Balance" file={py2File} onFile={setPy2File} inputRef={py2InputRef} />
- <div className="mt-4">
- <Button className="w-full gap-1.5" disabled={!cyFile} onClick={handleUpload}>
- {isUploading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
- Upload
- </Button>
- </div>
- </div>
- </div>
- </div>
+ <ImportTrialBalance
+ years={yearEndLabels(contextEng?.yearEnd || staticEng?.yearEnd || '')}
+ onBack={() => setShowImport(false)}
+ onImport={handleImported}
+ />
  </Layout>
  );
  }
