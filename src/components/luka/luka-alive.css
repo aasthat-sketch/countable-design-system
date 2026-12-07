@@ -801,7 +801,15 @@
 .luka-alive .luka-send-btn.is-stop { background: var(--la-text); }
 
 /* ---------- Composer ---------- */
-.luka-alive .la-composer-wrap { padding: 12px 20px 18px; }
+/* Composer: centred, input box at most 720px wide (wrap adds 20px each side) */
+.luka-alive .la-composer-wrap {
+  padding: 12px 20px 18px;
+  width: 100%;
+  max-width: calc(720px + 40px);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
 .luka-alive .luka-input-wrapper {
   padding: 0;
   border: 1px solid var(--la-field-line);
