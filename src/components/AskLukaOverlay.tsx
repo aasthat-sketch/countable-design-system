@@ -2025,11 +2025,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [settingsFocus, setSettingsFocus] = useState<{ tab: "usage"; section?: string; key: number } | null>(null);
  const openSettings = (focus?: { tab: "usage"; section?: string }) => {
  if (previewActive) closeFilePreview();
+ if (detailsOpen) closeDetails();
  setSettingsFocus(focus ? { ...focus, key: Date.now() } : null);
  setSettingsOpen(true);
  };
  const [detailsOpen, setDetailsOpen] = useState(false);
- const [detailsTop, setDetailsTop] = useState(0);
  const chatColRef = useRef<HTMLDivElement>(null);
  const detailsEngId = railThread?.eng || selectedEngagement?.id || null;
  const detailsEng = detailsEngId ? ENGAGEMENTS.find((e) => e.id === detailsEngId) : undefined;
@@ -2072,32 +2072,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
      </PopoverPrimitive.Portal>
    </PopoverPrimitive.Root>
  );
- // The sheet starts at the context row, so the window header stays clear
- const measureDetailsTop = useCallback(() => {
-   const col = chatColRef.current;
-   const sub = col?.querySelector(".la-sub");
-   if (!col || !sub) return;
-   setDetailsTop(Math.round(sub.getBoundingClientRect().top - col.getBoundingClientRect().top));
- }, []);
- useEffect(() => {
-   if (!detailsOpen) return;
-   measureDetailsTop();
-   window.addEventListener("resize", measureDetailsTop);
-   return () => window.removeEventListener("resize", measureDetailsTop);
- }, [detailsOpen, measureDetailsTop]);
  useEffect(() => {
    if (!detailsOpen) return;
    const onKey = (e: KeyboardEvent) => {
      if (e.key !== "Escape" || e.defaultPrevented) return;
      if (document.querySelector('[role="menu"][data-state="open"], [role="dialog"][data-state="open"]')) return;
      e.preventDefault();
-     setDetailsOpen(false);
+     closeDetailsRef.current();
    };
    // Capture, so Esc closes Details before it steps the preview back
    window.addEventListener("keydown", onKey, true);
    return () => window.removeEventListener("keydown", onKey, true);
  }, [detailsOpen]);
- useEffect(() => { if (!openThreadInfo) setDetailsOpen(false); }, [!!openThreadInfo]);
+ useEffect(() => { if (!openThreadInfo && detailsOpen) closeDetailsRef.current(); }, [!!openThreadInfo]);
  const setThreadFields = (id: string, patch: Partial<ThreadItem>) => {
  const apply = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t));
  setPinnedThreads(apply);
@@ -2167,13 +2154,37 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
  const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
 
+ /* One side panel at a time: the preview and Details share the slot beside the chat.
+    Swapping keeps the window size; the chat edge slides (200ms) while the content changes. */
  const openFilePreview = (file: DemoFile, version = 0) => {
  if (previewCloseTimer.current) { clearTimeout(previewCloseTimer.current); previewCloseTimer.current = null; }
- if (previewView === "chat") prePreviewFullscreen.current = isFullscreen;
+ if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
  setFilePreview({ ...file, version });
- setPreviewView((v) => (v === "chat" ? "split" : v));
  setIsFullscreen(true);
+ if (previewView !== "chat") return;
+ // Mount at the current chat width first, then animate to the split (and fold Details) next frame
+ requestAnimationFrame(() => requestAnimationFrame(() => {
+ setPreviewView((v) => (v === "chat" ? "split" : v));
+ setDetailsOpen(false);
+ }));
  };
+ const openDetails = () => {
+ if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
+ setIsFullscreen(true);
+ if (filePreview) {
+ setPreviewView("chat");
+ if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
+ previewCloseTimer.current = setTimeout(() => { previewCloseTimer.current = null; setFilePreview(null); }, 220);
+ }
+ setDetailsOpen(true);
+ };
+ const closeDetails = () => {
+ setDetailsOpen(false);
+ if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ };
+ const closeDetailsRef = useRef(closeDetails);
+ closeDetailsRef.current = closeDetails;
  // Back to chat only: the pane animates shut (200ms), then unmounts
  const closeFilePreview = () => {
  setPreviewView("chat");
@@ -2316,7 +2327,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
  setSplitDragging(true);
  const move = (ev: PointerEvent) => {
- const minPct = (320 / main.width) * 100;
+ const minPct = (420 / main.width) * 100; // chat keeps 420px
  const maxPct = 100 - (321 / main.width) * 100; // preview keeps 320px beside the 1px divider
  const pct = ((ev.clientX - main.left) / main.width) * 100;
  setSplitChatPct(Math.min(maxPct, Math.max(minPct, pct)));
@@ -2331,7 +2342,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const nudgeSplit = (e: React.KeyboardEvent<HTMLDivElement>) => {
  const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
- const minPct = (320 / main.width) * 100;
+ const minPct = (420 / main.width) * 100; // chat keeps 420px
  const step = e.shiftKey ? 10 : 2;
  let next: number | null = null;
  if (e.key === "ArrowLeft") next = splitChatPct - step;
@@ -2809,19 +2820,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>
  </div>
  {/* Main area */}
- <div className={cn("la-main relative flex", pbcViewingDoc || filePreview ? "flex-row flex-1" : "flex-1 flex-col")} style={{ minWidth: 0 }}>
+ <div className="la-main relative flex flex-row flex-1" style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
  <div
  ref={chatColRef}
- className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1")}
+ className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1", !pbcViewingDoc && (filePreview || detailsOpen) && previewView !== "focus" && "has-min")}
  style={
  pbcViewingDoc
  ? { borderColor: "var(--la-line)" }
  : filePreview
  ? {
- width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : "100%",
+ width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : detailsOpen ? "calc(100% - 320px)" : "100%",
  transition: splitDragging || reduceMotion ? "none" : "width 200ms cubic-bezier(0.2, 0, 0, 1)",
  }
  : undefined
@@ -2829,69 +2840,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  aria-hidden={(filePreview && previewView === "focus") || undefined}
  {...(filePreview && previewView === "focus" ? { inert: "" } : {})}
  >
- {/* Thread details sheet (320px, inside the chat area) */}
- <AnimatePresence>
- {detailsOpen && openThreadInfo && (
- <motion.aside
- key="la-details"
- id="la-details-sheet"
- className="la-details"
- aria-label="Thread details"
- style={{ top: detailsTop }}
- initial={{ x: 24, opacity: 0 }}
- animate={{ x: 0, opacity: 1 }}
- exit={{ x: 24, opacity: 0 }}
- transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
- >
- <div className="la-details-head">
- <span className="la-details-title">Details</span>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Close details" onClick={() => setDetailsOpen(false)}>
- <X size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
- <div className="la-details-body">
- <p className="la-details-name">{openThreadInfo.name}</p>
- <dl className="la-details-list">
- <dt>Client</dt><dd>{detailsEng?.client ?? selectedEngagement?.client ?? "Not set"}</dd>
- <dt>Engagement</dt><dd>{detailsEngId ?? "Not set"}</dd>
- <dt>Year end</dt><dd>{detailsEng?.yearEnd || selectedEngagement?.yearEnd || "Not set"}</dd>
- </dl>
- <div className="la-details-sec">
- <span className="la-details-label">Files in this thread</span>
- {threadFiles.length ? (
- <ul className="la-details-files">
- {threadFiles.map((file) => (
- <li key={file.name}>
- <button type="button" className="la-details-file" onClick={() => { setDetailsOpen(false); reopenFile(file); }}>
- <span className="la-details-file-ic" aria-hidden="true">{file.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}</span>
- <span className="la-details-file-txt">
- <span className="la-details-file-name">{file.name}</span>
- <span className="la-details-file-meta">{versionsOf(file)[0]} · {file.source === "luka" ? "generated by Luka" : "source document"}</span>
- </span>
- </button>
- </li>
- ))}
- </ul>
- ) : (
- <p className="la-details-empty">No files yet</p>
- )}
- </div>
- <dl className="la-details-list">
- <dt>Created by</dt><dd>{DEMO_USER_FIRST_NAME} (you)</dd>
- <dt>Created</dt><dd>{fmtDateTime(railThread?.createdAt ?? openThreadInfo.lastActivityAt)}</dd>
- <dt>Last activity</dt><dd>{formatRelative(openThreadInfo.lastActivityAt)}</dd>
- <dt>Model</dt><dd>{selectedModel}</dd>
- <dt>Credits used</dt><dd>{fmtCredits(thisThreadCredits ?? 0)}</dd>
- </dl>
- </div>
- </motion.aside>
- )}
- </AnimatePresence>
 
  {/* Header */}
  <div className="la-bar">
@@ -2991,7 +2939,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </DropdownMenu>
  )
  )}
- {!previewActive && <span className="la-winctl-space" aria-hidden="true" />}
+ {!previewActive && !detailsOpen && <span className="la-winctl-space" aria-hidden="true" />}
  </div>
  </div>
 
@@ -3161,7 +3109,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  aria-label="Details"
  aria-expanded={detailsOpen}
  aria-controls="la-details-sheet"
- onClick={() => setDetailsOpen((v) => !v)}
+ onClick={() => (detailsOpen ? closeDetails() : openDetails())}
  >
  <Info size={16} strokeWidth={1.5} />
  </button>
@@ -4940,6 +4888,65 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  </section>
  </>
+ )}
+ {/* Thread Details: the same side slot as the preview; its width animates 0 ↔ 320px (200ms) */}
+ {openThreadInfo && !pbcViewingDoc && (
+ <aside
+ id="la-details-sheet"
+ className={cn("la-details", detailsOpen && "is-open")}
+ aria-label="Thread details"
+ aria-hidden={!detailsOpen || undefined}
+ {...(!detailsOpen ? { inert: "" } : {})}
+ >
+ <div className="la-details-in">
+ <div className="la-details-head">
+ <span className="la-details-title">Details</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Close details" onClick={closeDetails}>
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ </Tooltip>
+ </div>
+ <div className="la-details-body">
+ <p className="la-details-name">{openThreadInfo.name}</p>
+ <dl className="la-details-list">
+ <dt>Client</dt><dd>{detailsEng?.client ?? selectedEngagement?.client ?? "Not set"}</dd>
+ <dt>Engagement</dt><dd>{detailsEngId ?? "Not set"}</dd>
+ <dt>Year end</dt><dd>{detailsEng?.yearEnd || selectedEngagement?.yearEnd || "Not set"}</dd>
+ </dl>
+ <div className="la-details-sec">
+ <span className="la-details-label">Files in this thread</span>
+ {threadFiles.length ? (
+ <ul className="la-details-files">
+ {threadFiles.map((file) => (
+ <li key={file.name}>
+ <button type="button" className="la-details-file" onClick={() => reopenFile(file)}>
+ <span className="la-details-file-ic" aria-hidden="true">{file.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}</span>
+ <span className="la-details-file-txt">
+ <span className="la-details-file-name">{file.name}</span>
+ <span className="la-details-file-meta">{versionsOf(file)[0]} · {file.source === "luka" ? "generated by Luka" : "source document"}</span>
+ </span>
+ </button>
+ </li>
+ ))}
+ </ul>
+ ) : (
+ <p className="la-details-empty">No files yet</p>
+ )}
+ </div>
+ <dl className="la-details-list">
+ <dt>Created by</dt><dd>{DEMO_USER_FIRST_NAME} (you)</dd>
+ <dt>Created</dt><dd>{fmtDateTime(railThread?.createdAt ?? openThreadInfo.lastActivityAt)}</dd>
+ <dt>Last activity</dt><dd>{formatRelative(openThreadInfo.lastActivityAt)}</dd>
+ <dt>Model</dt><dd>{selectedModel}</dd>
+ <dt>Credits used</dt><dd>{fmtCredits(thisThreadCredits ?? 0)}</dd>
+ </dl>
+ </div>
+ </div>
+ </aside>
  )}
  {/* Document viewer panel — workspace FinancialStatementPreview style */}
  {pbcViewingDoc && (
