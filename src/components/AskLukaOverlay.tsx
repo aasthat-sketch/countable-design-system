@@ -41,7 +41,6 @@ import {
  Layers,
  Search,
  ChevronDown,
- ChevronUp,
  PlusCircle,
  Pin,
  ChevronsLeft,
@@ -189,7 +188,7 @@ const initialPinnedThreads: ThreadItem[] = [
 const initialRecentThreads: ThreadItem[] = [
  { id: "r0", name: "Bank Reconciliation: October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
  { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
- { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", status: "ready", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
+ { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
  { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", status: "needs-input", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
  { id: "r4", name: "Capital Asset Amortization", eng: "COM-QB-Dec312024", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(28) },
  { id: "r5", name: "Summarise Uploaded Report", eng: "COM-CHE-Dec252024", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(50) },
@@ -1213,8 +1212,7 @@ export function AskLukaOverlay({
  setRecentThreads(apply);
  };
  const a = window.setTimeout(() => finish("p1"), 3000);
- const b = window.setTimeout(() => finish("r1"), 5000);
- return () => { window.clearTimeout(a); window.clearTimeout(b); demoFinishStarted.current = false; };
+ return () => { window.clearTimeout(a); demoFinishStarted.current = false; };
  }, [open]);
  // The thread open in the main area: a rail row (by id) or, when none, the live flow/chat
  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
@@ -1234,9 +1232,6 @@ export function AskLukaOverlay({
  useEffect(() => {
  if (open && initialAiMessage) {
  setAiConversation([{ role: "luka", text: initialAiMessage, chips: initialAiMessagePrompts ?? quickPrompts }]);
- setAiConversationTyping(false);
- } else if (!open) {
- setAiConversation([]);
  setAiConversationTyping(false);
  }
  }, [open, initialAiMessage]);
@@ -1865,6 +1860,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const handleMinimize = useCallback(() => {
  setIsMinimized((prev) => !prev);
  }, []);
+ // Dismissed tile stays hidden until the header Luka button restores the panel
+ const [tileDismissed, setTileDismissed] = useState(false);
 
  const isWorkspace = activeTab === "workspace";
  const isPostAutomation = false;
@@ -1883,7 +1880,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  summaryMode || !!allTemplateSummary || engagementOverviewMode || !!activeFlow
  ? "ready"
  : "idle";
- const lukaStatusLabel = { working: "Working", ready: "Ready", "needs-input": "Needs input", idle: "Idle" }[lukaStatus];
  const flowNames: Record<string, string> = {
  "account-reconciliation": "Account Reconciliation",
  "tax-payable": "Tax Payable",
@@ -1911,7 +1907,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  : hasLiveThread
  ? { name: liveThreadName ?? activeThreadName, lastActivityAt: liveActivityAt }
  : null;
- const tileThreadName = openThreadInfo?.name ?? activeThreadName;
+ const tileThreads = [...pinnedThreads, ...recentThreads].sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
+ const tileWorking = tileThreads.filter((t) => t.status === "working");
+ const tileAttention = tileThreads.filter((t) => t.status === "ready" || t.status === "needs-input");
 
  // A live flow/chat counts as activity; a new flow starts with its own name
  useEffect(() => { setLiveActivityAt(new Date()); }, [activeFlow, aiConversation.length]);
@@ -2187,6 +2185,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setRailPeek(false);
  };
 
+ // From the minimized tile: restore Luka on that thread
+ const openFromTile = (id: string) => {
+ setActiveTab("threads");
+ openThread(id);
+ setIsMinimized(false);
+ };
+
  const startThreadRename = () => {
  if (!openThreadInfo) return;
  setThreadTitleDraft(openThreadInfo.name);
@@ -2217,8 +2222,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }
  }, [open, isMinimized, lukaStatus]);
  useEffect(() => () => { if (publishedRef.current) setLukaWindow({ minimized: false, status: "idle" }); }, []);
- useEffect(() => (open ? subscribeLukaRestore(() => setIsMinimized(false)) : undefined), [open]);
+ useEffect(() => (open ? subscribeLukaRestore(() => { setIsMinimized(false); setTileDismissed(false); }) : undefined), [open]);
  useEffect(() => { if (!open) setIsMinimized(false); }, [open]);
+ useEffect(() => { if (!isMinimized) setTileDismissed(false); }, [isMinimized]);
 
  /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
  const [railPeek, setRailPeek] = useState(false);
@@ -2481,7 +2487,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  : { x: 0, y: 0, opacity: 1, scale: 1, visibility: "visible", width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932 }
  }
  exit={{ x: "110%", opacity: 0.6 }}
- transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview")}
  style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
@@ -4681,30 +4687,50 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  </motion.div>
 
- {/* Minimized tile — click to restore */}
+ {/* Minimized tile: orb + "Luka", live thread counts; a line opens that thread */}
  <AnimatePresence>
- {isMinimized && (
- <motion.button
+ {isMinimized && !tileDismissed && (
+ <motion.div
  key="la-mini"
- type="button"
+ role="region"
+ aria-label="Luka, minimized"
  className="luka-alive la-mini"
- onClick={() => setIsMinimized(false)}
- aria-label={`Restore Luka. ${tileThreadName}, ${lukaStatusLabel}`}
  initial={{ opacity: 0, y: 12 }}
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, y: 12 }}
- transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
- <span className={cn("la-mini-orb", lukaStatus === "working" && "is-busy")} aria-hidden="true" />
- <span className="la-mini-txt">
- <span className="la-mini-name">{tileThreadName}</span>
- <span className={cn("la-mini-st", `st-${lukaStatus}`)}>
- <span className="la-mini-dot" aria-hidden="true" />
- {lukaStatusLabel}
- </span>
- </span>
- <span className="la-mini-open" aria-hidden="true"><ChevronUp size={16} strokeWidth={1.75} /></span>
- </motion.button>
+ <div className="la-mini-head">
+ <button type="button" className="la-mini-restore" onClick={() => setIsMinimized(false)} aria-label="Restore Luka">
+ <span className={cn("la-mini-orb", tileWorking.length > 0 && "is-busy")} aria-hidden="true" />
+ <span className="la-mini-name">Luka</span>
+ </button>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-mini-x" onClick={() => setTileDismissed(true)} aria-label="Dismiss">
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip"><p>Dismiss</p></TooltipContent>
+ </Tooltip>
+ </div>
+ {(tileWorking.length > 0 || tileAttention.length > 0) && (
+ <div className="la-mini-lines">
+ {tileWorking.length > 0 && (
+ <button type="button" className="la-mini-line is-working" onClick={() => openFromTile(tileWorking[0].id)} title={tileWorking[0].name}>
+ <span className="la-mini-slot" aria-hidden="true"><span className="la-mini-ring" /></span>
+ <span className="la-mini-lt">{tileWorking.length} in progress</span>
+ </button>
+ )}
+ {tileAttention.length > 0 && (
+ <button type="button" className="la-mini-line" onClick={() => openFromTile(tileAttention[0].id)} title={tileAttention[0].name}>
+ <span className="la-mini-slot" aria-hidden="true"><span className="la-ri-dot" /></span>
+ <span className="la-mini-lt">{tileAttention.length} need{tileAttention.length === 1 ? "s" : ""} attention</span>
+ </button>
+ )}
+ </div>
+ )}
+ </motion.div>
  )}
  </AnimatePresence>
  </>
