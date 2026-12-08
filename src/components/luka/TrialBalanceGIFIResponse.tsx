@@ -381,7 +381,7 @@ function LukaSummary({ visible }: { visible: boolean }) {
  <strong>Capital structure:</strong> Common shares at $1,05,010.00 form the backbone of equity, while retained earnings of $34,494.94 indicate modest accumulated profits.
  </li>
  <li>
- <strong>Fixed assets are distributed:</strong> Computer equipment ($5,678.98) and furniture ($11,922.21) appear across multiple GIFI categories — ensure no double-counting in filings.
+ <strong>Fixed assets are distributed:</strong> Computer equipment ($5,678.98) and furniture ($11,922.21) appear across multiple GIFI categories - ensure no double-counting in filings.
  </li>
  </ul>
  </div>

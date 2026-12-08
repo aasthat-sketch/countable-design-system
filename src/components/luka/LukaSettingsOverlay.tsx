@@ -544,7 +544,7 @@ const PromptVaultPanel = () => {
  {prompts.map((p, i) => {
  const isActive = i === activeIdx;
  const isEditing = i === editingIdx;
- const snippet = p.body ? p.body.slice(0, 90) + (p.body.length > 90 ? "…" : "") : (p.isNew ? "Empty prompt — type in the center area" : "");
+ const snippet = p.body ? p.body.slice(0, 90) + (p.body.length > 90 ? "…" : "") : (p.isNew ? "Empty prompt: type in the center area" : "");
 
  if (isEditing) {
  return (

@@ -1435,7 +1435,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPBCDocContent(stored?.documentContent ?? "");
  } else {
  const newThreadId = `pbc-${Date.now()}`;
- const threadName = `PBC Request — ${new Date().toLocaleDateString()}`;
+ const threadName = `PBC Request: ${new Date().toLocaleDateString()}`;
  setRecentThreads(prev => [{ id: newThreadId, name: threadName, eng: config.engagementId ?? selectedEngagement?.id ?? "", status: "working", createdAt: new Date(), lastActivityAt: new Date() },...prev]);
  setPBCThreadId(newThreadId);
  setPBCInitialPhase(undefined);
@@ -1654,24 +1654,24 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  response = `The ${workpaperTitle} workpaper documents your engagement's acceptance and continuance assessment.\n\nKey requirements:\n• Confirm the applicable reporting framework (ASPE or IFRS)\n• Document management's acknowledgement of their responsibilities\n• Record any scope limitations or changes from prior year\n• Confirm auditor independence and ethical requirements\n\nWould you like me to walk through each field step by step?`;
  followUpChips = ["/Walk me through each field", "/What framework applies?", "/Show me an example"];
  } else if (l.includes("auto-fill") || l.includes("fill")) {
- response = `Starting auto-fill for ${workpaperTitle}. Analyzing your Xero connection and prior responses now...\n\nFields requiring judgment will be flagged for your review — everything else will be pre-populated.`;
+ response = `Starting auto-fill for ${workpaperTitle}. Analyzing your Xero connection and prior responses now...\n\nFields requiring judgment will be flagged for your review - everything else will be pre-populated.`;
  followUpChips = [];
  window.setTimeout(() => { onAutoFillFromThread?.(); }, 1500);
  } else if (l.includes("review")) {
- response = `I've scanned your current responses in ${workpaperTitle}:\n\n• Engagement risk assessment — answered\n• Independence evaluation — incomplete (2 fields missing)\n• Prior period comparison — not started\n\n2 sections need attention before this can be signed off. Want me to jump to the first incomplete field?`;
+ response = `I've scanned your current responses in ${workpaperTitle}:\n\n• Engagement risk assessment: answered\n• Independence evaluation: incomplete (2 fields missing)\n• Prior period comparison: not started\n\n2 sections need attention before this can be signed off. Want me to jump to the first incomplete field?`;
  followUpChips = ["/Jump to first issue", "/Show all incomplete fields", "/Dismiss warnings"];
  } else if (l.includes("risk")) {
- response = `Key risks identified for this section:\n\n• Revenue recognition — first-year audit with no prior comparatives; requires additional procedures\n• Related parties — shareholder agreements reference intercompany transactions not yet documented\n• Going concern — stable operations, no immediate indicators; standard procedures apply\n\nThese are reflected in workpaper 530 (Pervasive Risks). Want to open it?`;
+ response = `Key risks identified for this section:\n\n• Revenue recognition: first-year audit with no prior comparatives; requires additional procedures\n• Related parties: shareholder agreements reference intercompany transactions not yet documented\n• Going concern: stable operations, no immediate indicators; standard procedures apply\n\nThese are reflected in workpaper 530 (Pervasive Risks). Want to open it?`;
  followUpChips = ["/Open workpaper 530", "/How do I address these?", "/Add to risk register"];
  } else if (l.includes("walk me through")) {
- response = `Sure! Let's go field by field.\n\n1. Reporting Framework — select ASPE or IFRS based on the entity type. For private companies this is almost always ASPE.\n\n2. Management Responsibilities — confirm management has acknowledged their role in preparing the financial statements.\n\n3. Independence — document your independence declaration and any threats identified.\n\nReady to move to the next group of fields?`;
+ response = `Sure! Let's go field by field.\n\n1. Reporting Framework: select ASPE or IFRS based on the entity type. For private companies this is almost always ASPE.\n\n2. Management Responsibilities: confirm management has acknowledged their role in preparing the financial statements.\n\n3. Independence: document your independence declaration and any threats identified.\n\nReady to move to the next group of fields?`;
  followUpChips = ["/Next group of fields", "/Flag a concern", "/Mark section complete"];
  } else if (l.includes("yes, start") || l.includes("start auto")) {
  response = `Starting now. I'll fill in all eligible fields and flag anything that needs your review.`;
  followUpChips = [];
  window.setTimeout(() => { onAutoFillFromThread?.(); }, 1500);
  } else if (l.includes("jump to first")) {
- response = `The first incomplete section is Independence Evaluation — question 3.2:\n\n"Describe any threats to independence identified and the safeguards applied."\n\nThis field is required before sign-off. Would you like me to suggest standard language based on the engagement profile?`;
+ response = `The first incomplete section is Independence Evaluation - question 3.2:\n\n"Describe any threats to independence identified and the safeguards applied."\n\nThis field is required before sign-off. Would you like me to suggest standard language based on the engagement profile?`;
  followUpChips = ["/Suggest standard language", "/Mark as N/A", "/Assign to team member"];
  } else if (l.includes("open workpaper 530")) {
  response = `Opening Pervasive Risks (530)...\n\nThis workpaper already has 3 identified risks from your risk assessment. You can link the risks flagged here directly to procedures in the Risk Response section.\n\nWant me to link them automatically?`;
@@ -3351,7 +3351,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </p>
  <div className="mt-2 flex items-center gap-2.5 rounded-lg border px-3 py-2" style={{ borderColor: "hsl(220 20% 88%)", background: "hsl(220 20% 97%)" }}>
  <FileSpreadsheet className="h-4 w-4 text-green-600 shrink-0" />
- <span className="text-xs text-muted-foreground truncate">501 Worksheet — Preliminary Analytical Procedures.xlsm</span>
+ <span className="text-xs text-muted-foreground truncate">501 Worksheet - Preliminary Analytical Procedures.xlsm</span>
  </div>
  </div>
  </div>
@@ -3368,7 +3368,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  style={{ background: "hsl(265 65% 58%)" }}
  />
  <span className="text-sm font-medium" style={{ color: "hsl(222 30% 22%)" }}>
- Regenerate — check for updated figures
+ Regenerate: check for updated figures
  </span>
  </div>
  </motion.div>
@@ -3390,7 +3390,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  >
  {pap501Phase === 'artifact'
  ? (pap501IsRegenerate ? 'Updated PAP 501 ready for review' : 'PAP 501 worksheet ready for review')
- : (pap501IsRegenerate ? 'Checking for updated figures' : 'Analyzing sources for PAP 501 — Preliminary Analytical Procedures')}
+ : (pap501IsRegenerate ? 'Checking for updated figures' : 'Analyzing sources for PAP 501 - Preliminary Analytical Procedures')}
  </span>
  {pap501Phase !== 'artifact' && (
  <span className="flex items-center gap-1 shrink-0">
@@ -3409,7 +3409,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {pap501Phase === 'artifact' && (
  <p className="text-sm text-muted-foreground mt-0.5">
  {pap501IsRegenerate
- ? `Compared against ${(pap501Sources ?? ['Xero connection', 'Predecessor file']).join(' and ')} — figures updated.`
+ ? `Compared against ${(pap501Sources ?? ['Xero connection', 'Predecessor file']).join(' and ')}: figures updated.`
  : pap501SourceType === 'upload'
  ? `Analyzed ${[pap501Files.year1?.name, pap501Files.year2?.name, pap501Files.year3?.name].filter(Boolean).join(', ')}${engagementLabel ? ` for ${engagementLabel.split(' · ')[0]}` : ''}. 5 procedures · Income statement · Balance sheet · Ratios`
  : `Analyzed ${(pap501Sources ?? ['Xero connection', 'Predecessor file']).join(' and ')}${engagementLabel ? ` for ${engagementLabel.split(' · ')[0]}` : ''}. 5 procedures · Income statement · Balance sheet · Ratios`}
@@ -3432,8 +3432,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  'Recalculating analytical procedures & ratios',
  'Rebuilding PAP 501 with updated numbers',
  ] : pap501SourceType === 'upload' ? [
- `Parsing trial balance — ${pap501Files.year1?.name ?? 'Year 1'}`,
- `Parsing trial balance — ${pap501Files.year2?.name ?? 'Year 2'}${pap501Files.year3 ? `, ${pap501Files.year3.name}` : ''}`,
+ `Parsing trial balance: ${pap501Files.year1?.name ?? 'Year 1'}`,
+ `Parsing trial balance: ${pap501Files.year2?.name ?? 'Year 2'}${pap501Files.year3 ? `, ${pap501Files.year3.name}` : ''}`,
  'Extracting income statement & balance sheet',
  'Calculating analytical procedures & ratios',
  'Populating PAP 501 template',
@@ -3474,7 +3474,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <FileSpreadsheet className="h-5 w-5 text-green-600" />
  </div>
  <div className="flex-1 min-w-0">
- <p className="text-sm font-semibold text-foreground truncate">501 Worksheet — Preliminary Analytical Procedures.xlsm</p>
+ <p className="text-sm font-semibold text-foreground truncate">501 Worksheet - Preliminary Analytical Procedures.xlsm</p>
  <p className="text-xs text-muted-foreground">XLSX Document · 3 sheets · Part A, Part B, Part C</p>
  </div>
  </div>
