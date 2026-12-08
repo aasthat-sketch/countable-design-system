@@ -79,6 +79,8 @@ import {
  SquareDashed,
  Undo2,
  Sparkles,
+ Gauge,
+ Info,
  Columns2,
  PanelRightClose,
  FileX,
@@ -102,6 +104,7 @@ import {
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
 import {
  DropdownMenu,
@@ -177,6 +180,17 @@ type ThreadStatus = "working" | "ready" | "needs-input";
 type ThreadItem = { id: string; name: string; eng: string; status?: ThreadStatus; createdAt: Date; lastActivityAt: Date };
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+
+// Demo data only: monthly credit usage for the Usage row and thread details.
+const MONTHLY_CREDITS = 5000;
+const USED_CREDITS = 3100;
+const CREDITS_RESET = "Jan 1";
+const THREAD_CREDITS: Record<string, number> = { r0: 214, r1: 96, p1: 142 };
+const threadCredits = (id: string) => THREAD_CREDITS[id] ?? 40 + ([...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 180);
+const fmtCredits = (n: number) => `${n.toLocaleString("en-US")} credit${n === 1 ? "" : "s"}`;
+const fmtDateTime = (d: Date) =>
+  d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " +
+  d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
 
 // Demo data only: engagement IDs and live statuses for the thread list.
 const initialPinnedThreads: ThreadItem[] = [
@@ -1930,6 +1944,74 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const threadFiles: DemoFile[] = [];
  for (const m of demoMsgs) if (m.role === "luka" && m.reply.file && !threadFiles.some((f) => f.name === m.reply.file!.name)) threadFiles.push(m.reply.file);
  const reopenFile = (file: DemoFile) => openFilePreview(file, lastViewedFile?.name === file.name ? lastViewedFile.version : 0);
+
+ /* ─── Usage (rail footer) and thread Details sheet: demo data ─── */
+ const [usageOpen, setUsageOpen] = useState(false);
+ const [detailsOpen, setDetailsOpen] = useState(false);
+ const [detailsTop, setDetailsTop] = useState(0);
+ const chatColRef = useRef<HTMLDivElement>(null);
+ const detailsEngId = railThread?.eng || selectedEngagement?.id || null;
+ const detailsEng = detailsEngId ? ENGAGEMENTS.find((e) => e.id === detailsEngId) : undefined;
+ const liveCredits = Math.max(12, aiConversation.filter((m) => m.role === "user").length * 18);
+ const thisThreadCredits = railThread ? threadCredits(railThread.id) : hasLiveThread ? liveCredits : null;
+ const thisEngCredits = detailsEngId
+   ? 420 + [...pinnedThreads, ...recentThreads].filter((t) => t.eng === detailsEngId).reduce((a, t) => a + threadCredits(t.id), 0)
+   : null;
+ const usagePct = Math.round((USED_CREDITS / MONTHLY_CREDITS) * 100);
+ const meterPct = (n: number) => `${Math.min(100, Math.max(n > 0 ? 1.5 : 0, (n / MONTHLY_CREDITS) * 100))}%`;
+ const usageRows: { label: string; credits: number | null; empty: string }[] = [
+   { label: "This thread", credits: thisThreadCredits, empty: "No thread open" },
+   { label: "This engagement", credits: thisEngCredits, empty: "No engagement selected" },
+   { label: "All Luka", credits: USED_CREDITS, empty: "" },
+ ];
+ const renderUsagePopover = (trigger: React.ReactNode) => (
+   <PopoverPrimitive.Root open={usageOpen} onOpenChange={setUsageOpen}>
+     <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
+     <PopoverPrimitive.Portal>
+       <PopoverPrimitive.Content side="right" align="end" sideOffset={10} collisionPadding={16} className="la-usage-pop" aria-label="Credit usage">
+         <div className="la-usage-pop-head">
+           <span className="la-usage-pop-title">Monthly credits</span>
+           <span className="la-usage-pop-sub">{USED_CREDITS.toLocaleString("en-US")} of {MONTHLY_CREDITS.toLocaleString("en-US")} used, resets {CREDITS_RESET}</span>
+         </div>
+         {usageRows.map((r) => (
+           <div key={r.label} className="la-usage-pop-row">
+             <div className="la-usage-pop-line">
+               <span>{r.label}</span>
+               <span className={cn("la-usage-pop-num", r.credits === null && "is-empty")}>{r.credits === null ? r.empty : fmtCredits(r.credits)}</span>
+             </div>
+             <span className="la-meter" aria-hidden="true"><span style={{ width: r.credits === null ? "0%" : meterPct(r.credits) }} /></span>
+           </div>
+         ))}
+       </PopoverPrimitive.Content>
+     </PopoverPrimitive.Portal>
+   </PopoverPrimitive.Root>
+ );
+ // The sheet starts at the context row, so the window header stays clear
+ const measureDetailsTop = useCallback(() => {
+   const col = chatColRef.current;
+   const sub = col?.querySelector(".la-sub");
+   if (!col || !sub) return;
+   setDetailsTop(Math.round(sub.getBoundingClientRect().top - col.getBoundingClientRect().top));
+ }, []);
+ useEffect(() => {
+   if (!detailsOpen) return;
+   measureDetailsTop();
+   window.addEventListener("resize", measureDetailsTop);
+   return () => window.removeEventListener("resize", measureDetailsTop);
+ }, [detailsOpen, measureDetailsTop]);
+ useEffect(() => {
+   if (!detailsOpen) return;
+   const onKey = (e: KeyboardEvent) => {
+     if (e.key !== "Escape" || e.defaultPrevented) return;
+     if (document.querySelector('[role="menu"][data-state="open"], [role="dialog"][data-state="open"]')) return;
+     e.preventDefault();
+     setDetailsOpen(false);
+   };
+   // Capture, so Esc closes Details before it steps the preview back
+   window.addEventListener("keydown", onKey, true);
+   return () => window.removeEventListener("keydown", onKey, true);
+ }, [detailsOpen]);
+ useEffect(() => { if (!openThreadInfo) setDetailsOpen(false); }, [!!openThreadInfo]);
  const setThreadFields = (id: string, patch: Partial<ThreadItem>) => {
  const apply = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t));
  setPinnedThreads(apply);
@@ -2454,6 +2536,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
 
  <div className="la-rail-foot">
+ {renderUsagePopover(
+ <button type="button" className="la-usage-btn" aria-label={`Usage: ${usagePct}% of monthly credits used, resets ${CREDITS_RESET}`}>
+ <Gauge size={16} strokeWidth={1.5} />
+ <span className="la-usage-txt">
+ <span className="la-usage-lbl">Usage</span>
+ <span className="la-meter" aria-hidden="true"><span style={{ width: `${usagePct}%` }} /></span>
+ <span className="la-usage-cap">{usagePct}% of monthly credits used, resets {CREDITS_RESET}</span>
+ </span>
+ </button>
+ )}
  <button type="button" onClick={() => setSettingsOpen(true)}>
  <Settings size={16} strokeWidth={1.5} />Settings
  </button>
@@ -2554,6 +2646,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-fly-list-in">{renderThreadList()}</div>
  </div>
  <div className="la-fly-foot">
+ {renderUsagePopover(
+ <button type="button" className="la-fly-row" aria-label={`Usage: ${usagePct}% of monthly credits used, resets ${CREDITS_RESET}`}>
+ <span className="la-fly-ico"><Gauge size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Usage</span>
+ </button>
+ )}
  <button type="button" className="la-fly-row" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
  <span className="la-fly-ico"><Settings size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Settings</span>
@@ -2625,7 +2723,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Chat column — shrinks to 40% when doc viewer is open */}
  <div
- className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1")}
+ ref={chatColRef}
+ className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1")}
  style={
  pbcViewingDoc
  ? { borderColor: "var(--la-line)" }
@@ -2639,6 +2738,70 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  aria-hidden={(filePreview && previewView === "focus") || undefined}
  {...(filePreview && previewView === "focus" ? { inert: "" } : {})}
  >
+ {/* Thread details sheet (320px, inside the chat area) */}
+ <AnimatePresence>
+ {detailsOpen && openThreadInfo && (
+ <motion.aside
+ key="la-details"
+ id="la-details-sheet"
+ className="la-details"
+ aria-label="Thread details"
+ style={{ top: detailsTop }}
+ initial={{ x: 24, opacity: 0 }}
+ animate={{ x: 0, opacity: 1 }}
+ exit={{ x: 24, opacity: 0 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ >
+ <div className="la-details-head">
+ <span className="la-details-title">Details</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Close details" onClick={() => setDetailsOpen(false)}>
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ </Tooltip>
+ </div>
+ <div className="la-details-body">
+ <p className="la-details-name">{openThreadInfo.name}</p>
+ <dl className="la-details-list">
+ <dt>Client</dt><dd>{detailsEng?.client ?? selectedEngagement?.client ?? "Not set"}</dd>
+ <dt>Engagement</dt><dd>{detailsEngId ?? "Not set"}</dd>
+ <dt>Year end</dt><dd>{detailsEng?.yearEnd || selectedEngagement?.yearEnd || "Not set"}</dd>
+ </dl>
+ <div className="la-details-sec">
+ <span className="la-details-label">Files in this thread</span>
+ {threadFiles.length ? (
+ <ul className="la-details-files">
+ {threadFiles.map((file) => (
+ <li key={file.name}>
+ <button type="button" className="la-details-file" onClick={() => { setDetailsOpen(false); reopenFile(file); }}>
+ <span className="la-details-file-ic" aria-hidden="true">{file.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}</span>
+ <span className="la-details-file-txt">
+ <span className="la-details-file-name">{file.name}</span>
+ <span className="la-details-file-meta">{versionsOf(file)[0]} · {file.source === "luka" ? "generated by Luka" : "source document"}</span>
+ </span>
+ </button>
+ </li>
+ ))}
+ </ul>
+ ) : (
+ <p className="la-details-empty">No files yet</p>
+ )}
+ </div>
+ <dl className="la-details-list">
+ <dt>Created by</dt><dd>{DEMO_USER_FIRST_NAME} (you)</dd>
+ <dt>Created</dt><dd>{fmtDateTime(railThread?.createdAt ?? openThreadInfo.lastActivityAt)}</dd>
+ <dt>Last activity</dt><dd>{formatRelative(openThreadInfo.lastActivityAt)}</dd>
+ <dt>Model</dt><dd>{selectedModel}</dd>
+ <dt>Credits used</dt><dd>{fmtCredits(thisThreadCredits ?? 0)}</dd>
+ </dl>
+ </div>
+ </motion.aside>
+ )}
+ </AnimatePresence>
+
  {/* Header */}
  <div className="la-bar">
  {/* Left: menu toggle */}
@@ -2897,6 +3060,23 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onToggleMinimize={() => setActivityMinimized(false)}
  />
  </div>
+ )}
+ {openThreadInfo && (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className={cn("la-icon-btn la-details-btn", detailsOpen && "is-on")}
+ aria-label="Details"
+ aria-expanded={detailsOpen}
+ aria-controls="la-details-sheet"
+ onClick={() => setDetailsOpen((v) => !v)}
+ >
+ <Info size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Details</p></TooltipContent>
+ </Tooltip>
  )}
  </div>
 

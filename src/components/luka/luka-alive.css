@@ -571,6 +571,7 @@
   color: var(--la-text);
 }
 .luka-alive .la-thread-meta {
+  max-width: 100%;
   font-size: 12px;
   color: var(--la-muted);
   line-height: 1.35;
@@ -1766,3 +1767,71 @@
    (narrow split); facts take whatever room is left and never force a wrap */
 .luka-alive .la-file-sub { flex-wrap: wrap; row-gap: 4px; }
 .luka-alive .la-file-facts { flex: 1 1 0; }
+
+/* ---------- Usage (rail footer) ---------- */
+.luka-alive .la-meter { display: block; position: relative; width: 100%; height: 4px; border-radius: 999px; background: rgba(24, 27, 31, 0.08); overflow: hidden; }
+.luka-alive .la-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--la-accent); transition: width 0.2s var(--la-ease); }
+.luka-alive .la-rail-foot button.la-usage-btn { align-items: flex-start; height: auto; padding: 8px 12px; }
+.luka-alive .la-usage-btn > svg { margin-top: 2px; flex: none; }
+.luka-alive .la-usage-txt { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; text-align: left; }
+.luka-alive .la-usage-lbl { font-size: 15px; line-height: 20px; }
+.luka-alive .la-usage-cap { font-size: 12px; line-height: 16px; color: var(--la-text-2); }
+
+/* Usage popover: portalled outside the panel, so colours are literal */
+.la-usage-pop.la-usage-pop {
+  z-index: 70;
+  width: 280px;
+  padding: 12px;
+  background: #fff;
+  color: #181b1f;
+  border: 1px solid #e6e7e9;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  outline: none;
+}
+.la-usage-pop .la-usage-pop-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid #e6e7e9; }
+.la-usage-pop .la-usage-pop-title { font-size: 13px; font-weight: 500; line-height: 18px; }
+.la-usage-pop .la-usage-pop-sub { font-size: 12px; line-height: 16px; color: #6b7076; }
+.la-usage-pop .la-usage-pop-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.la-usage-pop .la-usage-pop-row + .la-usage-pop-row { border-top: 1px solid #f0f1f2; }
+.la-usage-pop .la-usage-pop-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; }
+.la-usage-pop .la-usage-pop-num { font-variant-numeric: tabular-nums; color: #181b1f; }
+.la-usage-pop .la-usage-pop-num.is-empty { font-size: 12px; color: #6b7076; }
+.la-usage-pop .la-meter { display: block; position: relative; width: 100%; height: 4px; border-radius: 999px; background: rgba(24, 27, 31, 0.08); overflow: hidden; }
+.la-usage-pop .la-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #5b5fdb; }
+
+/* ---------- Thread details ---------- */
+.luka-alive .la-details-btn { flex: none; margin-left: auto; }
+.luka-alive .la-details-btn.is-on { background: var(--la-tint-9); color: var(--la-text); }
+.luka-alive .la-details {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: 320px;
+  max-width: 100%;
+  background: var(--la-white);
+  border-left: 1px solid var(--la-line);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.06);
+}
+.luka-alive .la-details-head { display: flex; align-items: center; justify-content: space-between; height: 48px; flex: none; padding: 0 10px 0 16px; border-bottom: 1px solid var(--la-line); }
+.luka-alive .la-details-title { font-size: 14px; font-weight: 500; color: var(--la-text); }
+.luka-alive .la-details-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.luka-alive .la-details-name { margin: 0; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--la-text); }
+.luka-alive .la-details-list { display: grid; grid-template-columns: 104px 1fr; gap: 10px 12px; margin: 0; font-size: 13px; line-height: 18px; }
+.luka-alive .la-details-list dt { color: var(--la-text-2); }
+.luka-alive .la-details-list dd { margin: 0; color: var(--la-text); min-width: 0; overflow-wrap: anywhere; }
+.luka-alive .la-details-sec { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--la-line); border-bottom: 1px solid var(--la-line); }
+.luka-alive .la-details-label { font-size: 12px; color: var(--la-text-2); }
+.luka-alive .la-details-files { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.luka-alive .la-details-file { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; transition: background 0.2s var(--la-ease); }
+.luka-alive .la-details-file:hover { background: var(--la-tint-5); }
+.luka-alive .la-details-file:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-details-file-ic { display: grid; place-items: center; width: 16px; height: 18px; flex: none; color: var(--la-text-2); }
+.luka-alive .la-details-file-txt { display: flex; flex-direction: column; min-width: 0; }
+.luka-alive .la-details-file-name { font-size: 13px; line-height: 18px; color: var(--la-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.luka-alive .la-details-file-meta { font-size: 12px; line-height: 16px; color: var(--la-text-2); }
+.luka-alive .la-details-empty { margin: 0; font-size: 13px; color: var(--la-text-2); }
