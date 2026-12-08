@@ -1835,3 +1835,66 @@
 .luka-alive .la-details-file-name { font-size: 13px; line-height: 18px; color: var(--la-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .luka-alive .la-details-file-meta { font-size: 12px; line-height: 16px; color: var(--la-text-2); }
 .luka-alive .la-details-empty { margin: 0; font-size: 13px; color: var(--la-text-2); }
+
+/* ---------- TB mapping thread: steps, mapping table, question cards ---------- */
+.luka-alive .la-steps { display: flex; flex-direction: column; gap: 6px; padding: 2px 0; }
+.luka-alive .la-steps.is-done { gap: 2px; padding-left: 28px; }
+.luka-alive .la-step { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--la-muted); transition: color 0.2s var(--la-ease); }
+.luka-alive .la-step.is-active { color: var(--la-text); }
+.luka-alive .la-step.is-done { color: var(--la-text-2); }
+.luka-alive .la-steps.is-done .la-step { font-size: 12px; line-height: 18px; }
+.luka-alive .la-step-ic { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
+.luka-alive .la-step.is-done .la-step-ic { color: var(--la-accent); }
+.luka-alive .la-step.is-active .la-step-ic { color: var(--la-accent); }
+.luka-alive .la-step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--la-line); }
+.luka-alive .la-tb .la-reply-card { width: 100%; }
+.luka-alive .la-reply-card > p.la-tb-status { font-weight: 500; }
+.luka-alive .la-tb-table th.is-num,
+.luka-alive .la-tb-table td.is-num { text-align: right; }
+.luka-alive .la-tb-table tr.is-pending td { background: rgba(91, 95, 219, 0.04); }
+.luka-alive .la-tb-ask { display: inline-flex; align-items: center; gap: 6px; color: var(--la-text); font-weight: 500; }
+.luka-alive .la-tb-qs { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.luka-alive .la-tb-q { padding: 12px; border: 1px solid var(--la-line); border-radius: 10px; background: #fcfcfd; overflow: hidden; }
+.luka-alive .la-tb-q-text { margin: 0 0 10px; font-size: 13px; line-height: 18px; }
+.luka-alive .la-tb-q-text strong, .luka-alive .la-tb-ok strong { font-weight: 500; }
+.luka-alive .la-tb-opts, .luka-alive .la-tb-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.luka-alive .la-opt-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--la-line);
+  border-radius: 8px;
+  background: var(--la-white);
+  font-size: 13px;
+  color: var(--la-text);
+  transition: background 0.2s var(--la-ease), border-color 0.2s var(--la-ease);
+}
+.luka-alive .la-opt-btn:hover { background: var(--la-tint-5); border-color: #d5d7db; }
+.luka-alive .la-opt-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-opt-btn.is-ghost { border-color: transparent; background: transparent; color: var(--la-text-2); }
+.luka-alive .la-opt-btn.is-ghost:hover { background: var(--la-tint-5); color: var(--la-text); }
+.luka-alive .la-opt-btn.is-primary { border-color: var(--la-accent); background: var(--la-accent); color: #fff; }
+.luka-alive .la-opt-btn.is-primary:hover { background: var(--la-accent-hi); }
+.luka-alive .la-opt-btn:disabled { opacity: 0.5; cursor: default; }
+.luka-alive .la-tb-other input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--la-line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--la-text);
+  background: var(--la-white);
+  outline: none;
+}
+.luka-alive .la-tb-other input:focus { border-color: var(--la-accent); box-shadow: var(--la-focus); }
+.luka-alive .la-tb-ok { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; font-size: 13px; line-height: 18px; color: var(--la-text-2); }
+.luka-alive .la-tb-ok svg.lucide { flex: none; color: var(--la-accent); }
+.luka-alive .la-tb .la-file-card { margin-top: 12px; }
+.luka-alive .la-tb-table td { white-space: normal; }
+.luka-alive .la-tb-table td:first-child,
+.luka-alive .la-tb-table td.is-num,
+.luka-alive .la-tb-ask { white-space: nowrap; }
+.luka-alive .la-reply.la-tb { max-width: 100%; }
+.luka-alive .la-tb-table th, .luka-alive .la-tb-table td { padding-left: 8px; padding-right: 8px; }
+.luka-alive .la-wp-grid td.is-spill { overflow: visible; text-overflow: clip; z-index: 1; }

@@ -200,10 +200,11 @@ const initialPinnedThreads: ThreadItem[] = [
 ];
 
 const initialRecentThreads: ThreadItem[] = [
+ { id: "tbm", name: "Trial balance mapping FY2025", eng: "AUD-NPM-Dec312025", status: "needs-input", createdAt: new Date(2026, 11, 8, 9, 40), lastActivityAt: hoursAgo(0.4) },
  { id: "r0", name: "Bank Reconciliation: October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
  { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
  { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
- { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", status: "needs-input", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
+ { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
  { id: "r4", name: "Capital Asset Amortization", eng: "COM-QB-Dec312024", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(28) },
  { id: "r5", name: "Summarise Uploaded Report", eng: "COM-CHE-Dec252024", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(50) },
  { id: "r6", name: "Bank To Trial Balance", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(76) },
@@ -240,7 +241,8 @@ type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: stri
 type DemoMsg =
  | { role: "user"; text: string; refs?: string[] }
  | { role: "luka"; reply: DemoReply; workedFor: number }
- | { role: "stopped"; after: number };
+ | { role: "stopped"; after: number }
+ | { role: "tbmap" };
 
 const demoReplyFor = (prompt: string, eng: string): DemoReply => {
  const p = prompt.toLowerCase();
@@ -309,6 +311,34 @@ const SEED_CONVOS: Record<string, DemoMsg[]> = {
  },
  ],
 };
+
+/* ── Trial balance mapping thread (demo data only) ── */
+const TB_THREAD_ID = "tbm";
+const TB_TOTAL = 145;
+const TB_STEPS = ["Reading TB", "Matching accounts", "Checking totals"];
+type TbRow = { acct: string; name: string; bal: string; to: string; conf: string };
+const TB_ROWS: TbRow[] = [
+ { acct: "1010", name: "Cash, operating", bal: "$503,735", to: "Cash and cash equivalents", conf: "99%" },
+ { acct: "1200", name: "Accounts receivable", bal: "$1,284,300", to: "Trade and other receivables", conf: "99%" },
+ { acct: "1300", name: "Inventory, raw materials", bal: "$642,180", to: "Inventories", conf: "98%" },
+ { acct: "1450", name: "Deposits", bal: "$12,500", to: "", conf: "61%" },
+ { acct: "1610", name: "Equipment", bal: "$842,000", to: "Property, plant and equipment", conf: "99%" },
+ { acct: "2010", name: "Accounts payable", bal: "($718,420)", to: "Trade and other payables", conf: "99%" },
+ { acct: "2410", name: "Shareholder loan", bal: "($85,000)", to: "", conf: "58%" },
+ { acct: "4010", name: "Sales, manufactured goods", bal: "($14,210,000)", to: "Revenue", conf: "99%" },
+ { acct: "5010", name: "Materials used", bal: "$6,930,400", to: "Cost of sales", conf: "97%" },
+ { acct: "6120", name: "Consulting fees", bal: "$48,600", to: "", conf: "54%" },
+];
+const TB_QUESTIONS: { acct: string; name: string; options: [string, string] }[] = [
+ { acct: "6120", name: "Consulting fees", options: ["Professional fees", "Cost of sales"] },
+ { acct: "1450", name: "Deposits", options: ["Prepaid expenses", "Other assets"] },
+ { acct: "2410", name: "Shareholder loan", options: ["Due to related parties", "Long-term debt"] },
+];
+const TB_FILE: DemoFile = { name: "TB mapping FY2025.xlsx", versions: ["Version 1"], pages: 1, type: "Excel", uploaded: "Dec 8", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025", source: "luka" };
+SEED_CONVOS[TB_THREAD_ID] = [
+ { role: "user", text: "Map the trial balance to the financial statements" },
+ { role: "tbmap" },
+];
 
 const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
  { role: "user", text: t.name },
@@ -519,14 +549,32 @@ const WP_BASE: WpGrid = [
  wpRow([]),
 ];
 
+// TB mapping sheet: the sample accounts, with your answers filled in, and the totals check
+const TB_COL_W = [88, 200, 150, 220, 104];
+const tbNum = (s: string) => wpParse(s) as number;
+const tbGrid = (answers: Record<string, string>): WpGrid => [
+ wpRow(["Northline Precision Manufacturing Inc."], { b: true }),
+ wpRow(["Trial balance mapping, FY2025 · Dec 31, 2025"]),
+ wpRow([]),
+ wpRow(["Account", "Name", "Balance", "Mapped to", "Confidence"], { b: true, fill: "#f1f1f4", border: true }).map((c, i) => (i === 2 || i === 4 ? { ...c, align: "right" as WpAlign } : c)),
+ ...TB_ROWS.map((r) => wpRow([r.acct, r.name, tbNum(r.bal), r.to || answers[r.acct] || "", answers[r.acct] ? "Confirmed" : r.conf], { border: true }).map((c, i) => (i === 4 ? { ...c, align: "right" as WpAlign } : c))),
+ wpRow([]),
+ wpRow([null, "Total debits", 15013420], { b: true }),
+ wpRow([null, "Total credits", -15013420], { b: true }),
+ wpRow([null, "Difference", 0], { b: true }),
+ wpRow([]),
+ wpRow([`Showing ${TB_ROWS.length} of ${TB_TOTAL} accounts. Prepared by Luka, Dec 8`], { i: true }),
+];
+
 type WorkpaperGridProps = {
  grid: WpGrid;
  sel: WpSel | null;
  setSel: (s: WpSel | null) => void;
  onCommit: (r: number, c: number, raw: string) => void;
  onClear: () => void;
+ colW?: number[];
 };
-const WorkpaperGrid = ({ grid, sel, setSel, onCommit, onClear }: WorkpaperGridProps) => {
+const WorkpaperGrid = ({ grid, sel, setSel, onCommit, onClear, colW = WP_COL_W }: WorkpaperGridProps) => {
  const rows = grid.length, cols = WP_COLS.length;
  const wrapRef = useRef<HTMLDivElement>(null);
  const [editing, setEditingState] = useState<{ r: number; c: number } | null>(null);
@@ -593,8 +641,9 @@ const WorkpaperGrid = ({ grid, sel, setSel, onCommit, onClear }: WorkpaperGridPr
  aria-colcount={cols}
  onKeyDown={onGridKey}
  >
- <table>
- <colgroup><col style={{ width: 40 }} />{WP_COL_W.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+ {/* An explicit width keeps the fixed layout; a wide pane spreads the extra across columns */}
+ <table style={{ width: `max(100%, ${40 + colW.reduce((a, w) => a + w, 0)}px)` }}>
+ <colgroup><col style={{ width: 40 }} />{colW.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
  <thead>
  <tr>
  <th className="la-wp-corner" aria-hidden="true" />
@@ -608,13 +657,16 @@ const WorkpaperGrid = ({ grid, sel, setSel, onCommit, onClear }: WorkpaperGridPr
  {row.map((cell, c) => {
  const isEdit = editing?.r === r && editing?.c === c;
  const active = !!sel && sel.r0 === r && sel.c0 === c;
+ // Like a spreadsheet: left-aligned text runs on into an empty cell to its right
+ const next = row[c + 1];
+ const spill = !isEdit && typeof cell.v === "string" && cell.v !== "" && (cell.align ?? "left") === "left" && !!next && (next.v == null || next.v === "");
  return (
  <td
  key={c}
  role="gridcell"
  aria-selected={inSel(r, c)}
  aria-label={`${wpRef(r, c)}${cell.v != null ? `, ${wpDisplay(cell)}` : ""}`}
- className={cn(inSel(r, c) && "is-sel", active && "is-active", cell.border && "has-border", isEdit && "is-edit")}
+ className={cn(inSel(r, c) && "is-sel", active && "is-active", cell.border && "has-border", isEdit && "is-edit", spill && "is-spill")}
  style={{
  fontWeight: cell.b ? 600 : undefined,
  fontStyle: cell.i ? "italic" : undefined,
@@ -1196,6 +1248,10 @@ export function AskLukaOverlay({
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
  // Demo conversations per thread id, and which threads are "working" (start time)
  const [convos, setConvos] = useState<Record<string, DemoMsg[]>>({});
+ // TB mapping demo: steps play once on first open; answers keyed by account
+ const [tbStep, setTbStep] = useState(0);
+ const [tbAnswers, setTbAnswers] = useState<Record<string, string>>({});
+ const [tbOther, setTbOther] = useState<{ acct: string; text: string } | null>(null);
  const [demoRuns, setDemoRuns] = useState<Record<string, number>>({});
  const demoTimers = useRef<Record<string, number>>({});
  const [demoNow, setDemoNow] = useState(() => Date.now());
@@ -1942,7 +1998,27 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
  // Files attached to this thread's replies (unique by name, in thread order)
  const threadFiles: DemoFile[] = [];
- for (const m of demoMsgs) if (m.role === "luka" && m.reply.file && !threadFiles.some((f) => f.name === m.reply.file!.name)) threadFiles.push(m.reply.file);
+ const tbResolved = TB_QUESTIONS.every((q) => tbAnswers[q.acct]);
+ for (const m of demoMsgs) {
+ if (m.role === "tbmap" && tbResolved && !threadFiles.some((f) => f.name === TB_FILE.name)) threadFiles.push(TB_FILE);
+ if (m.role === "luka" && m.reply.file && !threadFiles.some((f) => f.name === m.reply.file!.name)) threadFiles.push(m.reply.file);
+ }
+ // Steps tick through once, the first time the thread is opened
+ useEffect(() => {
+ if (activeThreadId !== TB_THREAD_ID || tbStep >= TB_STEPS.length) return;
+ const t = window.setTimeout(() => setTbStep((n) => n + 1), 1100);
+ return () => window.clearTimeout(t);
+ }, [activeThreadId, tbStep]);
+ const answerTb = (acct: string, choice: string) => {
+ const label = choice.trim();
+ if (!label) return;
+ setTbOther(null);
+ setTbAnswers((prev) => {
+ const next = { ...prev, [acct]: label };
+ if (TB_QUESTIONS.every((q) => next[q.acct])) setThreadFields(TB_THREAD_ID, { status: undefined, lastActivityAt: new Date() });
+ return next;
+ });
+ };
  const reopenFile = (file: DemoFile) => openFilePreview(file, lastViewedFile?.name === file.name ? lastViewedFile.version : 0);
 
  /* ─── Usage (rail footer) and thread Details sheet: demo data ─── */
@@ -2127,7 +2203,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [wpHistory, setWpHistory] = useState<Record<string, WpGrid[]>>({});
  const [wpSel, setWpSel] = useState<WpSel | null>(null);
  useEffect(() => { setWpSel(null); }, [wpKey]);
- const wpBaseFor = (key: string) => wpSaved[key] ?? WP_BASE;
+ const sheetFor = (fileName: string | undefined) =>
+ fileName === TB_FILE.name
+ ? { title: "Trial balance mapping: FY2025", colW: TB_COL_W, grid: tbGrid(tbAnswers) }
+ : { title: "Bank reconciliation: October 2026", colW: WP_COL_W, grid: WP_BASE };
+ const fpSheet = sheetFor(filePreview?.name);
+ const wpBaseFor = (key: string) => wpSaved[key] ?? sheetFor(key.split("|")[0]).grid;
  const wpGrid = fpEditable ? wpDrafts[wpKey] ?? wpBaseFor(wpKey) : null;
  const wpDirty = !!(fpEditable && wpDrafts[wpKey] && JSON.stringify(wpDrafts[wpKey]) !== JSON.stringify(wpBaseFor(wpKey)));
  const wpApply = (fn: (g: WpGrid) => WpGrid) => {
@@ -2205,7 +2286,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 </style></head><body>
 <header><span class="ic" aria-hidden="true">&#128196;</span><div style="min-width:0"><h1>${esc(filePreview.name)}</h1>
 <div class="sub">${esc(ver)} · ${esc(filePreview.type)} · ${filePreview.pages} pages · uploaded ${esc(filePreview.uploaded)}</div></div></header>
-<main>${wpGrid ? `<div class="page"><div class="pt">Bank reconciliation: October 2026</div>
+<main>${wpGrid ? `<div class="page"><div class="pt">${esc(fpSheet.title)}</div>
 <div class="ps">Sheet 1${wpDirty ? " · includes unsaved changes" : ""}</div>
 <table class="wp"><tbody>${wpGrid.map((row) => `<tr>${row.map((c) => `<td style="${[c.b ? "font-weight:600" : "", c.i ? "font-style:italic" : "", `text-align:${c.align ?? (typeof c.v === "number" ? "right" : "left")}`, c.fill ? `background:${c.fill}` : "", c.border ? "border:1px solid #c9ccd1" : ""].filter(Boolean).join(";")}">${esc(String(wpDisplay(c)))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="page"><div class="pt">Bank statement: October 2026</div>
 <div class="ps">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
@@ -3823,6 +3904,119 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  ) : m.role === "stopped" ? (
  <div key={i} className="la-run-note">Stopped after {m.after}s</div>
+ ) : m.role === "tbmap" ? (
+ <div key={i} className="la-reply la-tb">
+ {tbStep < TB_STEPS.length ? (
+ <div className="la-steps" role="status" aria-label="Luka is working">
+ {TB_STEPS.map((label, si) => (
+ <div key={label} className={cn("la-step", si < tbStep && "is-done", si === tbStep && "is-active")}>
+ <span className="la-step-ic" aria-hidden="true">
+ {si < tbStep ? <Check size={14} strokeWidth={2} /> : si === tbStep ? <Loader2 size={14} strokeWidth={2} className="la-spin" /> : <span className="la-step-dot" />}
+ </span>
+ {label}
+ </div>
+ ))}
+ </div>
+ ) : (
+ <>
+ <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for 4s</div>
+ <div className="la-steps is-done" aria-label="Steps">
+ {TB_STEPS.map((label) => (
+ <div key={label} className="la-step is-done"><span className="la-step-ic" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>{label}</div>
+ ))}
+ </div>
+ <motion.div className="la-reply-card" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+ {(() => {
+ const open = TB_QUESTIONS.filter((q) => !tbAnswers[q.acct]).length;
+ return (
+ <p className="la-tb-status" aria-live="polite">
+ {open === 0
+ ? <>All {TB_TOTAL} accounts mapped. Debits equal credits.</>
+ : <>Mapped {TB_TOTAL - open} of {TB_TOTAL} accounts. {open} need{open === 1 ? "s" : ""} your call.</>}
+ </p>
+ );
+ })()}
+ <div className="la-reply-table-wrap">
+ <table className="la-reply-table la-tb-table">
+ <thead><tr><th>Account</th><th>Name</th><th className="is-num">Balance</th><th>Mapped to</th><th className="is-num">Confidence</th></tr></thead>
+ <tbody>{TB_ROWS.map((row) => {
+ const answer = tbAnswers[row.acct];
+ const pending = !row.to && !answer;
+ return (
+ <tr key={row.acct} className={cn(pending && "is-pending")}>
+ <td>{row.acct}</td>
+ <td>{row.name}</td>
+ <td className="is-num">{row.bal}</td>
+ <td>{row.to || answer || <span className="la-tb-ask"><span className="la-ri-dot" aria-hidden="true" />Needs your call</span>}</td>
+ <td className="is-num">{answer ? "Confirmed" : row.conf}</td>
+ </tr>
+ );
+ })}</tbody>
+ </table>
+ </div>
+ <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />Showing {TB_ROWS.length} of {TB_TOTAL} accounts · Source: Trial balance Dec 31, 2025 · AUD-NPM-Dec312025</div>
+ <div className="la-tb-qs">
+ {TB_QUESTIONS.map((q) => {
+ const answer = tbAnswers[q.acct];
+ return (
+ <AnimatePresence key={q.acct} mode="wait" initial={false}>
+ {answer ? (
+ <motion.div key="done" className="la-tb-ok" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+ <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+ <span><strong>{q.acct} {q.name}</strong> mapped to {answer}</span>
+ </motion.div>
+ ) : (
+ <motion.div key="ask" className="la-tb-q" exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+ <p className="la-tb-q-text"><strong>{q.acct} {q.name}:</strong> {q.options[0]} or {q.options[1]}?</p>
+ {tbOther?.acct === q.acct ? (
+ <form className="la-tb-other" onSubmit={(e) => { e.preventDefault(); answerTb(q.acct, tbOther.text); }}>
+ <input
+ autoFocus
+ value={tbOther.text}
+ onChange={(e) => setTbOther({ acct: q.acct, text: e.target.value })}
+ onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setTbOther(null); } }}
+ placeholder="Financial statement line"
+ aria-label={`Map ${q.acct} ${q.name} to`}
+ />
+ <button type="submit" className="la-opt-btn is-primary" disabled={!tbOther.text.trim()}>Map</button>
+ <button type="button" className="la-opt-btn is-ghost" onClick={() => setTbOther(null)}>Cancel</button>
+ </form>
+ ) : (
+ <div className="la-tb-opts">
+ {q.options.map((o) => (
+ <button key={o} type="button" className="la-opt-btn" onClick={() => answerTb(q.acct, o)}>{o}</button>
+ ))}
+ <button type="button" className="la-opt-btn is-ghost" onClick={() => setTbOther({ acct: q.acct, text: "" })}>Something else</button>
+ </div>
+ )}
+ </motion.div>
+ )}
+ </AnimatePresence>
+ );
+ })}
+ </div>
+ {tbResolved && (
+ <motion.button
+ type="button"
+ className={cn("la-file-card", previewActive && filePreview?.name === TB_FILE.name && "is-open")}
+ onClick={() => openFilePreview(TB_FILE)}
+ aria-label={`Open ${TB_FILE.name}`}
+ initial={{ opacity: 0, y: 4 }}
+ animate={{ opacity: 1, y: 0 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ >
+ <span className="la-file-ic" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.5} /></span>
+ <span className="la-file-txt">
+ <span className="la-file-name">{TB_FILE.name}</span>
+ <span className="la-file-meta">{versionsOf(TB_FILE)[0]} · {TB_FILE.type} · generated by Luka</span>
+ </span>
+ <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+ </motion.button>
+ )}
+ </motion.div>
+ </>
+ )}
+ </div>
  ) : (
  <div key={i} className="la-reply">
  <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
@@ -4622,13 +4816,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-file-page la-wp-page">
  <div className="la-file-page-head">
  <div>
- <div className="la-file-page-title">Bank reconciliation: October 2026</div>
+ <div className="la-file-page-title">{fpSheet.title}</div>
  <div className="la-file-page-sub">Sheet 1 · click a cell to edit, drag or Shift-click to select a range</div>
  </div>
  </div>
  <WorkpaperGrid
  key={wpKey}
  grid={wpGrid}
+ colW={fpSheet.colW}
  sel={wpSel}
  setSel={setWpSel}
  onCommit={wpCommit}
