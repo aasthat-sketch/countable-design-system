@@ -2021,6 +2021,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  /* ─── Usage (rail footer) and thread Details sheet: demo data ─── */
  const [usageOpen, setUsageOpen] = useState(false);
+ // Settings sits over the chat below Luka's header; a file preview closes first so the header row is whole
+ const [settingsFocus, setSettingsFocus] = useState<{ tab: "usage"; section?: string; key: number } | null>(null);
+ const openSettings = (focus?: { tab: "usage"; section?: string }) => {
+ if (previewActive) closeFilePreview();
+ setSettingsFocus(focus ? { ...focus, key: Date.now() } : null);
+ setSettingsOpen(true);
+ };
  const [detailsOpen, setDetailsOpen] = useState(false);
  const [detailsTop, setDetailsTop] = useState(0);
  const chatColRef = useRef<HTMLDivElement>(null);
@@ -2042,7 +2049,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
    <PopoverPrimitive.Root open={usageOpen} onOpenChange={setUsageOpen}>
      <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
      <PopoverPrimitive.Portal>
-       <PopoverPrimitive.Content side="right" align="end" sideOffset={10} collisionPadding={16} className="la-usage-pop" aria-label="Credit usage">
+       <PopoverPrimitive.Content side="top" align="start" alignOffset={-8} sideOffset={8} collisionPadding={16} className="la-usage-pop" aria-label="Credit usage">
          <div className="la-usage-pop-head">
            <span className="la-usage-pop-title">Firm credits</span>
            <span className="la-usage-pop-sub">{USED_CREDITS.toLocaleString("en-US")} of {MONTHLY_CREDITS.toLocaleString("en-US")} used, resets {CREDITS_RESET}</span>
@@ -2056,6 +2063,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
              <span className="la-meter" aria-hidden="true"><span style={{ width: r.credits === null ? "0%" : meterPct(r.credits) }} /></span>
            </div>
          ))}
+         <div className="la-usage-pop-foot">
+           <button type="button" className="la-usage-pop-link" onClick={() => { setUsageOpen(false); openSettings({ tab: "usage", section: "Limits" }); }}>
+             View details
+           </button>
+         </div>
        </PopoverPrimitive.Content>
      </PopoverPrimitive.Portal>
    </PopoverPrimitive.Root>
@@ -2625,7 +2637,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </span>
  </button>
  )}
- <button type="button" onClick={() => setSettingsOpen(true)}>
+ <button type="button" onClick={() => openSettings()}>
  <Settings size={16} strokeWidth={1.5} />Settings
  </button>
  <button type="button">
@@ -2731,7 +2743,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-fly-label">Usage</span>
  </button>
  )}
- <button type="button" className="la-fly-row" aria-label="Settings" onClick={() => setSettingsOpen(true)}>
+ <button type="button" className="la-fly-row" aria-label="Settings" onClick={() => openSettings()}>
  <span className="la-fly-ico"><Settings size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Settings</span>
  </button>
@@ -4652,6 +4664,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onMinimize={handleMinimize}
  isFullscreen={isFullscreen}
  isMinimized={isMinimized}
+ focus={settingsFocus}
  />
  </div>
  {/* File preview pane (demo) — slides in beside the chat */}

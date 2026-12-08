@@ -54,6 +54,8 @@ interface LukaSettingsOverlayProps {
  onMinimize?: () => void;
  isFullscreen?: boolean;
  isMinimized?: boolean;
+ /** Open on a tab and scroll to a section (by its title); key changes re-apply it */
+ focus?: { tab: "general" | "usage" | "capabilities" | "help"; section?: string; key: number } | null;
 }
 
 type TabKey = "general" | "usage" | "capabilities" | "help";
@@ -79,6 +81,7 @@ const Section = ({
  const [openSection, setOpenSection] = useState(defaultOpen);
  return (
  <div
+ data-settings-section={title}
  className="rounded-2xl bg-white p-6"
  style={{ border: "1px solid hsl(220 20% 92%)" }}
  >
@@ -2070,10 +2073,26 @@ const LukaSettingsOverlay = ({
  onMinimize,
  isFullscreen = false,
  isMinimized = false,
+ focus = null,
 }: LukaSettingsOverlayProps) => {
  const [tab, setTab] = useState<TabKey>("general");
  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
  const isWorkspace = activeTab === "workspace";
+ const scrollRef = useRef<HTMLDivElement>(null);
+ // "View details" and similar links: switch tab, then bring the section to the top
+ useEffect(() => {
+ if (!open || !focus) return;
+ setTab(focus.tab);
+ if (!focus.section) return;
+ let tries = 0;
+ const find = () => {
+ const box = scrollRef.current;
+ const el = box?.querySelector<HTMLElement>(`[data-settings-section="${focus.section}"]`);
+ if (!box || !el) { if (tries++ < 10) requestAnimationFrame(find); return; }
+ box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: "smooth" });
+ };
+ requestAnimationFrame(find);
+ }, [open, focus?.key]);
 
  return (
  <AnimatePresence>
@@ -2083,78 +2102,35 @@ const LukaSettingsOverlay = ({
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.18 }}
- className="absolute inset-0 z-[60] flex flex-col"
- style={{ background: "hsl(220 20% 97%)" }}
+ className="la-settings absolute inset-x-0 bottom-0 z-[60] flex flex-col"
+ role="region"
+ aria-label="Settings"
  >
- {/* Top bar — 3-column grid keeps pill perfectly centered */}
- <div
- className="grid items-center px-4 py-3 shrink-0 bg-white"
- style={{
- borderBottom: "1px solid hsl(220 20% 92%)",
- gridTemplateColumns: "1fr auto 1fr",
- }}
- >
- {/* Left controls */}
- <div className="flex items-center gap-1 justify-self-start">
+ {/* Luka's header row (toggle + window controls) stays above; this is the title row, styled like a thread's */}
+ <div className="la-sub la-set-head">
  {isWorkspace && (
  <button
  type="button"
  onClick={() => setSidebarCollapsed((v) => !v)}
- className="w-8 h-8 rounded-[10px] flex items-center justify-center hover:bg-[hsl(220_20%_94%)] transition-colors"
- style={{ color: "hsl(222 30% 25%)" }}
+ className="la-icon-btn"
  aria-label="Toggle sidebar"
  >
- <Menu size={16} />
+ <Menu size={16} strokeWidth={1.5} />
  </button>
  )}
+ <div className="la-thread-head">
+ <span className="la-thread-title is-static"><span>Settings</span></span>
+ <div className="la-thread-meta">Personalize Luka, check usage, capabilities, and workspaces</div>
  </div>
-
- {/* Center pill — reflects originating tab, read-only (state held) */}
- <div
- className="relative flex items-center gap-1 rounded-full p-1 justify-self-center"
- style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
- boxShadow:
- "0 6px 18px -8px hsl(250 40% 40% / 0.18), 0 1px 2px hsl(220 30% 50% / 0.05)",
- }}
- >
- {([
- { id: "threads" as const, label: "Threads", icon: MessageCircle },
- { id: "workspace" as const, label: "Workspace", icon: Zap },
- ]).map((t) => {
- const isActive = (isWorkspace ? "workspace" : "threads") === t.id;
- const Icon = t.icon;
- return (
- <div
- key={t.id}
- className="relative pl-2.5 pr-5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-2 whitespace-nowrap"
- style={{ color: isActive ? "hsl(0 0% 100%)" : "hsl(222 30% 18%)" }}
- >
- {isActive && (
- <motion.div
- layoutId="luka-settings-tab-indicator"
- className="absolute inset-0 rounded-full"
- style={{
- background:
- "linear-gradient(135deg, #6C2FF2 0%, #8A5BFF 55%, #B084FF 100%)",
- boxShadow:
- "0 6px 16px -6px hsl(265 80% 55% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)",
- }}
- transition={{ type: "spring", stiffness: 420, damping: 32 }}
- />
- )}
- <Icon size={14} className="relative z-10" />
- <span className="relative z-10">{t.label}</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={onClose} className="la-icon-btn la-details-btn" aria-label="Close settings">
+ <XIcon size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ </Tooltip>
  </div>
- );
- })}
- </div>
-
- {/* Luka's window controls (.la-winctl) float over this corner; keep their width clear */}
- <span className="la-winctl-space justify-self-end" aria-hidden="true" />
- </div>
-
 
  {/* Body */}
  <div className="flex-1 flex min-h-0">
@@ -2247,33 +2223,11 @@ const LukaSettingsOverlay = ({
  </AnimatePresence>
 
  {/* Main content */}
- <div className="flex-1 min-w-0 overflow-y-auto">
- <div className="px-8 pt-7 pb-10 max-w-[1100px] mx-auto">
- <div className="flex items-start justify-between">
- <div>
- <h1
- className="text-[22px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'Rajdhani', sans-serif", letterSpacing: "0.01em" }}
- >
- Settings
- </h1>
- <p className="text-[13px] mt-1" style={{ color: "hsl(222 15% 50%)" }}>
- Personalize Luka, check usage, capabilities, and workspaces
- </p>
- </div>
- <button
- type="button"
- onClick={onClose}
- className="la-icon-btn la-x-btn"
- aria-label="Close settings"
- >
- <XIcon size={20} strokeWidth={1.5} />
- </button>
- </div>
-
+ <div className="flex-1 min-w-0 overflow-y-auto" ref={scrollRef}>
+ <div className="px-5 pt-4 pb-10 max-w-[1100px]">
  {/* Tabs */}
  <div
- className="mt-5 inline-flex items-center gap-1 p-1 rounded-[10px]"
+ className="inline-flex items-center gap-1 p-1 rounded-[10px]"
  style={{ background: "hsl(220 20% 94%)" }}
  >
  {TABS.map((t) => {
