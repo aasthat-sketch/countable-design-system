@@ -80,6 +80,7 @@ import {
  Undo2,
  Sparkles,
  Gauge,
+ SquareArrowOutUpRight,
  Info,
  Columns2,
  PanelRightClose,
@@ -182,11 +183,11 @@ type ThreadItem = { id: string; name: string; eng: string; status?: ThreadStatus
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
 
 // Demo data only: monthly credit usage for the Usage row and thread details.
-const MONTHLY_CREDITS = 5000;
-const USED_CREDITS = 3100;
+const MONTHLY_CREDITS = 1000;
+const USED_CREDITS = 250;
 const CREDITS_RESET = "Jan 1";
-const THREAD_CREDITS: Record<string, number> = { r0: 214, r1: 96, p1: 142 };
-const threadCredits = (id: string) => THREAD_CREDITS[id] ?? 40 + ([...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 180);
+const THREAD_CREDITS: Record<string, number> = { r0: 6, r1: 3, p1: 4, tbm: 9 };
+const threadCredits = (id: string) => THREAD_CREDITS[id] ?? 1 + ([...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 8);
 const fmtCredits = (n: number) => `${n.toLocaleString("en-US")} credit${n === 1 ? "" : "s"}`;
 const fmtDateTime = (d: Date) =>
   d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " +
@@ -788,11 +789,8 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  }}
  >
  <span className="la-ri" aria-hidden="true">
- {st === "ready" || st === "needs-input" ? (
- <span key="d" className={`la-ri-dot${landed ? " is-in" : ""}`} />
- ) : (
- icon
- )}
+ {icon}
+ {(st === "ready" || st === "needs-input") && <span key="d" className={`la-ri-dot${landed ? " is-in" : ""}`} />}
  </span>
  {editing ? (
  <input
@@ -2028,10 +2026,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const chatColRef = useRef<HTMLDivElement>(null);
  const detailsEngId = railThread?.eng || selectedEngagement?.id || null;
  const detailsEng = detailsEngId ? ENGAGEMENTS.find((e) => e.id === detailsEngId) : undefined;
- const liveCredits = Math.max(12, aiConversation.filter((m) => m.role === "user").length * 18);
+ const liveCredits = Math.max(1, aiConversation.filter((m) => m.role === "user").length * 2);
  const thisThreadCredits = railThread ? threadCredits(railThread.id) : hasLiveThread ? liveCredits : null;
  const thisEngCredits = detailsEngId
-   ? 420 + [...pinnedThreads, ...recentThreads].filter((t) => t.eng === detailsEngId).reduce((a, t) => a + threadCredits(t.id), 0)
+   ? 8 + [...pinnedThreads, ...recentThreads].filter((t) => t.eng === detailsEngId).reduce((a, t) => a + threadCredits(t.id), 0)
    : null;
  const usagePct = Math.round((USED_CREDITS / MONTHLY_CREDITS) * 100);
  const meterPct = (n: number) => `${Math.min(100, Math.max(n > 0 ? 1.5 : 0, (n / MONTHLY_CREDITS) * 100))}%`;
@@ -2046,7 +2044,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
      <PopoverPrimitive.Portal>
        <PopoverPrimitive.Content side="right" align="end" sideOffset={10} collisionPadding={16} className="la-usage-pop" aria-label="Credit usage">
          <div className="la-usage-pop-head">
-           <span className="la-usage-pop-title">Monthly credits</span>
+           <span className="la-usage-pop-title">Firm credits</span>
            <span className="la-usage-pop-sub">{USED_CREDITS.toLocaleString("en-US")} of {MONTHLY_CREDITS.toLocaleString("en-US")} used, resets {CREDITS_RESET}</span>
          </div>
          {usageRows.map((r) => (
@@ -2618,12 +2616,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  <div className="la-rail-foot">
  {renderUsagePopover(
- <button type="button" className="la-usage-btn" aria-label={`Usage: ${usagePct}% of monthly credits used, resets ${CREDITS_RESET}`}>
+ <button type="button" className="la-usage-btn" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
  <Gauge size={16} strokeWidth={1.5} />
  <span className="la-usage-txt">
  <span className="la-usage-lbl">Usage</span>
  <span className="la-meter" aria-hidden="true"><span style={{ width: `${usagePct}%` }} /></span>
- <span className="la-usage-cap">{usagePct}% of monthly credits used, resets {CREDITS_RESET}</span>
+ <span className="la-usage-cap">{usagePct}% of firm credits used, resets {CREDITS_RESET}</span>
  </span>
  </button>
  )}
@@ -2728,7 +2726,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  <div className="la-fly-foot">
  {renderUsagePopover(
- <button type="button" className="la-fly-row" aria-label={`Usage: ${usagePct}% of monthly credits used, resets ${CREDITS_RESET}`}>
+ <button type="button" className="la-fly-row" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
  <span className="la-fly-ico"><Gauge size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Usage</span>
  </button>
@@ -2756,7 +2754,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
- <Minus size={16} strokeWidth={1.5} />
+ <Minus size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
@@ -2771,7 +2769,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  aria-pressed={isFullscreen}
  aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}
  >
- {isFullscreen ? <Minimize2 size={16} strokeWidth={1.5} /> : <Maximize2 size={16} strokeWidth={1.5} />}
+ {isFullscreen ? <Minimize2 size={20} strokeWidth={1.5} /> : <Maximize2 size={20} strokeWidth={1.5} />}
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
@@ -2784,7 +2782,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  className="la-icon-btn"
  aria-label={previewActive ? "Open file in new tab" : "Pop out"}
  >
- <ExternalLink size={16} strokeWidth={1.5} />
+ <SquareArrowOutUpRight size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
@@ -2792,7 +2790,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label="Close">
- <X size={16} strokeWidth={1.5} />
+ <X size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>

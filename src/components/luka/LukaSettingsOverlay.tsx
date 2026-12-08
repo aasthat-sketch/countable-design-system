@@ -1852,7 +1852,7 @@ const UsageBar = ({
  animate={{ width: `${pct}%` }}
  transition={{ duration: 0.6, ease: "easeOut" }}
  className="h-full rounded-full"
- style={{ backgroundColor: "#1C63A6" }}
+ style={{ backgroundColor: "#5B5FDB" }}
  />
  </div>
  <div className="text-[12px] mt-2" style={{ color: "hsl(222 15% 50%)" }}>
@@ -1870,11 +1870,8 @@ const UsageSummary = ({ used, total }: { used: number; total: number }) => {
  style={{ background: "#F3F6FC", border: "1px solid hsl(220 30% 92%)" }}
  >
  <div>
- <div
- className="text-[11px] font-semibold tracking-[0.08em]"
- style={{ color: "hsl(222 15% 45%)" }}
- >
- TOTAL USED
+ <div className="text-[12px] font-medium" style={{ color: "hsl(222 15% 45%)" }}>
+ Total used
  </div>
  <div className="mt-1 flex items-baseline gap-1.5">
  <span
@@ -2154,70 +2151,8 @@ const LukaSettingsOverlay = ({
  })}
  </div>
 
- {/* Right window controls */}
- <div className="flex items-center gap-1 justify-self-end">
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={{ scale: 1.1 }}
- whileTap={{ scale: 0.9 }}
- onClick={onOpenNewWindow}
- className="action-icon"
- aria-label="Open in new window"
- >
- <ExternalLink size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open in new window</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={isWorkspace ? undefined : { scale: 1.1 }}
- whileTap={isWorkspace ? undefined : { scale: 0.9 }}
- onClick={isWorkspace ? undefined : onFullscreen}
- disabled={isWorkspace}
- className={`action-icon ${isFullscreen ? "action-icon-active" : ""} ${isWorkspace ? "action-icon-disabled" : ""}`}
- aria-label={isWorkspace ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}
- >
- {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isWorkspace ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={{ scale: 1.1 }}
- whileTap={{ scale: 0.9 }}
- onClick={onMinimize}
- className="action-icon"
- aria-label={isMinimized ? "Restore" : "Minimize"}
- >
- <Minus size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={{ scale: 1.1 }}
- whileTap={{ scale: 0.9 }}
- onClick={onClose}
- className="action-icon"
- aria-label="Close"
- >
- <X size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
+ {/* Luka's window controls (.la-winctl) float over this corner; keep their width clear */}
+ <span className="la-winctl-space justify-self-end" aria-hidden="true" />
  </div>
 
 
@@ -2329,10 +2264,10 @@ const LukaSettingsOverlay = ({
  <button
  type="button"
  onClick={onClose}
- className="mt-0.5 transition-colors hover:opacity-70"
+ className="la-icon-btn la-x-btn"
  aria-label="Close settings"
  >
- <XIcon size={20} color="#c0392b" strokeWidth={1.5} />
+ <XIcon size={20} strokeWidth={1.5} />
  </button>
  </div>
 

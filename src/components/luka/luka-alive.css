@@ -200,8 +200,10 @@
 .luka-alive .luka-thread-item:not(.is-active):hover { background: rgba(24, 27, 31, 0.04); }
 
 /* Status sits left of the name, in the icon slot */
-.luka-alive .la-ri { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.luka-alive .la-ri { position: relative; display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
 .luka-alive .la-ri-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--la-accent); }
+/* Needs attention: the dot sits on the chat icon's top right, ringed in the rail colour */
+.luka-alive .la-ri > .la-ri-dot { position: absolute; top: -2px; right: -3px; box-shadow: 0 0 0 2px var(--la-rail-bg); }
 
 /* Working: no fill, a faint lavender shimmer moving across the row */
 .luka-alive .luka-thread-item.st-p { overflow: hidden; }
@@ -1442,15 +1444,15 @@
 /* Luka window controls: pinned to the top-right of the whole window in every state */
 .luka-alive .la-winctl {
   position: absolute;
-  top: 19px;
+  top: 18px;
   transition: top 200ms cubic-bezier(0.2, 0, 0, 1);
   right: 16px;
   z-index: 40;
   display: flex;
   gap: 6px;
 }
-.luka-alive .la-winctl-space { display: block; width: 138px; height: 30px; }
-.luka-alive.has-preview .la-winctl { top: 7px; }
+.luka-alive .la-winctl-space { display: block; width: 146px; height: 32px; }
+.luka-alive.has-preview .la-winctl { top: 6px; }
 @media (prefers-reduced-motion: reduce) { .luka-alive .la-winctl { transition: none; } }
 /* Preview header, row 1: 44px toolbar. View controls left; the window controls
    (.la-winctl) sit in its right end, so it reserves their width. */
@@ -1459,7 +1461,7 @@
   align-items: center;
   gap: 4px;
   height: 44px;
-  padding: 0 166px 0 12px;
+  padding: 0 174px 0 12px;
   flex: none;
   background: var(--la-white);
   /* Inset line instead of a border keeps the full 44px for centring, so these
@@ -1898,3 +1900,8 @@
 .luka-alive .la-reply.la-tb { max-width: 100%; }
 .luka-alive .la-tb-table th, .luka-alive .la-tb-table td { padding-left: 8px; padding-right: 8px; }
 .luka-alive .la-wp-grid td.is-spill { overflow: visible; text-overflow: clip; z-index: 1; }
+
+/* ---------- Icon sizes: window controls, close buttons, rail footer ---------- */
+.luka-alive :is(.la-winctl .la-icon-btn, .la-icon-btn.la-x-btn) { width: 32px; height: 32px; color: var(--la-icon); }
+.luka-alive :is(.la-winctl .la-icon-btn, .la-icon-btn.la-x-btn) svg.lucide { width: 20px; height: 20px; stroke-width: 1.5; }
+.luka-alive .la-rail-foot button svg.lucide { width: 16px; height: 16px; flex: none; color: var(--la-icon); stroke-width: 1.5; }
