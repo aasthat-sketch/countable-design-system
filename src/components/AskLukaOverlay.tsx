@@ -1742,8 +1742,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const el = inputRef.current;
  if (!el) return;
  el.style.height = 'auto';
- const lineHeight = parseInt(getComputedStyle(el).lineHeight) || 20;
- const maxHeight = lineHeight * 12;
+ // Grows with the text up to 6 lines, then scrolls (height includes the top and bottom padding)
+ const cs = getComputedStyle(el);
+ const lineHeight = parseInt(cs.lineHeight) || 22;
+ const maxHeight = lineHeight * 6 + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
  }, []);

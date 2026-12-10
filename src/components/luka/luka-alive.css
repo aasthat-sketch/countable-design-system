@@ -2149,3 +2149,36 @@
 .luka-alive .la-bar-thread { display: flex; align-items: center; min-width: 0; padding-left: 6px; }
 .luka-alive .la-bar-thread .la-thread-title { margin: 0; font-size: 15px; }
 .luka-alive .la-bar-thread .la-thread-title-input { max-width: 420px; }
+
+/* ── Message box (refined): no divider, 1px border, ~96px at rest, grows to 6 lines ── */
+.luka-alive.luka-alive .luka-input-wrapper {
+  border: 1px solid #e3e5e8;
+  box-shadow: none;
+  transition: border-color 0.15s var(--la-ease);
+}
+.luka-alive.luka-alive .luka-input-wrapper:focus-within {
+  border-color: rgba(91, 95, 219, 0.4);
+  box-shadow: none;
+}
+/* 22px line + 14px/10px padding = 46px; controls row 48px; borders 2px → 96px at rest */
+.luka-alive.luka-alive .luka-input {
+  line-height: 22px;
+  padding: 14px 16px 10px;
+  min-height: 46px;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+.luka-alive.luka-alive .la-c-row {
+  height: 48px;
+  padding: 6px 10px 10px !important;
+  border: 0 !important;
+  box-shadow: none;
+  align-items: center;
+}
+.luka-alive.luka-alive .la-c-row > div { align-items: center; }
+.luka-alive.luka-alive .la-c-row :is(.la-chip, .luka-model-badge) svg.lucide { width: 18px; height: 18px; color: #6b7076; }
+.luka-alive.luka-alive .la-c-row .luka-model-badge { height: 32px; }
+.luka-alive.luka-alive .la-c-row .luka-send-btn { width: 32px; height: 32px; }
+.luka-alive.luka-alive .la-c-row .luka-send-btn svg.lucide { width: 18px; height: 18px; color: #fff; }
+.luka-alive.luka-alive .la-hint { margin-top: 8px; font-size: 12px; line-height: 16px; color: #6b7076; }
