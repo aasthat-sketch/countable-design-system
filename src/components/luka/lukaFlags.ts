@@ -20,3 +20,15 @@
  * Set to true to bring them all back.
  */
 export const LUKA_EXTRAS = false;
+
+/**
+ * Threads / Workspace switch, now in the left menu above the thread list.
+ * "A": icons only (names in tooltips). "B": icon with a short label.
+ * Override in the browser with ?switch=a or ?switch=b.
+ */
+export const LUKA_SWITCH_VARIANT: "A" | "B" = "A";
+export const lukaSwitchVariant = (): "A" | "B" => {
+  if (typeof window === "undefined") return LUKA_SWITCH_VARIANT;
+  const q = new URLSearchParams(window.location.search).get("switch")?.toUpperCase();
+  return q === "A" || q === "B" ? q : LUKA_SWITCH_VARIANT;
+};

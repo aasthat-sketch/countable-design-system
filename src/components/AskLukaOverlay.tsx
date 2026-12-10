@@ -104,7 +104,7 @@ import {
  type LukaStatus,
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
-import { LUKA_EXTRAS } from "@/components/luka/lukaFlags";
+import { LUKA_EXTRAS, lukaSwitchVariant } from "@/components/luka/lukaFlags";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -2668,9 +2668,56 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  })();
 
+ /* ─── Threads / Workspace switch in the left menu. A: icons only, B: icon + short label ─── */
+ const switchVariant = useMemo(() => lukaSwitchVariant(), []);
+ const switchTab = (id: "threads" | "workspace") => {
+ setActiveTab((prevTab) => {
+ if (id === "workspace" && prevTab !== "workspace") {
+ threadsFullscreenRef.current = isFullscreen;
+ setIsFullscreen(true);
+ } else if (id === "threads" && prevTab === "workspace") {
+ setIsFullscreen(threadsFullscreenRef.current);
+ }
+ return id;
+ });
+ };
+ const MODE_TABS = [
+ { id: "threads", label: "Threads", icon: MessagesSquare },
+ { id: "workspace", label: "Workspace", icon: Zap },
+ ] as const;
+ // where: "rail" = the open menu's top row; "strip" = the 64px collapsed strip (stacked)
+ const renderModeSwitch = (where: "rail" | "strip") => (
+ <div className={cn("la-mode", `is-${where}`, `is-${switchVariant.toLowerCase()}`)} role="tablist" aria-label="Luka mode">
+ {MODE_TABS.map(({ id, label, icon: Icon }) => {
+ const on = activeTab === id;
+ const btn = (
+ <button
+ key={id}
+ type="button"
+ role="tab"
+ aria-selected={on}
+ aria-label={label}
+ className={cn("la-mode-btn", on && "is-on")}
+ onClick={() => switchTab(id)}
+ >
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ {switchVariant === "B" && <span className="la-mode-txt">{label}</span>}
+ </button>
+ );
+ return switchVariant === "A" ? (
+ <Tooltip key={id}>
+ <TooltipTrigger asChild>{btn}</TooltipTrigger>
+ <TooltipContent side={where === "strip" ? "right" : "bottom"} sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
+ </Tooltip>
+ ) : btn;
+ })}
+ </div>
+ );
+
  const renderRailBody = () => (
  <div className="flex flex-col h-full" style={{ width: 291 }}>
  <div className="la-rail-top">
+ {renderModeSwitch("rail")}
  {/* LUKA_EXTRAS: thread search */}
  {LUKA_EXTRAS && (
  <label className="la-search">
@@ -2750,6 +2797,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
  >
+ {/* Workspace: a slim left strip keeps the Threads / Workspace switch in the left menu */}
+ {isWorkspace && !isPostAutomation && (
+ <aside className="la-rail la-ws-strip" aria-label="Luka menu">
+ <div className="la-ws-strip-top" aria-hidden="true" />
+ {renderModeSwitch("strip")}
+ </aside>
+ )}
  {/* LHS rail — only show in threads mode */}
  {!isWorkspace && !isPostAutomation && (
  <motion.aside
@@ -2779,6 +2833,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </div>
  <div className="la-fly-mid">
+ {renderModeSwitch("strip")}
  <button type="button" className="la-fly-row is-new" aria-label="New thread" onClick={handleNewThread}>
  <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">New thread</span>
@@ -2933,7 +2988,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ) : null}
  </div>
 
- {/* Threads / Workspace toggle */}
+ {/* Threads / Workspace toggle: moved to the left menu (renderModeSwitch); kept here, off */}
+ {false && (
  <div className="la-seg" role="tablist" aria-label="Luka mode">
  {([
  { id: "threads", label: "Threads", icon: MessagesSquare, w: 101 },
@@ -2966,6 +3022,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  })}
  </div>
+ )}
+ <span aria-hidden="true" />
 
  {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
  <div className="la-bar-r">
