@@ -2827,6 +2827,38 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  );
 
+ /* Thread name (click to rename). Frame: shown alone in the header row, with no client, ID or activity line */
+ const renderThreadTitle = () => !openThreadInfo ? null : (
+ <>
+ {editingThreadTitle ? (
+ <input
+ className="la-thread-title-input"
+ value={threadTitleDraft}
+ autoFocus
+ onFocus={(e) => e.currentTarget.select()}
+ onChange={(e) => setThreadTitleDraft(e.target.value)}
+ onBlur={commitThreadRename}
+ onKeyDown={(e) => {
+ if (e.key === "Enter") { e.preventDefault(); commitThreadRename(); }
+ if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditingThreadTitle(false); }
+ }}
+ aria-label="Thread name"
+ maxLength={120}
+ />
+ ) : (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-thread-title" onClick={startThreadRename} aria-label={`Rename thread: ${openThreadInfo.name}`}>
+ <span>{openThreadInfo.name}</span>
+ <Pencil size={12} strokeWidth={1.75} aria-hidden="true" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Rename</p></TooltipContent>
+ </Tooltip>
+ )}
+ </>
+ );
+
  const renderRailBody = () => (
  <div className="flex flex-col h-full" style={{ width: 291 }}>
  <div className="la-rail-top">
@@ -3111,6 +3143,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open Workspace</p></TooltipContent>
  </Tooltip>
  ) : null}
+ {!LUKA_EXTRAS && activeTab === "threads" && openThreadInfo && (
+ <div className="la-bar-thread">{renderThreadTitle()}</div>
+ )}
  </div>
 
  {/* Threads / Workspace toggle: moved to the left menu (renderModeSwitch); kept here, off */}
@@ -3296,35 +3331,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  })()}
  </AnimatePresence>
  </div>
- {/* Thread title and meta line: frame shows only the engagement picker in this bar */}
+ {/* Thread title and meta line (extras). Frame: the name sits alone in the header row above */}
  {LUKA_EXTRAS && openThreadInfo && (
  <div className="la-thread-head">
- {editingThreadTitle ? (
- <input
- className="la-thread-title-input"
- value={threadTitleDraft}
- autoFocus
- onFocus={(e) => e.currentTarget.select()}
- onChange={(e) => setThreadTitleDraft(e.target.value)}
- onBlur={commitThreadRename}
- onKeyDown={(e) => {
- if (e.key === "Enter") { e.preventDefault(); commitThreadRename(); }
- if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditingThreadTitle(false); }
- }}
- aria-label="Thread name"
- maxLength={120}
- />
- ) : (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-thread-title" onClick={startThreadRename} aria-label={`Rename thread: ${openThreadInfo.name}`}>
- <span>{openThreadInfo.name}</span>
- <Pencil size={12} strokeWidth={1.75} aria-hidden="true" />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Rename</p></TooltipContent>
- </Tooltip>
- )}
+ {renderThreadTitle()}
  <div className="la-thread-meta">
  {[
  (railThread?.eng ? ENGAGEMENTS.find((e) => e.id === railThread.eng)?.client : selectedEngagement?.client),

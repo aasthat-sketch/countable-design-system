@@ -2126,3 +2126,10 @@
 .la-usage-mini .la-usage-mini-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #5b5fdb; }
 @keyframes la-usage-mini-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .la-usage-mini.la-usage-mini { animation: none; } }
+
+/* Frame: thread name alone in the header row (no client, ID or last activity) */
+.luka-alive.la-frame .la-bar { grid-template-columns: minmax(0, 1fr) auto auto; }
+.luka-alive.la-frame .la-bar-l { align-items: center; min-width: 0; }
+.luka-alive .la-bar-thread { display: flex; align-items: center; min-width: 0; padding-left: 6px; }
+.luka-alive .la-bar-thread .la-thread-title { margin: 0; font-size: 15px; }
+.luka-alive .la-bar-thread .la-thread-title-input { max-width: 420px; }
