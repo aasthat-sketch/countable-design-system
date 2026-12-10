@@ -1968,7 +1968,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }
  const url = new URL(window.location.href);
  url.searchParams.set(LUKA_POPOUT_PARAM, id);
- const tab = window.open(url.toString(), "_blank");
+ // A separate browser window (not a tab), sized to most of the screen
+ const pw = Math.min(1440, Math.round(window.screen.availWidth * 0.85));
+ const ph = Math.round(window.screen.availHeight * 0.9);
+ const px = Math.round((window.screen.availWidth - pw) / 2);
+ const py = Math.round((window.screen.availHeight - ph) / 2);
+ const tab = window.open(url.toString(), "_blank", `popup=yes,width=${pw},height=${ph},left=${px},top=${py}`);
  if (!tab) {
  // Blocked (or opened by the host in this same tab): expand here. The snapshot is
  // kept briefly so a same-tab load can still restore it; stale ones are pruned.
@@ -2011,6 +2016,50 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (snap.activeFlow) setActiveFlow(snap.activeFlow);
  } catch { /* ignore a bad snapshot */ }
  }, [open]);
+
+ /* ─── Window geometry: default 55% of the screen; expanded fills the area below the
+    platform top bar and right of its left menu (measured live, so it never covers them) ─── */
+ const LUKA_GAP = 16;
+ const [chrome, setChrome] = useState(() => ({ top: 54, left: 56, vw: typeof window !== "undefined" ? window.innerWidth : 1440 }));
+ useEffect(() => {
+ if (!open) return;
+ const measure = () => {
+ const content = document.querySelector(".layout-content");
+ const header = document.querySelector(".header-wrapper");
+ const cr = content?.getBoundingClientRect();
+ const hr = header?.getBoundingClientRect();
+ setChrome({ top: hr ? Math.round(hr.bottom) : 0, left: cr ? Math.round(cr.left) : 0, vw: window.innerWidth });
+ };
+ measure();
+ window.addEventListener("resize", measure);
+ const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+ const content = document.querySelector(".layout-content");
+ if (ro && content) ro.observe(content);
+ return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
+ }, [open]);
+ const lukaWidth = isFullscreen ? chrome.vw - chrome.left - LUKA_GAP * 2 : Math.round(chrome.vw * 0.55);
+
+ /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
+ const LUKA_LAST_KEY = "luka-last-v1";
+ const isPopoutWindow = useRef(typeof window !== "undefined" && new URL(window.location.href).searchParams.has(LUKA_POPOUT_PARAM));
+ const lastRestored = useRef(false);
+ useEffect(() => {
+ if (lastRestored.current) return;
+ lastRestored.current = true;
+ if (isPopoutWindow.current) return;
+ try {
+ const last = JSON.parse(localStorage.getItem(LUKA_LAST_KEY) || "null");
+ if (!last) return;
+ if (typeof last.expanded === "boolean") setIsFullscreen(last.expanded);
+ if (last.tab === "threads" || last.tab === "workspace") setActiveTab(last.tab);
+ if (typeof last.threadId === "string" && [...pinnedThreads, ...recentThreads].some((t) => t.id === last.threadId)) setActiveThreadId(last.threadId);
+ } catch { /* demo storage only */ }
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, []);
+ useEffect(() => {
+ if (!lastRestored.current || isPopoutWindow.current) return;
+ try { localStorage.setItem(LUKA_LAST_KEY, JSON.stringify({ expanded: isFullscreen, tab: activeTab, threadId: activeThreadId })); } catch { /* ignore */ }
+ }, [isFullscreen, activeTab, activeThreadId]);
 
  const handleFullscreen = useCallback(() => {
  setIsFullscreen((prev) => !prev);
@@ -2490,12 +2539,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  useEffect(() => {
  if (open) {
  publishedRef.current = true;
- setLukaWindow({ minimized: isMinimized, status: lukaStatus });
+ setLukaWindow({ minimized: isMinimized, status: lukaStatus, count: tileWorking.length + tileAttention.length });
  } else if (publishedRef.current) {
  publishedRef.current = false;
- setLukaWindow({ minimized: false, status: "idle" });
+ setLukaWindow({ minimized: false, status: "idle", count: 0 });
  }
- }, [open, isMinimized, lukaStatus]);
+ }, [open, isMinimized, lukaStatus, tileWorking.length, tileAttention.length]);
  useEffect(() => () => { if (publishedRef.current) setLukaWindow({ minimized: false, status: "idle" }); }, []);
  useEffect(() => (open ? subscribeLukaRestore(() => { setIsMinimized(false); setTileDismissed(false); }) : undefined), [open]);
  useEffect(() => { if (!open) setIsMinimized(false); }, [open]);
@@ -2819,13 +2868,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  initial={{ x: "100%", opacity: 0.6 }}
  animate={
  isMinimized
- ? { x: 0, y: 24, opacity: 0, scale: 0.98, width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932, transitionEnd: { visibility: "hidden" } }
- : { x: 0, y: 0, opacity: 1, scale: 1, visibility: "visible", width: isFullscreen ? "calc(100vw - 32px)" : isWorkspace ? 640 : 932 }
+ ? { x: 0, y: 24, opacity: 0, scale: 0.98, width: lukaWidth, transitionEnd: { visibility: "hidden" } }
+ : { x: 0, y: 0, opacity: 1, scale: 1, visibility: "visible", width: lukaWidth }
  }
  exit={{ x: "110%", opacity: 0.6 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame")}
- style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
+ style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
  >
  {/* Workspace: a slim left strip keeps the Threads / Workspace switch in the left menu */}
@@ -5286,7 +5335,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  {/* Minimized tile: orb + "Luka", live thread counts; a line opens that thread */}
  <AnimatePresence>
- {isMinimized && !tileDismissed && (
+ {/* LUKA_EXTRAS: bottom-right minimised tile. Frame: minimising shows a count on the header Luka button instead */}
+ {LUKA_EXTRAS && isMinimized && !tileDismissed && (
  <motion.div
  key="la-mini"
  role="region"

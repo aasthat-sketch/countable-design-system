@@ -158,12 +158,16 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  <Button 
  className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${askLukaOpen ? " is-open" : ""}${lukaWindow.status === "working" ? " is-working" : ""}`}
  onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
- aria-label={lukaWindow.status === "working" ? "Luka, a thread is working" : lukaWindow.status === "ready" ? "Luka, a thread is ready" : "Luka"}
+ aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaWindow.status === "working" ? "Luka, a thread is working" : lukaWindow.status === "ready" ? "Luka, a thread is ready" : "Luka"}
  >
  <span className="luka-hdr-sweep" aria-hidden="true" />
  <span className="luka-hdr-orb" aria-hidden="true" />
  Luka
- {(lukaWindow.status === "working" || lukaWindow.status === "ready") && (
+ {/* Minimised: a small count of threads working or needing attention (a dot when there are none) */}
+ {lukaWindow.minimized && (
+ <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
+ )}
+ {!lukaWindow.minimized && (lukaWindow.status === "working" || lukaWindow.status === "ready") && (
  <span
  aria-hidden="true"
  className={`luka-hdr-badge${lukaWindow.status === "working" ? " is-working" : ""}`}

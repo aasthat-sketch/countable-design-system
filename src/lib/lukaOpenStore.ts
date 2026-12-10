@@ -51,16 +51,16 @@ export function subscribeLukaConfig(fn: (c: LukaOpenConfig | null) => void): () 
 // ── Window state — lets the platform header show a status badge and restore a minimized Luka ──
 
 export type LukaStatus = 'idle' | 'working' | 'ready' | 'needs-input';
-export interface LukaWindowState { minimized: boolean; status: LukaStatus }
+export interface LukaWindowState { minimized: boolean; status: LukaStatus; /** threads working or needing attention, shown on the header button while minimised */ count?: number }
 
-let _window: LukaWindowState = { minimized: false, status: 'idle' };
+let _window: LukaWindowState = { minimized: false, status: 'idle', count: 0 };
 const _windowListeners = new Set<(w: LukaWindowState) => void>();
 
 export const getLukaWindow = () => _window;
 
 export function setLukaWindow(patch: Partial<LukaWindowState>) {
  const next = { ..._window, ...patch };
- if (next.minimized === _window.minimized && next.status === _window.status) return;
+ if (next.minimized === _window.minimized && next.status === _window.status && next.count === _window.count) return;
  _window = next;
  _windowListeners.forEach((fn) => fn(_window));
 }

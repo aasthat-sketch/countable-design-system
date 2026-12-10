@@ -2069,3 +2069,27 @@
 /* The picker gives way (client name ellipsizes) so the connection icon always fits */
 .luka-alive.la-frame .la-sub .la-eng { flex: 0 1 auto; min-width: 0; }
 .luka-alive.la-frame .la-sub .la-eng-pick { max-width: 100%; }
+
+/* Minimised Luka: count badge on the platform header's Luka button (outside .luka-alive) */
+.luka-hdr-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  color: #4f46e5;
+  border: 1.5px solid #4f46e5;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: la-count-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.luka-hdr-count.is-dot { min-width: 10px; width: 10px; height: 10px; padding: 0; top: -2px; right: -2px; }
+@keyframes la-count-in { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .luka-hdr-count { animation: none; } }
