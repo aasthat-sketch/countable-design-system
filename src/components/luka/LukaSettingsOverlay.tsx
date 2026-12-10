@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getLukaPrefs, setLukaPrefs, type LukaPrefs } from "@/components/luka/lukaPrefs";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -137,14 +138,17 @@ const FieldLabel = ({ title, sub }: { title: string; sub?: string }) => (
 const Toggle = ({
  checked,
  onChange,
+ labelledBy,
 }: {
  checked: boolean;
  onChange: (v: boolean) => void;
+ labelledBy?: string;
 }) => (
  <button
  type="button"
  role="switch"
  aria-checked={checked}
+ aria-labelledby={labelledBy}
  onClick={() => onChange(!checked)}
  className="relative h-6 w-11 rounded-full transition-colors"
  style={{
@@ -156,6 +160,43 @@ const Toggle = ({
  style={{ left: 2, transform: checked ? "translateX(20px)" : "translateX(0)" }}
  />
  </button>
+);
+
+/** Two-choice segmented control */
+const Segmented = <T extends string>({
+ value,
+ options,
+ onChange,
+ label,
+}: {
+ value: T;
+ options: { value: T; label: string }[];
+ onChange: (v: T) => void;
+ label: string;
+}) => (
+ <div role="radiogroup" aria-label={label} className="inline-flex p-0.5 rounded-[10px] shrink-0" style={{ background: "hsl(220 15% 95%)", border: "1px solid hsl(220 20% 90%)" }}>
+ {options.map((o) => {
+ const on = o.value === value;
+ return (
+ <button
+ key={o.value}
+ type="button"
+ role="radio"
+ aria-checked={on}
+ onClick={() => onChange(o.value)}
+ className="min-w-[92px] px-3 py-1.5 rounded-[8px] text-[12.5px] transition-colors duration-200"
+ style={{
+ background: on ? "hsl(0 0% 100%)" : "transparent",
+ color: on ? "hsl(222 35% 14%)" : "hsl(222 15% 45%)",
+ fontWeight: on ? 600 : 500,
+ boxShadow: on ? "0 1px 2px rgba(24,27,31,0.08), 0 0 0 1px hsl(220 20% 88%)" : "none",
+ }}
+ >
+ {o.label}
+ </button>
+ );
+ })}
+ </div>
 );
 
 const DELIVERY_OPTIONS = ["Email", "Platform", "Both"];
@@ -799,8 +840,39 @@ const PromptVaultPanel = () => {
 
 const GeneralTab = () => {
  const [vaultOpen, setVaultOpen] = useState(false);
+ const [prefs, setPrefs] = useState<LukaPrefs>(() => getLukaPrefs());
+ const update = (patch: Partial<LukaPrefs>) => { setLukaPrefs(patch); setPrefs((p) => ({ ...p, ...patch })); };
+ const rowTitle = { color: "hsl(222 35% 14%)" };
+ const rowSub = { color: "hsl(222 15% 50%)" };
  return (
  <div className="space-y-5">
+
+ {/* Opening Luka: default size, default mode, engagement filter */}
+ <Section title="Opening Luka" description="How Luka looks when you open it.">
+ <div className="flex items-center justify-between gap-6 py-2">
+ <div>
+ <div className="text-[13px] font-semibold" style={rowTitle}>Default size</div>
+ <div className="text-[12px]" style={rowSub}>Side opens Luka next to your work. Full fills the page.</div>
+ </div>
+ <Segmented label="Default size" value={prefs.size} onChange={(size) => update({ size })} options={[{ value: "side", label: "Side" }, { value: "full", label: "Full" }]} />
+ </div>
+ <div className="flex items-center justify-between gap-6 py-4" style={{ borderTop: "1px solid hsl(220 20% 94%)" }}>
+ <div>
+ <div className="text-[13px] font-semibold" style={rowTitle}>Default mode</div>
+ <div className="text-[12px]" style={rowSub}>Where Luka starts.</div>
+ </div>
+ <Segmented label="Default mode" value={prefs.mode} onChange={(mode) => update({ mode })} options={[{ value: "threads", label: "Threads" }, { value: "workspace", label: "Workspace" }]} />
+ </div>
+ <div className="flex items-center justify-between gap-6 pt-4" style={{ borderTop: "1px solid hsl(220 20% 94%)" }}>
+ <div>
+ <div id="ls-autofilter" className="text-[13px] font-semibold" style={rowTitle}>Filter to the current engagement automatically</div>
+ <div className="text-[12px]" style={rowSub}>Inside an engagement, Luka selects it for you.</div>
+ </div>
+ <span className="shrink-0 inline-flex">
+ <Toggle labelledBy="ls-autofilter" checked={prefs.autoFilter} onChange={(autoFilter) => update({ autoFilter })} />
+ </span>
+ </div>
+ </Section>
 
  {/* Profile */}
  <Section title="Profile" description="Personalize how Luka recognizes and addresses you.">

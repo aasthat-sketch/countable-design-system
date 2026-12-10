@@ -109,6 +109,7 @@ import {
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
+import { getLukaPrefs, subscribeLukaPrefs } from "@/components/luka/lukaPrefs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -1399,9 +1400,9 @@ export function AskLukaOverlay({
  return () => { if (pap501AnalyzingTimerRef.current) clearTimeout(pap501AnalyzingTimerRef.current); };
  }, [open, pap501Mode, pap501IsRegenerate]);
 
- // Inside an engagement the picker is set automatically (and follows the page)
+ // Inside an engagement the picker is set automatically (and follows the page), unless turned off in Settings
  useEffect(() => {
- if (!open) return;
+ if (!open || !getLukaPrefs().autoFilter) return;
  const id = currentEngagementId || routeEngagementId();
  if (!id) return;
  const eng = loadEngagements().find((e) => e.id === id);
@@ -1411,6 +1412,7 @@ export function AskLukaOverlay({
  // Auto-select the current engagement when opening
  useEffect(() => {
  if (!open || selectedEngagement) return;
+ if (!getLukaPrefs().autoFilter && !autoFillMode && !pap501Mode) return;
  // Prefer direct ID match from currentEngagementId prop
  if (currentEngagementId) {
  const byId = ENGAGEMENTS.find(e => e.id === currentEngagementId);
@@ -2057,7 +2059,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (isPopoutWindow.current) return;
  try {
  const last = JSON.parse(localStorage.getItem(LUKA_LAST_KEY) || "null");
- if (!last) return;
+ if (!last) {
+ // Nothing remembered yet: open in the Settings defaults
+ const prefs = getLukaPrefs();
+ setActiveTab(prefs.mode);
+ setIsFullscreen(prefs.mode === "workspace" || prefs.size === "full");
+ return;
+ }
  if (typeof last.expanded === "boolean") setIsFullscreen(last.expanded);
  if (last.tab === "threads" || last.tab === "workspace") setActiveTab(last.tab);
  if (typeof last.threadId === "string" && [...pinnedThreads, ...recentThreads].some((t) => t.id === last.threadId)) setActiveThreadId(last.threadId);
@@ -2068,6 +2076,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!lastRestored.current || isPopoutWindow.current) return;
  try { localStorage.setItem(LUKA_LAST_KEY, JSON.stringify({ expanded: isFullscreen, tab: activeTab, threadId: activeThreadId })); } catch { /* ignore */ }
  }, [isFullscreen, activeTab, activeThreadId]);
+
+ // Changing default size or mode in Settings takes effect the next time Luka opens
+ const prefsPending = useRef(false);
+ useEffect(() => subscribeLukaPrefs(() => { prefsPending.current = true; }), []);
+ useEffect(() => {
+ if (!open || !prefsPending.current || standalone) return;
+ prefsPending.current = false;
+ const prefs = getLukaPrefs();
+ threadsFullscreenRef.current = prefs.size === "full";
+ setActiveTab(prefs.mode);
+ setIsFullscreen(prefs.mode === "workspace" || prefs.size === "full");
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [open]);
 
  const handleFullscreen = useCallback(() => {
  setIsFullscreen((prev) => !prev);
@@ -2555,7 +2576,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }, [open, isMinimized, lukaStatus, tileWorking.length, tileAttention.length]);
  useEffect(() => () => { if (publishedRef.current) setLukaWindow({ minimized: false, status: "idle" }); }, []);
  useEffect(() => (open ? subscribeLukaRestore(() => { setIsMinimized(false); setTileDismissed(false); }) : undefined), [open]);
- useEffect(() => { if (!open) setIsMinimized(false); }, [open]);
+ useEffect(() => { if (!open) { setIsMinimized(false); setSettingsOpen(false); } }, [open]);
  useEffect(() => { if (!isMinimized) setTileDismissed(false); }, [isMinimized]);
 
  /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
