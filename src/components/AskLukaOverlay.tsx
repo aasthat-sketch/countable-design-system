@@ -2041,7 +2041,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (ro && content) ro.observe(content);
  return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
  }, [open]);
- const lukaWidth = standalone ? chrome.vw : isFullscreen ? chrome.vw - chrome.left - LUKA_GAP * 2 : Math.round(chrome.vw * 0.55);
+ // Default: 55% of the screen, but never under 720px (thread list ~292px + the chat column's 420px floor),
+ // and never wider than the space right of the platform left menu
+ const LUKA_MIN_W = 720;
+ const lukaAvail = chrome.vw - chrome.left - LUKA_GAP * 2;
+ const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail : Math.min(lukaAvail, Math.max(LUKA_MIN_W, Math.round(chrome.vw * 0.55)));
 
  /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
  const LUKA_LAST_KEY = "luka-last-v1";
