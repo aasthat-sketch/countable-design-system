@@ -1574,7 +1574,7 @@ const FeedbackForm = () => {
  className="block text-[12.5px] font-semibold mb-2"
  style={{ color: "hsl(222 35% 14%)" }}
  >
- Describe your issue or tell us how can we improve?{" "}
+ Describe the issue or idea{" "}
  <span style={{ color: "hsl(0 75% 55%)" }}>*</span>
  </label>
  <textarea
