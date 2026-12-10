@@ -11,6 +11,11 @@
  * - Thread Details button and the Details side panel
  * - Thread search in the rail and the collapsed rail flyout
  * - TB mapping question cards in the "Trial balance mapping FY2025" thread
+ * - Chat clean-up: "Worked for" lines, finished step lists, source lines,
+ *   file cards, reference chips, prompt chips and reply cards are hidden, so
+ *   messages are plain text and tables (CSS, via the .la-frame class)
+ * - Model picker shows modes (Auto, Fast, Deep thinking), no vendor or model names
+ * - The line under the composer reads "Luka can make mistakes. Always review what I present."
  *
  * Set to true to bring them all back.
  */

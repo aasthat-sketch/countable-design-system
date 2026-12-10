@@ -1953,3 +1953,49 @@
 /* ---------- Middle header: tabs run to the divider so the active underline sits on it ---------- */
 .luka-alive .la-bar > .la-seg { align-self: stretch; }
 .luka-alive .la-bar > .la-seg button { height: 100%; }
+
+/* ---------- Message hover actions: Copy, Edit ---------- */
+.luka-alive .la-msg-acts {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  align-items: center;
+  margin-top: 2px;
+  opacity: 0;
+  transition: opacity 150ms var(--la-ease);
+}
+.luka-alive .la-msg-acts.is-end { justify-content: flex-end; }
+.luka-alive .la-msg:hover .la-msg-acts,
+.luka-alive .la-msg:focus-within .la-msg-acts { opacity: 1; }
+@media (hover: none) { .luka-alive .la-msg-acts { opacity: 1; } }
+.luka-alive .la-msg-act {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--la-icon);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-msg-act:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .la-msg-act:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-msg-act svg.lucide { width: 14px; height: 14px; }
+/* The actions row sits under the message, so tighten the gap it adds */
+.luka-alive .la-convo .la-msg { gap: 0; }
+.luka-alive .la-convo .la-reply.la-msg > .la-reply-card + .la-msg-acts { margin-top: 2px; }
+
+/* ---------- Frame build (LUKA_EXTRAS off): messages are plain text and tables ---------- */
+/* Info lines, tags and detail chips are hidden; the code stays */
+.luka-alive.la-frame .la-run-note:not(.is-working):has(.la-avatar),
+.luka-alive.la-frame .la-done-steps,
+.luka-alive.la-frame .la-reply-src,
+.luka-alive.la-frame .la-refs,
+.luka-alive.la-frame .la-convo .la-file-card,
+.luka-alive.la-frame .la-msg-chips,
+.luka-alive.la-frame .la-wchips,
+.luka-alive.la-frame .la-tb-ask .la-ri-dot { display: none; }
+.luka-alive.la-frame .la-tb-ask { font-weight: 400; color: var(--la-text-2); }
+.luka-alive.la-frame .la-tb-table tr.is-pending td { background: none; }
+/* Replies drop the card: text and table sit on the page */
+.luka-alive.la-frame .la-reply-card { background: none; border: 0; box-shadow: none; padding: 0; }
+.luka-alive.la-frame .la-reply { gap: 0; }

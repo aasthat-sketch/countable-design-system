@@ -24,6 +24,7 @@ import { PBCRequestFlow } from "@/components/luka/PBCRequestFlow";
 import { RichTextToolbar } from "@/components/RichTextToolbar";
 import {
  X,
+ Copy,
  Menu,
  Minus,
  Maximize2,
@@ -742,6 +743,40 @@ interface ThreadRowProps {
 
 const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
 
+/* Hover actions under each message: Copy, and Edit (drops the text back in the composer) */
+const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (t: string) => void; align?: "start" | "end" }) => {
+ const [copied, setCopied] = useState(false);
+ useEffect(() => {
+ if (!copied) return;
+ const t = window.setTimeout(() => setCopied(false), 1500);
+ return () => window.clearTimeout(t);
+ }, [copied]);
+ const copy = () => {
+ navigator.clipboard?.writeText(text).then(() => setCopied(true), () => toast.error("Couldn't copy"));
+ };
+ return (
+ <div className={cn("la-msg-acts", align === "end" && "is-end")}>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-msg-act" aria-label={copied ? "Copied" : "Copy"} onClick={copy}>
+ {copied ? <Check size={14} strokeWidth={2} /> : <Copy size={14} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>{copied ? "Copied" : "Copy"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-msg-act" aria-label="Edit" onClick={() => onEdit(text)}>
+ <Pencil size={14} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>Edit</p></TooltipContent>
+ </Tooltip>
+ </div>
+ );
+};
+const tableText = (cols: string[], rows: (string | number)[][]) => [cols, ...rows].map((r) => r.join("\t")).join("\n");
+
 const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename }: ThreadRowProps) => {
  const [editing, setEditing] = useState(false);
  const [draft, setDraft] = useState(thread.name);
@@ -1418,6 +1453,17 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const hasLoadedWorkspace = useRef(false);
  const threadsFullscreenRef = useRef(false);
  const inputRef = useRef<HTMLTextAreaElement>(null);
+ // Edit on a message: put its text back in the composer, caret at the end
+ const editIntoComposer = (text: string) => {
+ setInputValue(text);
+ setShowPromptWindow(false);
+ requestAnimationFrame(() => {
+ const el = inputRef.current;
+ if (!el) return;
+ el.focus();
+ el.setSelectionRange(text.length, text.length);
+ });
+ };
  const [activityEntries, setActivityEntries] = useState<ActivityEntry[]>([]);
  const [activityMinimized, setActivityMinimized] = useState(false);
  const [isActivityProcessing, setIsActivityProcessing] = useState(false);
@@ -1426,7 +1472,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [originalPrompt, setOriginalPrompt] = useState<string | null>(null);
  const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
  const [enhanceCount, setEnhanceCount] = useState(0);
- const [selectedModel, setSelectedModel] = useState("GPT-5.4 Pro");
+ const [selectedModel, setSelectedModel] = useState(LUKA_EXTRAS ? "GPT-5.4 Pro" : "Auto");
  const [showModelDropdown, setShowModelDropdown] = useState(false);
  const [hoveredModelIndex, setHoveredModelIndex] = useState(-1);
  const modelDropdownRef = useRef<HTMLDivElement>(null);
@@ -1601,6 +1647,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  },
  ];
 
+ /* Frame build (LUKA_EXTRAS off): modes only, no vendor or model names */
+ const modeGroups = [
+ {
+ ecosystem: "",
+ icon: null as React.ReactNode,
+ models: [
+ { name: "Auto", desc: "Picks the depth for each task", badge: "" },
+ { name: "Fast", desc: "Quick answers", badge: "" },
+ { name: "Deep thinking", desc: "Careful, step-by-step analysis", badge: "" },
+ ],
+ },
+ ];
+ const pickerGroups = LUKA_EXTRAS ? modelGroups : modeGroups;
  const allModels = modelGroups.flatMap(g => g.models);
 
  // Close model dropdown on outside click
@@ -2687,7 +2746,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }
  exit={{ x: "110%", opacity: 0.6 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
- className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview")}
+ className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame")}
  style={{ top: 70, right: 16, bottom: 16, maxWidth: "calc(100vw - 32px)", pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
  >
@@ -3797,24 +3856,28 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  className="flex items-start gap-3"
  >
  <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />
- <p className="flex-1 text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+ <div className="la-msg flex-1 min-w-0">
+ <p className="text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif", margin: 0 }}>
  {msg.text}
  </p>
+ <MsgActions text={msg.text} onEdit={editIntoComposer} />
+ </div>
  </motion.div>
  ) : (
  <motion.div
  initial={{ opacity: 0, x: 12 }}
  animate={{ opacity: 1, x: 0 }}
  transition={{ duration: 0.25 }}
- className="flex justify-end"
+ className="la-msg flex flex-col items-end"
  >
  <div className="la-msg-u">
  {msg.text}
  </div>
+ <MsgActions text={msg.text} onEdit={editIntoComposer} align="end" />
  </motion.div>
  )}
  {msg.role === "luka" && msg.chips?.length && i === lastChipsIdx && !aiConversationTyping && (
- <div className="flex flex-wrap gap-2 pl-11">
+ <div className="la-msg-chips flex flex-wrap gap-2 pl-11">
  {msg.chips.map((prompt) => (
  <motion.button
  key={prompt}
@@ -3861,18 +3924,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="flex-1 flex flex-col luka-chat-body la-convo" aria-live="polite" style={{ position: "relative" }}>
  {demoMsgs.map((m, i) =>
  m.role === "user" ? (
- <div key={i} className="flex flex-col items-end gap-1.5">
+ <div key={i} className="la-msg flex flex-col items-end gap-1.5">
  {m.refs && m.refs.length > 0 && (
  <div className="la-refs is-sent">
  {m.refs.map((ref) => <span key={ref} className="la-ref"><FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}</span>)}
  </div>
  )}
  <div className="la-msg-u">{m.text}</div>
+ <MsgActions text={m.text} onEdit={editIntoComposer} align="end" />
  </div>
  ) : m.role === "stopped" ? (
  <div key={i} className="la-run-note">Stopped after {m.after}s</div>
  ) : m.role === "tbmap" ? (
- <div key={i} className="la-reply la-tb">
+ <div key={i} className="la-reply la-tb la-msg">
  {tbStep < TB_STEPS.length ? (
  <div className="la-steps" role="status" aria-label="Luka is working">
  {TB_STEPS.map((label, si) => (
@@ -3887,7 +3951,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ) : (
  <>
  <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for 4s</div>
- <div className="la-steps is-done" aria-label="Steps">
+ <div className="la-steps is-done la-done-steps" aria-label="Steps">
  {TB_STEPS.map((label) => (
  <div key={label} className="la-step is-done"><span className="la-step-ic" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>{label}</div>
  ))}
@@ -3984,11 +4048,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </motion.button>
  )}
  </motion.div>
+ {(() => {
+ const open = TB_QUESTIONS.filter((q) => !tbAnswers[q.acct]).length;
+ const status = open === 0 ? `All ${TB_TOTAL} accounts mapped. Debits equal credits.` : `Mapped ${TB_TOTAL - open} of ${TB_TOTAL} accounts. ${open} need${open === 1 ? "s" : ""} your call.`;
+ const rows = TB_ROWS.map((r) => [r.acct, r.name, r.bal, r.to || tbAnswers[r.acct] || "Needs your call", tbAnswers[r.acct] ? "Confirmed" : r.conf]);
+ return <MsgActions text={`${status}\n\n${tableText(["Account", "Name", "Balance", "Mapped to", "Confidence"], rows)}`} onEdit={editIntoComposer} />;
+ })()}
  </>
  )}
  </div>
  ) : (
- <div key={i} className="la-reply">
+ <div key={i} className="la-reply la-msg">
  <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
  <div className="la-reply-card">
  <p>{m.reply.intro}</p>
@@ -4021,6 +4091,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  })()}
  </div>
+ <MsgActions text={`${m.reply.intro}\n\n${tableText(m.reply.cols, m.reply.rows)}`} onEdit={editIntoComposer} />
  </div>
  ),
  )}
@@ -4344,7 +4415,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </motion.button>
  </TooltipTrigger>
  <TooltipContent side="top" sideOffset={6} className="la-tooltip">
- Change AI model
+ {LUKA_EXTRAS ? "Change AI model" : "Change mode"}
  </TooltipContent>
  </Tooltip>
 
@@ -4369,20 +4440,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }}
  >
  <div style={{ padding: "10px 12px 6px", fontSize: 11, fontWeight: 600, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.05em" }}>
- Select Model
+ {LUKA_EXTRAS ? "Select Model" : "Mode"}
  </div>
  <div style={{ padding: "0 0 6px", maxHeight: 380, overflowY: "auto", scrollbarWidth: "none" }}>
- {modelGroups.map((group, gi) => (
- <div key={group.ecosystem}>
+ {pickerGroups.map((group, gi) => (
+ <div key={group.ecosystem || gi}>
  {gi > 0 && <div style={{ height: 1, background: "hsl(var(--border) / 0.5)", margin: "4px 12px" }} />}
- <div
+ {group.ecosystem && <div
  style={{ padding: "6px 12px", margin: "2px 6px", borderRadius: 6, fontSize: 10, fontWeight: 600, color: "hsl(var(--muted-foreground) / 0.7)", letterSpacing: "0.04em", display: "flex", alignItems: "center", gap: 5, transition: "background 0.15s ease, color 0.15s ease", cursor: "default" }}
  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--muted) / 0.5)"; e.currentTarget.style.color = "hsl(var(--muted-foreground))"; }}
  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "hsl(var(--muted-foreground) / 0.7)"; }}
  >
  {group.icon}
  {group.ecosystem}
- </div>
+ </div>}
  {group.models.map((model) => {
  const isSelected = selectedModel === model.name;
  return (
@@ -4407,7 +4478,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = "transparent"; }}
  >
  <span style={{ flex: 1, textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{model.name}</span>
- <span style={{
+ {!model.badge && <span style={{ fontSize: 12, color: "#6b7280", whiteSpace: "nowrap" }}>{model.desc}</span>}
+ {model.badge && <span style={{
  fontSize: 10,
  fontWeight: 500,
  padding: "2px 6px",
@@ -4419,7 +4491,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  flexShrink: 0,
  }}>
  {model.badge}
- </span>
+ </span>}
  <div style={{ width: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
  {isSelected && <Check size={14} strokeWidth={2.5} style={{ color: "#0C2D55" }} />}
  </div>
@@ -4586,7 +4658,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  </div>
  </div>
- <div className="la-hint">Type / for prompts</div>
+ <div className="la-hint">{LUKA_EXTRAS ? "Type / for prompts" : "Luka can make mistakes. Always review what I present."}</div>
  </div>
  )}
  </>
