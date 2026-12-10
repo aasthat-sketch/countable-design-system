@@ -2055,3 +2055,17 @@
 .luka-alive .la-ws-strip .la-mode.is-strip { border-bottom: 0; }
 /* The switch names the mode, so the flyout's "Threads" title is not shown next to it */
 .luka-alive.la-frame .la-fly-title { display: none; }
+
+/* ---------- Frame top bar: the engagement picker only ---------- */
+.luka-alive.la-frame .la-eng-pick-l { display: flex; align-items: baseline; gap: 0; min-width: 0; max-width: 340px; white-space: nowrap; }
+.luka-alive.la-frame .la-eng-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.luka-alive.la-frame .la-eng-pick-ye { flex: none; color: var(--la-text-2); font-weight: 400; white-space: pre; }
+.luka-alive.la-frame .la-eng-pick.is-empty { padding: 0 8px; gap: 4px; }
+/* Accounting connection: one small icon, green dot, name on hover */
+.luka-alive .la-conn { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px; }
+.luka-alive .la-conn img { width: 18px; height: 18px; display: block; }
+.luka-alive .la-conn-dot { position: absolute; right: 1px; bottom: 1px; width: 7px; height: 7px; border-radius: 999px; background: #16a34a; box-shadow: 0 0 0 2px var(--la-panel-bg); }
+.luka-alive .la-conn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* The picker gives way (client name ellipsizes) so the connection icon always fits */
+.luka-alive.la-frame .la-sub .la-eng { flex: 0 1 auto; min-width: 0; }
+.luka-alive.la-frame .la-sub .la-eng-pick { max-width: 100%; }

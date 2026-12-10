@@ -1,11 +1,13 @@
 import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from "react";
 import { setLukaOpen, subscribeLukaConfig } from "@/lib/lukaOpenStore";
 import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
-import { loadEngagements } from "@/store/engagementsStore";
+import { loadEngagements, getEngagementMeta } from "@/store/engagementsStore";
 
 import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaActivityPanel";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
+import xeroIcon from "@/assets/xero-logo.svg";
+import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
  Tooltip,
@@ -743,6 +745,26 @@ interface ThreadRowProps {
 
 const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
 
+/* Accounting connection for an engagement: engagement meta, then saved connectors, then demo data */
+const DEMO_CONNECTION: Record<string, "xero" | "quickbooks"> = { "AUD-NPM-Dec312025": "xero", "AUD-SL-Mar312024": "quickbooks" };
+const engagementConnection = (id: string): "xero" | "quickbooks" | null => {
+ try {
+ const p = getEngagementMeta(id)?.sourceProvider;
+ if (p === "xero" || p === "quickbooks") return p;
+ const raw = localStorage.getItem(`connectors-${id}`);
+ const apps = (raw ? JSON.parse(raw) : []).join(" ").toLowerCase();
+ if (apps.includes("xero")) return "xero";
+ if (apps.includes("quickbooks") || apps.includes("qbo")) return "quickbooks";
+ } catch { /* demo storage only */ }
+ return DEMO_CONNECTION[id] ?? null;
+};
+// Inside an engagement page (/engagements/:id) Luka picks that engagement
+const routeEngagementId = () => {
+ if (typeof window === "undefined") return null;
+ const m = window.location.pathname.match(/\/engagements\/([^/]+)/);
+ return m ? decodeURIComponent(m[1]) : null;
+};
+
 /* Hover actions under each message: Copy, and Edit (drops the text back in the composer) */
 const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (t: string) => void; align?: "start" | "end" }) => {
  const [copied, setCopied] = useState(false);
@@ -1375,6 +1397,15 @@ export function AskLukaOverlay({
  return () => { if (pap501AnalyzingTimerRef.current) clearTimeout(pap501AnalyzingTimerRef.current); };
  }, [open, pap501Mode, pap501IsRegenerate]);
 
+ // Inside an engagement the picker is set automatically (and follows the page)
+ useEffect(() => {
+ if (!open) return;
+ const id = currentEngagementId || routeEngagementId();
+ if (!id) return;
+ const eng = loadEngagements().find((e) => e.id === id);
+ if (eng) setSelectedEngagement({ client: eng.client, id: eng.id, yearEnd: eng.yearEnd, status: eng.status === "New" ? "New" : "Active" });
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [open, currentEngagementId, typeof window !== "undefined" ? window.location.pathname : ""]);
  // Auto-select the current engagement when opening
  useEffect(() => {
  if (!open || selectedEngagement) return;
@@ -3076,12 +3107,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <button
  type="button"
  onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
- className="la-eng-pick"
+ className={cn("la-eng-pick", !LUKA_EXTRAS && !selectedEngagement && "is-empty")}
  aria-haspopup="listbox"
  aria-expanded={showEngagementTray}
+ aria-label={selectedEngagement ? `Engagement: ${selectedEngagement.client}${selectedEngagement.yearEnd ? `, year end ${selectedEngagement.yearEnd}` : ""}` : "Choose engagement"}
+ title={selectedEngagement ? `${selectedEngagement.client}${selectedEngagement.yearEnd ? ` · ${selectedEngagement.yearEnd}` : ""}` : undefined}
  >
  <Briefcase size={14} strokeWidth={1.5} />
- {selectedEngagement ? (
+ {!LUKA_EXTRAS ? (
+ /* Frame: client and year end on one line; no ID, no "All engagements" */
+ selectedEngagement ? (
+ <span className="la-eng-pick-l"><span className="la-eng-pick-name">{selectedEngagement.client}</span>{selectedEngagement.yearEnd && <span className="la-eng-pick-ye"> · {selectedEngagement.yearEnd}</span>}</span>
+ ) : null
+ ) : selectedEngagement ? (
  <span className="la-eng-pick-l">
  <span className="la-eng-pick-name">{selectedEngagement.client}</span>
  <span className="la-eng-pick-id">{selectedEngagement.id}</span>
@@ -3151,7 +3189,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-eng-ic"><Building2 size={14} strokeWidth={1.5} /></span>
  <span className="la-eng-txt">
  <span className="la-eng-name">{e.client}</span>
- <span className="la-eng-id">{e.id}</span>
+ <span className="la-eng-id">{LUKA_EXTRAS ? e.id : e.yearEnd}</span>
  </span>
  {isCurrent(e) && <Check size={14} strokeWidth={2} className="la-eng-check" />}
  </button>
@@ -3164,7 +3202,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  })()}
  </AnimatePresence>
  </div>
- {openThreadInfo && (
+ {/* Thread title and meta line: frame shows only the engagement picker in this bar */}
+ {LUKA_EXTRAS && openThreadInfo && (
  <div className="la-thread-head">
  {editingThreadTitle ? (
  <input
@@ -3209,6 +3248,23 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const connStr = connApps.join(" ").toLowerCase();
  const isXero = src.includes("xero") || connStr.includes("xero");
  const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
+ if (!LUKA_EXTRAS) {
+ // Frame: one small icon with a green "connected" dot; the name shows on hover only
+ const conn = isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
+ if (!conn) return null;
+ const name = conn === "xero" ? "Xero" : "QuickBooks";
+ return (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <span className="la-conn" tabIndex={0} aria-label={`Connected to ${name}`}>
+ <img src={conn === "xero" ? xeroIcon : quickbooksIcon} alt="" />
+ <span className="la-conn-dot" aria-hidden="true" />
+ </span>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{name}</p></TooltipContent>
+ </Tooltip>
+ );
+ }
  if (isXero) return <img src={xeroLogo} alt="Xero" className="h-[18px] w-auto object-contain shrink-0" />;
  if (isQBO) return <img src={quickbooksLogo} alt="QuickBooks" className="h-[20px] w-auto object-contain shrink-0" />;
  return null;
