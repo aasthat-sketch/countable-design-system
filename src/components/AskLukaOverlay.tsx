@@ -2727,7 +2727,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  const renderThreadList = () => (() => {
  const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase(); // LUKA_EXTRAS: no filter without search
- const match = (t: ThreadItem) => !q || t.name.toLowerCase().includes(q);
+ // Frame: the engagement picker filters the list (threads with no engagement stay visible)
+ const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
+ const match = (t: ThreadItem) => (!q || t.name.toLowerCase().includes(q)) && (!engFilter || !t.eng || t.eng === engFilter);
  const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
  const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
  const visibleRecents = q || showAllRecents ? recents : recents.slice(0, 8);
@@ -2766,6 +2768,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  {q && pinned.length === 0 && recents.length === 0 && (
  <div className="la-empty-note">No threads match “{threadSearch.trim()}”</div>
+ )}
+ {!q && engFilter && pinned.length === 0 && recents.length === 0 && (
+ <div className="la-empty-note">No threads for this engagement yet</div>
  )}
  {!q && recents.length > 8 && (
  <button type="button" className="la-show-more" onClick={() => setShowAllRecents((v) => !v)}>
