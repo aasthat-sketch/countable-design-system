@@ -2793,22 +2793,46 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-usage-a-pct" aria-hidden="true">{usagePct}%</span>
  </div>
  );
+ // B: like Claude Code's usage limits: a small ring that opens a panel of limits, each with when it resets
+ const USAGE_LIMITS = [
+ { label: "Daily · you", reset: "Resets at 12:00 AM", pct: 62 },
+ { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePct },
+ ];
+ const usageTone = (pct: number) => (pct >= 90 ? "is-high" : pct >= 75 ? "is-warn" : "");
+ const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
  const renderUsageGaugeB = (className: string) => (
  <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={setUsageMiniOpen}>
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button type="button" className={className} aria-label={`Usage, ${usagePct}% of credits used`} aria-expanded={usageMiniOpen}>
- <Gauge size={16} strokeWidth={1.5} />
+ <button type="button" className={cn(className, usageTone(usagePeak))} aria-label={`Usage limits, highest ${usagePeak}% used`} aria-expanded={usageMiniOpen}>
+ <svg className="la-usage-ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+ <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" className="la-usage-ring-bg" />
+ <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" strokeLinecap="round" className="la-usage-ring-fg"
+ strokeDasharray={`${(usagePeak / 100) * 2 * Math.PI * 6} ${2 * Math.PI * 6}`} transform="rotate(-90 8 8)" />
+ </svg>
  </button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
  {!usageMiniOpen && <TooltipContent side="top" sideOffset={6} className="la-tooltip"><p>Usage</p></TooltipContent>}
  </Tooltip>
  <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="right" align="end" sideOffset={20} collisionPadding={16} className="la-usage-mini" aria-label="Credit usage">
- <span className="la-usage-mini-num">{usagePct}%</span>
- <span className="la-usage-mini-bar" role="meter" aria-label="Credits used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usagePct}><span style={{ width: `${usagePct}%` }} /></span>
+ <PopoverPrimitive.Content side="right" align="end" sideOffset={20} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
+ <div className="la-usage-mini-head">
+ <span className="la-usage-mini-title">Your usage limits · Firm</span>
+ <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }); }}>
+ See all <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+ </button>
+ </div>
+ {USAGE_LIMITS.map((l) => (
+ <div key={l.label} className={cn("la-usage-mini-row", usageTone(l.pct))}>
+ <div className="la-usage-mini-line">
+ <span className="la-usage-mini-lbl">{l.label}</span>
+ <span className="la-usage-mini-meta">{l.reset}<span className="la-usage-mini-pct">{l.pct}%</span></span>
+ </div>
+ <span className="la-usage-mini-bar" role="meter" aria-label={`${l.label}, ${l.reset.toLowerCase()}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={l.pct}><span style={{ width: `${l.pct}%` }} /></span>
+ </div>
+ ))}
  </PopoverPrimitive.Content>
  </PopoverPrimitive.Portal>
  </PopoverPrimitive.Root>
