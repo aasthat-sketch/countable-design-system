@@ -2826,7 +2826,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {/* Chat column — shrinks to 40% when doc viewer is open */}
  <div
  ref={chatColRef}
- className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1", !pbcViewingDoc && (filePreview || detailsOpen) && previewView !== "focus" && "has-min")}
+ className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1 min-w-0", !pbcViewingDoc && (filePreview || detailsOpen) && previewView !== "focus" && "has-min")}
  style={
  pbcViewingDoc
  ? { borderColor: "var(--la-line)" }
