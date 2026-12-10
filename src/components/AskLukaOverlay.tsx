@@ -100,6 +100,8 @@ import {
 import "@/components/luka/luka-alive.css";
 import {
  setLukaWindow,
+ isLukaStandalone,
+ LUKA_POPOUT_PATH,
  subscribeLukaRestore,
  LUKA_POPOUT_PARAM,
  LUKA_POPOUT_KEY,
@@ -1966,7 +1968,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  expandInPlace();
  return;
  }
- const url = new URL(window.location.href);
+ // The Luka-only page (no platform top bar or left menu), under the app's base path
+ const url = new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${LUKA_POPOUT_PATH}`, window.location.origin);
  url.searchParams.set(LUKA_POPOUT_PARAM, id);
  // A separate browser window (not a tab), sized to most of the screen
  const pw = Math.min(1440, Math.round(window.screen.availWidth * 0.85));
@@ -2019,7 +2022,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  /* ─── Window geometry: default 55% of the screen; expanded fills the area below the
     platform top bar and right of its left menu (measured live, so it never covers them) ─── */
- const LUKA_GAP = 16;
+ const standalone = useMemo(() => isLukaStandalone(), []);
+ const LUKA_GAP = standalone ? 0 : 16;
  const [chrome, setChrome] = useState(() => ({ top: 54, left: 56, vw: typeof window !== "undefined" ? window.innerWidth : 1440 }));
  useEffect(() => {
  if (!open) return;
@@ -2037,7 +2041,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (ro && content) ro.observe(content);
  return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
  }, [open]);
- const lukaWidth = isFullscreen ? chrome.vw - chrome.left - LUKA_GAP * 2 : Math.round(chrome.vw * 0.55);
+ const lukaWidth = standalone ? chrome.vw : isFullscreen ? chrome.vw - chrome.left - LUKA_GAP * 2 : Math.round(chrome.vw * 0.55);
 
  /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
  const LUKA_LAST_KEY = "luka-last-v1";
@@ -2854,18 +2858,18 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {open && (
  <>
  {/* Backdrop tint — decorative only. Clicking outside never closes Luka; only Close (X) does. */}
- <motion.div
+ {!standalone && <motion.div
  initial={{ opacity: 0 }}
  animate={{ opacity: isMinimized ? 0 : 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.2 }}
  className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)", pointerEvents: "none" }}
  aria-hidden="true"
- />
+ />}
 
  {/* Panel */}
  <motion.div
- initial={{ x: "100%", opacity: 0.6 }}
+ initial={standalone ? false : { x: "100%", opacity: 0.6 }}
  animate={
  isMinimized
  ? { x: 0, y: 24, opacity: 0, scale: 0.98, width: lukaWidth, transitionEnd: { visibility: "hidden" } }
@@ -2873,7 +2877,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }
  exit={{ x: "110%", opacity: 0.6 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
- className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame")}
+ className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
  style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
  >
@@ -2976,15 +2980,15 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {/* Luka window controls — far top-right of the whole window, in every view state.
  X only hides Luka; the thread and preview state stay as they are. */}
  <div className="la-winctl">
- <Tooltip>
+ {!standalone && <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
  <Minus size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
+ </Tooltip>}
+ {!standalone && <Tooltip>
  <TooltipTrigger asChild>
  <button
  type="button"
@@ -2998,8 +3002,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
+ </Tooltip>}
+ {(!standalone || previewActive) && <Tooltip>
  <TooltipTrigger asChild>
  <button
  type="button"
@@ -3011,10 +3015,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
- </Tooltip>
+ </Tooltip>}
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label="Close">
+ <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label={standalone ? "Close window" : "Close"}>
  <X size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>

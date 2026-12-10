@@ -2093,3 +2093,6 @@
 .luka-hdr-count.is-dot { min-width: 10px; width: 10px; height: 10px; padding: 0; top: -2px; right: -2px; }
 @keyframes la-count-in { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .luka-hdr-count { animation: none; } }
+
+/* Popped out: Luka is the whole browser window, so no floating-card frame */
+.luka-alive.la-standalone { border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }

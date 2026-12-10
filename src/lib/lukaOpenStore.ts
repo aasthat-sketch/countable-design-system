@@ -84,4 +84,7 @@ export function subscribeLukaRestore(fn: () => void): () => void {
 
 /** Query param a popped-out tab carries; its value keys a state snapshot in localStorage. */
 export const LUKA_POPOUT_PARAM = 'lukaPopout';
+/** Route of the Luka-only page a popped-out window opens (no platform chrome). */
+export const LUKA_POPOUT_PATH = 'luka';
+export const isLukaStandalone = () => typeof window !== 'undefined' && new RegExp(`/${LUKA_POPOUT_PATH}/?$`).test(window.location.pathname);
 export const LUKA_POPOUT_KEY = 'luka:popout:';
