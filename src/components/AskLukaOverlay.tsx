@@ -108,7 +108,7 @@ import {
  type LukaStatus,
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
-import { LUKA_EXTRAS, lukaSwitchVariant } from "@/components/luka/lukaFlags";
+import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -2754,6 +2754,35 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  /* ─── Threads / Workspace switch in the left menu. A: icons only, B: icon + short label ─── */
  const switchVariant = useMemo(() => lukaSwitchVariant(), []);
+ const usageVariant = useMemo(() => lukaUsageVariant(), []);
+ /* Frame usage. A: thin meter + percentage, no sentence. B: gauge icon that opens a compact panel beside the menu. */
+ const [usageMiniOpen, setUsageMiniOpen] = useState(false);
+ const renderUsageMeterA = () => (
+ <div className="la-usage-a" role="meter" aria-label="Firm credits used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usagePct} aria-valuetext={`${usagePct}%`}>
+ <span className="la-meter" aria-hidden="true"><span style={{ width: `${usagePct}%` }} /></span>
+ <span className="la-usage-a-pct" aria-hidden="true">{usagePct}%</span>
+ </div>
+ );
+ const renderUsageGaugeB = (className: string) => (
+ <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={setUsageMiniOpen}>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <PopoverPrimitive.Trigger asChild>
+ <button type="button" className={className} aria-label={`Usage, ${usagePct}% of credits used`} aria-expanded={usageMiniOpen}>
+ <Gauge size={16} strokeWidth={1.5} />
+ </button>
+ </PopoverPrimitive.Trigger>
+ </TooltipTrigger>
+ {!usageMiniOpen && <TooltipContent side="top" sideOffset={6} className="la-tooltip"><p>Usage</p></TooltipContent>}
+ </Tooltip>
+ <PopoverPrimitive.Portal>
+ <PopoverPrimitive.Content side="right" align="end" sideOffset={20} collisionPadding={16} className="la-usage-mini" aria-label="Credit usage">
+ <span className="la-usage-mini-num">{usagePct}%</span>
+ <span className="la-usage-mini-bar" role="meter" aria-label="Credits used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usagePct}><span style={{ width: `${usagePct}%` }} /></span>
+ </PopoverPrimitive.Content>
+ </PopoverPrimitive.Portal>
+ </PopoverPrimitive.Root>
+ );
  const switchTab = (id: "threads" | "workspace") => {
  setActiveTab((prevTab) => {
  if (id === "workspace" && prevTab !== "workspace") {
@@ -2843,9 +2872,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </span>
  </button>
  )}
+ {!LUKA_EXTRAS && usageVariant === "A" && renderUsageMeterA()}
+ {!LUKA_EXTRAS && usageVariant === "B" ? (
+ <div className="la-settings-row">
  <button type="button" onClick={() => openSettings()}>
  <Settings size={16} strokeWidth={1.5} />Settings
  </button>
+ {renderUsageGaugeB("la-usage-b")}
+ </div>
+ ) : (
+ <button type="button" onClick={() => openSettings()}>
+ <Settings size={16} strokeWidth={1.5} />Settings
+ </button>
+ )}
  <button type="button">
  <HelpCircle size={16} strokeWidth={1.5} />Help
  </button>
@@ -2954,7 +2993,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-fly-list-in">{renderThreadList()}</div>
  </div>
  <div className="la-fly-foot">
- {renderUsagePopover(
+ {/* Collapsed strip: B keeps its gauge icon; A's meter needs the full menu width */}
+ {!LUKA_EXTRAS && usageVariant === "B" && renderUsageGaugeB("la-fly-row la-usage-b-fly")}
+ {LUKA_EXTRAS && renderUsagePopover(
  <button type="button" className="la-fly-row" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
  <span className="la-fly-ico"><Gauge size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Usage</span>

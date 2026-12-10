@@ -2096,3 +2096,33 @@
 
 /* Popped out: Luka is the whole browser window, so no floating-card frame */
 .luka-alive.la-standalone { border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
+
+/* ── Usage, option A: thin meter above Settings with only the percentage ── */
+.luka-alive .la-usage-a { display: flex; align-items: center; gap: 10px; padding: 6px 12px 10px; }
+.luka-alive .la-usage-a .la-meter { flex: 1; height: 3px; }
+.luka-alive .la-usage-a-pct { flex: none; font-size: 12px; line-height: 16px; color: #6b7076; font-variant-numeric: tabular-nums; }
+
+/* ── Usage, option B: gauge icon beside Settings; compact panel beside the left menu ── */
+.luka-alive .la-settings-row { display: flex; align-items: center; gap: 4px; }
+.luka-alive .la-settings-row > button:first-child { flex: 1; min-width: 0; }
+.luka-alive.luka-alive .la-rail-foot button.la-usage-b { flex: none; width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 8px; }
+.luka-alive.luka-alive .la-rail-foot button.la-usage-b[aria-expanded="true"] { background: var(--la-tint-5); }
+.la-usage-mini.la-usage-mini {
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 168px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  border: 1px solid #e6e7e9;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(24, 27, 31, 0.12);
+  font-family: inherit;
+  animation: la-usage-mini-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.la-usage-mini .la-usage-mini-num { font-size: 22px; font-weight: 600; line-height: 28px; color: #181b1f; font-variant-numeric: tabular-nums; }
+.la-usage-mini .la-usage-mini-bar { display: block; position: relative; height: 6px; border-radius: 999px; background: rgba(24, 27, 31, 0.08); overflow: hidden; }
+.la-usage-mini .la-usage-mini-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #5b5fdb; }
+@keyframes la-usage-mini-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .la-usage-mini.la-usage-mini { animation: none; } }

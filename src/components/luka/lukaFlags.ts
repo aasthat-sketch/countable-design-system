@@ -32,3 +32,13 @@ export const lukaSwitchVariant = (): "A" | "B" => {
   const q = new URLSearchParams(window.location.search).get("switch")?.toUpperCase();
   return q === "A" || q === "B" ? q : LUKA_SWITCH_VARIANT;
 };
+
+/** Usage in the left menu (frame). A: thin meter above Settings with only the percentage.
+ *  B: no meter; a small gauge icon next to Settings opens a compact panel beside the menu.
+ *  Override in the URL with ?usage=a or ?usage=b. */
+export const LUKA_USAGE_VARIANT: "A" | "B" = "A";
+export const lukaUsageVariant = (): "A" | "B" => {
+  if (typeof window === "undefined") return LUKA_USAGE_VARIANT;
+  const q = new URLSearchParams(window.location.search).get("usage")?.toUpperCase();
+  return q === "A" || q === "B" ? q : LUKA_USAGE_VARIANT;
+};
