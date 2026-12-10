@@ -103,6 +103,7 @@ import {
  type LukaStatus,
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
+import { LUKA_EXTRAS } from "@/components/luka/lukaFlags";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -303,7 +304,7 @@ const SEED_CONVOS: Record<string, DemoMsg[]> = {
  role: "luka",
  workedFor: 6,
  reply: {
- intro: "Here's the workpaper, built from the statement and GL 1010. You can edit it in the preview.",
+ intro: `Here's the workpaper, built from the statement and GL 1010.${LUKA_EXTRAS ? " You can edit it in the preview." : ""}`, // LUKA_EXTRAS: editing copy
  cols: ["Sheet", "Rows", "Difference"],
  rows: [["Bank reconciliation", "4 items", "$0"]],
  source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
@@ -2557,7 +2558,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
 
  const renderThreadList = () => (() => {
- const q = threadSearch.trim().toLowerCase();
+ const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase(); // LUKA_EXTRAS: no filter without search
  const match = (t: ThreadItem) => !q || t.name.toLowerCase().includes(q);
  const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
  const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
@@ -2611,6 +2612,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const renderRailBody = () => (
  <div className="flex flex-col h-full" style={{ width: 291 }}>
  <div className="la-rail-top">
+ {/* LUKA_EXTRAS: thread search */}
+ {LUKA_EXTRAS && (
  <label className="la-search">
  <Search size={14} strokeWidth={1.5} />
  <input
@@ -2623,6 +2626,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  />
  <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
  </label>
+ )}
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
@@ -2638,7 +2642,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
 
  <div className="la-rail-foot">
- {renderUsagePopover(
+ {/* LUKA_EXTRAS: usage row and popover */}
+ {LUKA_EXTRAS && renderUsagePopover(
  <button type="button" className="la-usage-btn" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
  <Gauge size={16} strokeWidth={1.5} />
  <span className="la-usage-txt">
@@ -2719,6 +2724,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">New thread</span>
  </button>
+ {/* LUKA_EXTRAS: thread search (collapsed rail flyout) */}
+ {LUKA_EXTRAS && (
  <div className="la-fly-row is-search">
  <button type="button" className="la-fly-ico" aria-label="Search" onClick={focusRailSearch}>
  <Search size={16} strokeWidth={1.5} />
@@ -2734,6 +2741,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onChange={(e) => setThreadSearch(e.target.value)}
  />
  </div>
+ )}
  {/* Strip-only jumps: they fold away as the rail opens, so the open rail goes search → Pinned → Recents */}
  <div className="la-fly-jump">
  <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
@@ -3100,7 +3108,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  />
  </div>
  )}
- {openThreadInfo && (
+ {/* LUKA_EXTRAS: thread Details button */}
+ {LUKA_EXTRAS && openThreadInfo && (
  <Tooltip>
  <TooltipTrigger asChild>
  <button
@@ -3913,6 +3922,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </table>
  </div>
  <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />Showing {TB_ROWS.length} of {TB_TOTAL} accounts · Source: Trial balance Dec 31, 2025 · AUD-NPM-Dec312025</div>
+ {/* LUKA_EXTRAS: TB mapping question cards */}
+ {LUKA_EXTRAS && (
  <div className="la-tb-qs">
  {TB_QUESTIONS.map((q) => {
  const answer = tbAnswers[q.acct];
@@ -3953,6 +3964,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  })}
  </div>
+ )}
  {tbResolved && (
  <motion.button
  type="button"
@@ -4776,9 +4788,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-file-page-head">
  <div>
  <div className="la-file-page-title">{fpSheet.title}</div>
- <div className="la-file-page-sub">Sheet 1 · click a cell to edit, drag or Shift-click to select a range</div>
+ <div className="la-file-page-sub">{LUKA_EXTRAS ? "Sheet 1 · click a cell to edit, drag or Shift-click to select a range" : "Sheet 1"}</div>
  </div>
  </div>
+ {/* LUKA_EXTRAS: Excel editing. Off, the grid is display only (inert) */}
+ <div style={{ display: "contents" }} {...(!LUKA_EXTRAS ? { inert: "" } : {})}>
  <WorkpaperGrid
  key={wpKey}
  grid={wpGrid}
@@ -4790,7 +4804,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  />
  </div>
  </div>
- {/* Quick edit bar: floats at the bottom centre of the preview */}
+ </div>
+ {/* Quick edit bar: floats at the bottom centre of the preview. LUKA_EXTRAS: hidden when off */}
+ {LUKA_EXTRAS && (
  <div className="la-qe-bar" role="toolbar" aria-label="Quick edit" onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
  {([
  { label: "Bold", icon: Bold, on: wpAllBold, run: () => wpFormat((c) => ({ ...c, b: !wpAllBold })) },
@@ -4881,6 +4897,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="top" sideOffset={8} className="la-tooltip"><p>{wpSel ? `Ask about ${wpRangeLabel(wpSel)}` : "Ask about this file"}</p></TooltipContent>
  </Tooltip>
  </div>
+ )}
  </>
  ) : (
  <StatementBody key={`${filePreview.name}-${filePreview.version}`} file={filePreview} version={filePreview.version} />
@@ -4890,7 +4907,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </>
  )}
  {/* Thread Details: the same side slot as the preview; its width animates 0 ↔ 320px (200ms) */}
- {openThreadInfo && !pbcViewingDoc && (
+ {/* LUKA_EXTRAS: Details side panel */}
+ {LUKA_EXTRAS && openThreadInfo && !pbcViewingDoc && (
  <aside
  id="la-details-sheet"
  className={cn("la-details", detailsOpen && "is-open")}
