@@ -43,6 +43,7 @@ import {
  Building2,
  Layers,
  Search,
+ ListFilter,
  ChevronDown,
  PlusCircle,
  Pin,
@@ -120,6 +121,9 @@ import {
  DropdownMenuContent,
  DropdownMenuItem,
  DropdownMenuTrigger,
+ DropdownMenuSub,
+ DropdownMenuSubContent,
+ DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -203,22 +207,22 @@ const fmtDateTime = (d: Date) =>
 
 // Demo data only: engagement IDs and live statuses for the thread list.
 const initialPinnedThreads: ThreadItem[] = [
- { id: "p1", name: "Capital Asset Amortization", eng: "COM-QB-Dec312025", status: "working", createdAt: new Date(2026, 4, 28, 9, 14), lastActivityAt: hoursAgo(2) },
- { id: "p2", name: "Generate Variance Analysis", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 26, 15, 42), lastActivityAt: hoursAgo(26) },
- { id: "p3", name: "Summarise Uploaded Report", eng: "COM-CAS-Dec312024", createdAt: new Date(2026, 4, 22, 11, 5), lastActivityAt: hoursAgo(72) },
+ { id: "p1", name: "Capital Asset Amortization", eng: "AUD-NPM-Dec312025", status: "working", createdAt: new Date(2026, 4, 28, 9, 14), lastActivityAt: hoursAgo(2) },
+ { id: "p2", name: "Generate Variance Analysis", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 26, 15, 42), lastActivityAt: hoursAgo(26) },
+ { id: "p3", name: "Summarise Uploaded Report", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 22, 11, 5), lastActivityAt: hoursAgo(9 * 24) },
 ];
 
 const initialRecentThreads: ThreadItem[] = [
  { id: "tbm", name: "Trial balance mapping FY2025", eng: "AUD-NPM-Dec312025", status: "needs-input", createdAt: new Date(2026, 11, 8, 9, 40), lastActivityAt: hoursAgo(0.4) },
  { id: "r0", name: "Bank Reconciliation: October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
- { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
- { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
- { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
- { id: "r4", name: "Capital Asset Amortization", eng: "COM-QB-Dec312024", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(28) },
- { id: "r5", name: "Summarise Uploaded Report", eng: "COM-CHE-Dec252024", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(50) },
- { id: "r6", name: "Bank To Trial Balance", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(76) },
+ { id: "r1", name: "Run Client Health Check", eng: "AUD-US-Dec312024", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
+ { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(3 * 24) },
+ { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(6 * 24) },
+ { id: "r4", name: "Amortization schedule FY2024", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(12 * 24) },
+ { id: "r5", name: "Summarise Q3 management report", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(18 * 24) },
+ { id: "r6", name: "Bank To Trial Balance", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(24 * 24) },
  { id: "r7", name: "Account Reconciliation", eng: "COM-PSP-Dec312023", createdAt: new Date(2026, 4, 25, 13, 24), lastActivityAt: hoursAgo(98) },
- { id: "r8", name: "Notes Generator", eng: "COM-OTH-Dec312024", createdAt: new Date(2026, 4, 24, 11, 9), lastActivityAt: hoursAgo(120) },
+ { id: "r8", name: "Notes from the trial balance", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 24, 11, 9), lastActivityAt: hoursAgo(40 * 24) },
 ];
 
 const formatRelative = (d: Date) => {
@@ -284,6 +288,13 @@ const demoReplyFor = (prompt: string, eng: string): DemoReply => {
  rows: [["Equipment", "$842,000", "20% DB", "$96,400"], ["Vehicles", "$210,500", "30% DB", "$38,100"], ["Computers", "$62,000", "3 yr SL", "$20,670"]],
  source: src("Fixed asset register"),
  };
+ if (/aged|receivable/.test(p))
+ return {
+ intro: "Receivables are mostly current. Three customers have balances over 90 days.",
+ cols: ["Customer", "Current", "61–90 days", "Over 90 days"],
+ rows: [["Coastal Freight Partners", "$84,200", "$6,100", "$12,450"], ["Delta Cold Storage", "$41,900", "-", "$8,730"], ["Pinecrest Marine Supply", "$22,600", "$3,400", "$5,120"]],
+ source: src("AR aging Dec 31, 2024"),
+ };
  return {
  intro: "Here's a quick summary of what I found.",
  cols: ["Metric", "Current", "Prior", "Change"],
@@ -348,6 +359,13 @@ SEED_CONVOS[TB_THREAD_ID] = [
  { role: "user", text: "Map the trial balance to the financial statements" },
  { role: "tbmap" },
 ];
+
+// Searchable text of a demo message (chat search matches names and content)
+const demoMsgText = (m: DemoMsg): string =>
+ m.role === "user" ? m.text
+ : m.role === "luka" ? [m.reply.intro, ...m.reply.cols, ...m.reply.rows.flat(), m.reply.source, m.reply.file?.name ?? ""].join(" ")
+ : m.role === "tbmap" ? ["Trial balance mapping", TB_FILE.name, ...TB_QUESTIONS.map((q) => q.name)].join(" ")
+ : "";
 
 const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
  { role: "user", text: t.name },
@@ -2660,6 +2678,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
  const [railPeek, setRailPeek] = useState(false);
+ // Left panel search and filters (demo data only)
+ const [railSearchOpen, setRailSearchOpen] = useState(false);
+ const [railQuery, setRailQuery] = useState("");
+ const [railRange, setRailRange] = useState<7 | 30 | null>(null);
+ const [railClient, setRailClient] = useState<string | null>(null);
+ const railQueryRef = useRef<HTMLInputElement>(null);
+ const railSearchBtnRef = useRef<HTMLButtonElement>(null);
+ const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
  const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2834,14 +2860,22 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
 
  const renderThreadList = () => (() => {
- const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase(); // LUKA_EXTRAS: no filter without search
+ const q = (LUKA_EXTRAS ? threadSearch : railQuery).trim().toLowerCase();
  // Frame: the engagement picker filters the list (threads with no engagement stay visible)
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
- const match = (t: ThreadItem) => (!q || t.name.toLowerCase().includes(q)) && (!engFilter || !t.eng || t.eng === engFilter);
+ // Frame: search matches the chat name and its content, within the active date and client filters
+ const since = railRange ? Date.now() - railRange * 86_400_000 : 0;
+ const textOf = (t: ThreadItem) => [t.name, clientOfEng(t.eng), ...(convos[t.id] ?? seedConvo(t)).map(demoMsgText)].join(" ").toLowerCase();
+ const filtering = !LUKA_EXTRAS && (!!q || !!railRange || !!railClient);
+ const match = (t: ThreadItem) => (!q || (LUKA_EXTRAS ? t.name.toLowerCase().includes(q) : textOf(t).includes(q)))
+ && (!engFilter || !t.eng || t.eng === engFilter)
+ && (!railRange || t.lastActivityAt.getTime() >= since)
+ && (!railClient || clientOfEng(t.eng) === railClient);
  const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
  const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
- const visibleRecents = q || showAllRecents ? recents : recents.slice(0, 8);
+ const visibleRecents = q || filtering || showAllRecents ? recents : recents.slice(0, 8);
  const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
+ if (filtering && pinned.length === 0 && recents.length === 0) return <div className="la-empty-note" role="status">No chats found</div>;
  return (
  <>
  {pinned.length > 0 && (
@@ -2880,7 +2914,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {!q && engFilter && pinned.length === 0 && recents.length === 0 && (
  <div className="la-empty-note">No threads for this engagement yet</div>
  )}
- {!q && recents.length > 8 && (
+ {!q && !filtering && recents.length > 8 && (
  <button type="button" className="la-show-more" onClick={() => setShowAllRecents((v) => !v)}>
  <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
  {showAllRecents ? "Show less" : "Show more"}
@@ -3005,6 +3039,159 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  { id: "workspace", label: "Workspace", icon: Zap },
  ] as const;
  // where: "rail" = the open menu's top row; "strip" = the 64px collapsed strip (stacked)
+ // Frame: left panel top. Threads / Workspaces switch, then [New thread] [search] [filter], then the search and filter bar
+ const MODE_SHORT: Record<"threads" | "workspace", string> = { threads: "Threads", workspace: "Workspaces" };
+ const openRailSearch = () => {
+ setRailSearchOpen(true);
+ requestAnimationFrame(() => railQueryRef.current?.focus());
+ };
+ const closeRailSearch = () => {
+ setRailSearchOpen(false);
+ setRailQuery("");
+ requestAnimationFrame(() => railSearchBtnRef.current?.focus());
+ };
+ const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
+ const railFilterOn = !!railRange || !!railClient;
+ const renderModeSeg = () => (
+ <div className="la-seg2" role="tablist" aria-label="Luka mode">
+ {MODE_TABS.map(({ id, icon: Icon }) => (
+ <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={cn("la-seg2-btn", activeTab === id && "is-on")} onClick={() => switchTab(id)}>
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ <span>{MODE_SHORT[id]}</span>
+ </button>
+ ))}
+ </div>
+ );
+ // Collapsed: only the active mode's icon; clicking it switches mode
+ const renderModeOne = (where: "fly" | "ws") => {
+ const cur = MODE_TABS.find((m) => m.id === activeTab) ?? MODE_TABS[0];
+ const other = cur.id === "threads" ? "workspace" : "threads";
+ const Icon = cur.icon;
+ return (
+ <div className="la-mode is-strip la-mode-one">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className={where === "fly" ? "la-mode-btn la-nav-row is-on la-strip-only" : "la-strip-btn is-on"} aria-label={`${MODE_SHORT[cur.id]}. Switch to ${MODE_SHORT[other]}`} onClick={() => switchTab(other)}>
+ {where === "fly" ? <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span> : <Icon size={18} strokeWidth={1.5} aria-hidden="true" />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Switch to {MODE_SHORT[other]}</p></TooltipContent>
+ </Tooltip>
+ </div>
+ );
+ };
+ const renderRailTools = () => (
+ <div className="la-tools">
+ <button type="button" className="la-new-c" onClick={handleNewThread}>
+ <Plus size={16} strokeWidth={1.75} aria-hidden="true" />New thread
+ </button>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button ref={railSearchBtnRef} type="button" className={cn("la-icon-btn", railSearchOpen && "is-on")} aria-label="Search chats" aria-expanded={railSearchOpen} aria-controls="la-find" onClick={() => (railSearchOpen ? closeRailSearch() : openRailSearch())}>
+ <Search size={18} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Search</p></TooltipContent>
+ </Tooltip>
+ <DropdownMenu>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn ? "Filter chats (filters on)" : "Filter chats"}>
+ <ListFilter size={18} strokeWidth={1.5} />
+ {railFilterOn && <span className="la-filter-dot" aria-hidden="true" />}
+ </button>
+ </DropdownMenuTrigger>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Filter</p></TooltipContent>
+ </Tooltip>
+ <DropdownMenuContent align="end" sideOffset={6} className="min-w-[200px]">
+ {([7, 30] as const).map((d) => (
+ <DropdownMenuItem key={d} onSelect={() => setRailRange((v) => (v === d ? null : d))}>
+ <span className="flex-1 truncate">Last {d} days</span>
+ {railRange === d && <Check size={16} strokeWidth={1.5} className="ml-2 shrink-0" />}
+ </DropdownMenuItem>
+ ))}
+ <DropdownMenuSub>
+ <DropdownMenuSubTrigger><span className="flex-1 truncate">By client</span></DropdownMenuSubTrigger>
+ <DropdownMenuSubContent sideOffset={6} className="min-w-[200px]">
+ {railClients.map((c) => (
+ <DropdownMenuItem key={c} onSelect={() => setRailClient((v) => (v === c ? null : c))}>
+ <span className="flex-1 truncate">{c}</span>
+ {railClient === c && <Check size={16} strokeWidth={1.5} className="ml-2 shrink-0" />}
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuSubContent>
+ </DropdownMenuSub>
+ </DropdownMenuContent>
+ </DropdownMenu>
+ </div>
+ );
+ const renderRailFind = () => (
+ <AnimatePresence initial={false}>
+ {(railSearchOpen || railFilterOn) && (
+ <motion.div
+ key="find"
+ id="la-find"
+ className="la-find"
+ initial={{ height: 0, opacity: 0 }}
+ animate={{ height: "auto", opacity: 1 }}
+ exit={{ height: 0, opacity: 0 }}
+ transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
+ >
+ <div className="la-find-in">
+ {railSearchOpen && (
+ <div className="la-find-field">
+ <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+ <input
+ ref={railQueryRef}
+ type="text"
+ placeholder="Search chats"
+ aria-label="Search chats"
+ value={railQuery}
+ onChange={(e) => setRailQuery(e.target.value)}
+ onKeyDown={(e) => {
+ if (e.key !== "Escape") return;
+ e.preventDefault();
+ e.nativeEvent.stopImmediatePropagation();
+ e.stopPropagation();
+ closeRailSearch();
+ }}
+ />
+ <button type="button" className="la-find-x" aria-label="Clear search" onClick={closeRailSearch}>
+ <X size={14} strokeWidth={1.75} />
+ </button>
+ </div>
+ )}
+ {railFilterOn && (
+ <div className="la-chips" role="list" aria-label="Active filters">
+ {railRange && (
+ <span className="la-chipf" role="listitem">
+ Last {railRange} days
+ <button type="button" aria-label={`Remove filter: Last ${railRange} days`} onClick={() => setRailRange(null)}><X size={12} strokeWidth={1.75} /></button>
+ </span>
+ )}
+ {railClient && (
+ <span className="la-chipf" role="listitem">
+ <span className="truncate">{railClient}</span>
+ <button type="button" aria-label={`Remove filter: ${railClient}`} onClick={() => setRailClient(null)}><X size={12} strokeWidth={1.75} /></button>
+ </span>
+ )}
+ </div>
+ )}
+ </div>
+ </motion.div>
+ )}
+ </AnimatePresence>
+ );
+ const renderPanelTop = (where: "rail" | "fly") => (
+ <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
+ {renderModeSeg()}
+ {renderRailTools()}
+ {renderRailFind()}
+ </div>
+ );
+
  const renderModeSwitch = (where: "rail" | "strip") => (
  <div className={cn("la-mode", `is-${where}`, `is-${switchVariant.toLowerCase()}`)} role="tablist" aria-label="Luka mode">
  {MODE_TABS.map(({ id, label, icon: Icon }) => {
@@ -3361,8 +3548,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  const renderRailBody = () => (
  <div className="flex flex-col h-full" style={{ width: 291 }}>
- <div className="la-rail-top">
- {renderModeSwitch("rail")}
+ {!LUKA_EXTRAS && renderPanelTop("rail")}
+ <div className="la-rail-top" hidden={!LUKA_EXTRAS}>
+ {LUKA_EXTRAS && renderModeSwitch("rail")}
  {/* LUKA_EXTRAS: thread search */}
  {LUKA_EXTRAS && (
  <label className="la-search">
@@ -3387,13 +3575,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
  </Tooltip>
- ) : (
- /* Frame: the pinned menu matches the hover-expanded one: full-width rows, then New thread */
- <button type="button" className="la-fly-row is-new la-nav-new" aria-label="New thread" onClick={handleNewThread}>
- <span className="la-fly-ico"><Plus size={18} strokeWidth={1.5} /></span>
- <span className="la-fly-label">New thread</span>
- </button>
- )}
+ ) : null}
  </div>
 
  <div className="la-reel">
@@ -3479,7 +3661,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {isWorkspace && !isPostAutomation && (
  <aside className="la-rail la-ws-strip" aria-label="Luka menu">
  <div className="la-ws-strip-top" aria-hidden="true" />
- {renderModeSwitch("strip")}
+ {LUKA_EXTRAS ? renderModeSwitch("strip") : renderModeOne("ws")}
  </aside>
  )}
  {/* LHS rail — only show in threads mode */}
@@ -3491,7 +3673,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onPointerEnter={onRailPointerEnter}
  onPointerLeave={onRailPointerLeave}
  // Focus inside the strip opens it, except the footer icons and anything portalled out of it (the usage panel)
- onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons, .la-fly-menu")) openRailPeek(); }}
+ onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons, .la-fly-menu, .la-strip-only")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
  animate={{ width: railCollapsed ? 64 : 292 }}
@@ -3504,17 +3686,31 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <button type="button" className="la-strip-btn la-fly-menu" aria-label={railPeek ? "Close menu" : "Open menu"} aria-expanded={railPeek} onClick={toggleRailPeek}>
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
- <span className="la-fly-label la-fly-title">Threads</span>
+ {LUKA_EXTRAS && <span className="la-fly-label la-fly-title">Threads</span>}
  <button type="button" className="la-strip-btn la-fly-pin la-fly-fade" aria-label="Keep menu open" tabIndex={railPeek ? 0 : -1} onClick={pinRailOpen}>
  <Pin size={16} strokeWidth={1.5} />
  </button>
  </div>
  <div className="la-fly-mid">
- {renderModeSwitch("strip")}
+ {LUKA_EXTRAS && renderModeSwitch("strip")}
+ {/* Frame: collapsed shows the active mode's icon and New thread; hover-expanded shows the full panel top */}
+ {!LUKA_EXTRAS && (railPeek ? renderPanelTop("fly") : (<>
+ {renderModeOne("fly")}
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-fly-row is-new la-strip-only" aria-label="New thread" onClick={handleNewThread}>
+ <span className="la-fly-ico"><Plus size={18} strokeWidth={1.5} /></span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
+ </Tooltip>
+ </>))}
+ {LUKA_EXTRAS && (
  <button type="button" className="la-fly-row is-new" aria-label="New thread" onClick={handleNewThread}>
  <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">New thread</span>
  </button>
+ )}
  {/* LUKA_EXTRAS: thread search (collapsed rail flyout) */}
  {LUKA_EXTRAS && (
  <div className="la-fly-row is-search">

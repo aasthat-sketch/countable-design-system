@@ -2507,3 +2507,69 @@
 .luka-alive.la-frame .luka-thread-item.is-active > span.truncate { color: var(--la-text); font-weight: 500; }
 .luka-alive.la-frame .luka-thread-item.is-active svg.lucide { color: var(--la-text); }
 .luka-alive.la-frame .luka-thread-item:not(.is-active):hover { background: var(--la-tint-5); }
+
+/* ---------- Left panel top: Threads / Workspaces switch, [New thread] [search] [filter], search and filter bar ---------- */
+.luka-alive.la-frame .la-ptop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 291px; flex: none; }
+.luka-alive.la-frame .la-ptop.la-rail-top { padding: 12px 10px; border-bottom: 1px solid var(--la-line); }
+.luka-alive.la-frame .la-fly-mid:has(.la-ptop) { padding: 12px 0 10px; }
+.luka-alive.la-frame .la-ptop.is-fly { padding: 0 10px; }
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive.la-frame .la-ptop.is-fly { animation: la-status-fade 150ms ease-out 200ms both; }
+}
+/* Segmented switch: same height as a list row; the selected option is the only indigo */
+.luka-alive.la-frame .la-seg2 { display: flex; gap: 2px; height: 40px; padding: 3px; border-radius: 8px; background: var(--la-tint-9); }
+.luka-alive.la-frame .la-seg2-btn {
+  flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: 0; border-radius: 6px; background: transparent; color: var(--la-text-2);
+  font-size: 14px; font-weight: 400; white-space: nowrap;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive.la-frame .la-seg2-btn svg.lucide { width: 16px; height: 16px; color: currentColor; flex: none; }
+.luka-alive.la-frame .la-seg2-btn:hover:not(.is-on) { color: var(--la-text); }
+.luka-alive.la-frame .la-seg2-btn.is-on { background: var(--la-white); color: var(--la-accent); font-weight: 500; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); }
+.luka-alive.la-frame .la-seg2-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* New thread (compact, neutral), then search and filter icons on the right */
+.luka-alive.la-frame .la-tools { display: flex; align-items: center; gap: 4px; }
+.luka-alive.la-frame .la-new-c {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 9px; margin-right: auto;
+  border: 1px solid var(--la-field-line); border-radius: 8px; background: var(--la-white);
+  color: var(--la-text); font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive.la-frame .la-new-c svg.lucide { width: 16px; height: 16px; color: currentColor; }
+.luka-alive.la-frame .la-new-c:hover { background: var(--la-pill); }
+.luka-alive.la-frame .la-new-c:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-filter-btn { position: relative; }
+.luka-alive.la-frame .la-filter-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 999px; background: var(--la-accent); box-shadow: 0 0 0 2px var(--la-rail-bg); }
+/* The bar: pushes the list down; height eases open over 180ms (instant under reduced motion) */
+.luka-alive.la-frame .la-find { overflow: hidden; margin-top: -8px; }
+.luka-alive.la-frame .la-find-in { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
+.luka-alive.la-frame .la-find-field {
+  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 10px;
+  border: 1px solid var(--la-field-line); border-radius: 8px; background: var(--la-white); color: var(--la-muted);
+}
+.luka-alive.la-frame .la-find-field:focus-within { border-color: var(--la-border-accent); box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-find-field svg.lucide { width: 16px; height: 16px; flex: none; }
+.luka-alive.la-frame .la-find-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--la-text); }
+.luka-alive.la-frame .la-find-field input::placeholder { color: var(--la-muted); }
+.luka-alive.la-frame .la-find-x { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 0; border-radius: 6px; background: transparent; color: var(--la-text-2); }
+.luka-alive.la-frame .la-find-x:hover { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive.la-frame .la-find-x:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.luka-alive.la-frame .la-chipf {
+  display: inline-flex; align-items: center; gap: 2px; max-width: 100%; height: 28px; padding: 0 3px 0 10px;
+  border-radius: 999px; background: rgba(91, 95, 219, 0.1); color: var(--la-text); font-size: 13px; white-space: nowrap;
+}
+.luka-alive.la-frame .la-chipf button { display: grid; place-items: center; width: 22px; height: 22px; flex: none; border: 0; border-radius: 999px; background: transparent; color: var(--la-text-2); }
+.luka-alive.la-frame .la-chipf button:hover { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive.la-frame .la-chipf button:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* Collapsed strip: New thread is a neutral icon (indigo is kept for the selected state) */
+.luka-alive.luka-alive.la-frame .la-fly .la-fly-row.is-new { background: transparent; box-shadow: none; color: var(--la-text); }
+.luka-alive.luka-alive.la-frame .la-fly .la-fly-row.is-new:hover { background: var(--la-hover-bg); filter: none; }
+.luka-alive.luka-alive.la-frame .la-fly .la-fly-row.is-new svg.lucide { color: var(--la-icon); }
+.luka-alive.la-frame .la-fly .la-fly-row.is-new .la-fly-ico { width: 36px; }
+.luka-alive.la-frame .la-fly-row.is-new:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-rail-top[hidden] { display: none; }
+.luka-alive.luka-alive.la-frame .la-find-field input,
+.luka-alive.luka-alive.la-frame .la-find-field input:focus,
+.luka-alive.luka-alive.la-frame .la-find-field input:focus-visible { border: 0; box-shadow: none; outline: 0; padding: 0; border-radius: 0; background: transparent; }
