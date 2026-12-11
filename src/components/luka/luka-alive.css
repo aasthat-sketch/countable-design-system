@@ -2185,3 +2185,35 @@
 .luka-alive.luka-alive .la-c-row .luka-send-btn { width: 32px; height: 32px; }
 .luka-alive.luka-alive .la-c-row .luka-send-btn svg.lucide { width: 18px; height: 18px; color: #fff; }
 .luka-alive.luka-alive .la-hint { margin-top: 8px; font-size: 12px; line-height: 16px; color: #6b7076; }
+
+/* ---------- Top bar: Client › Engagement + accounting connection (frame build) ---------- */
+/* The row under the top bar no longer holds the picker; it hides when it has nothing left */
+.luka-alive.la-frame .la-sub:not(:has(*)) { display: none; }
+.luka-alive .la-bar-ctx {
+  container: la-ctx / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 2px;
+}
+.luka-alive.la-frame .la-bar-l { flex: 1; }
+.luka-alive .la-bar-ctx .la-eng { flex: 0 1 auto; min-width: 0; }
+.luka-alive .la-bar-ctx .la-eng-pick { max-width: 100%; padding: 0 8px 0 12px; }
+.luka-alive .la-bar-ctx .la-eng-pick-l { max-width: none; align-items: center; gap: 6px; }
+.luka-alive .la-bar-ctx .la-eng-pick-name { flex: 0 1 auto; }
+.luka-alive .la-bar-ctx .la-eng-sep { flex: none; color: var(--la-muted); font-weight: 400; }
+.luka-alive .la-bar-ctx .la-eng-pick-ye { flex: none; font-weight: 400; color: var(--la-text-2); }
+.luka-alive .la-bar-ctx .la-eng-pick > svg.lucide { flex: none; color: var(--la-text-2); }
+/* Official logos, unaltered, at their brand guidelines' smallest on-screen size (one value per brand):
+   Xero logo 40px; QuickBooks symbol 26px. A small green dot shows the connection; the name is in the tooltip. */
+.luka-alive .la-bar-ctx .la-conn { --la-conn-size: 26px; width: var(--la-conn-size); height: var(--la-conn-size); border-radius: 999px; }
+.luka-alive .la-bar-ctx .la-conn.is-xero { --la-conn-size: 40px; }
+.luka-alive .la-bar-ctx .la-conn.is-quickbooks { --la-conn-size: 26px; }
+.luka-alive .la-bar-ctx .la-conn img { width: var(--la-conn-size); height: var(--la-conn-size); object-fit: contain; }
+.luka-alive .la-bar-ctx .la-conn-dot { right: 0; bottom: 0; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--la-panel-bg); }
+/* Narrow: the selector only (client name, truncated); the window controls keep their place */
+@container la-ctx (max-width: 360px) {
+  .luka-alive .la-bar-ctx :is(.la-conn, .la-eng-sep, .la-eng-pick-ye) { display: none; }
+}

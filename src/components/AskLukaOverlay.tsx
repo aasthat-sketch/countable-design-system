@@ -2884,6 +2884,153 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
 
  /* Thread name (click to rename). Frame: shown alone in the header row, with no client, ID or activity line */
+ // "Audit (AUD)" → "Audit"
+ const engagementTypeLabel = (id: string) => loadEngagements().find((e) => e.id === id)?.type?.replace(/\s*\(.*\)\s*$/, "") ?? "";
+ // Engagement picker and accounting connection. Frame: in Luka's top bar; LUKA_EXTRAS: in the context row under it
+ const renderEngagementPicker = () => {
+ const pickBtn = (
+ <button
+ type="button"
+ onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
+ className={cn("la-eng-pick", !LUKA_EXTRAS && !selectedEngagement && "is-empty")}
+ aria-haspopup="listbox"
+ aria-expanded={showEngagementTray}
+ aria-label={selectedEngagement ? `Engagement: ${selectedEngagement.client}${!LUKA_EXTRAS && engagementTypeLabel(selectedEngagement.id) ? `, ${engagementTypeLabel(selectedEngagement.id)}` : ""}${selectedEngagement.yearEnd ? `, year end ${selectedEngagement.yearEnd}` : ""}` : "Choose engagement"}
+{...(LUKA_EXTRAS ? { title: selectedEngagement ? `${selectedEngagement.client}${selectedEngagement.yearEnd ? ` · ${selectedEngagement.yearEnd}` : ""}` : undefined } : {})}
+ >
+ {LUKA_EXTRAS && <Briefcase size={14} strokeWidth={1.5} />}
+ {!LUKA_EXTRAS ? (
+ /* Frame: client and year end on one line; no ID, no "All engagements" */
+ /* Frame: Client › Engagement (type · year end); the ID only in the tooltip */
+ selectedEngagement ? (
+ <span className="la-eng-pick-l">
+ <span className="la-eng-pick-name">{selectedEngagement.client}</span>
+ <span className="la-eng-sep" aria-hidden="true">›</span>
+ <span className="la-eng-pick-ye">{[engagementTypeLabel(selectedEngagement.id), selectedEngagement.yearEnd].filter(Boolean).join(" · ")}</span>
+ </span>
+ ) : <span className="la-eng-pick-l"><span className="la-eng-pick-name">Choose engagement</span></span>
+ ) : selectedEngagement ? (
+ <span className="la-eng-pick-l">
+ <span className="la-eng-pick-name">{selectedEngagement.client}</span>
+ <span className="la-eng-pick-id">{selectedEngagement.id}</span>
+ </span>
+ ) : (
+ <span className="la-eng-pick-l"><span className="la-eng-pick-name">All engagements</span></span>
+ )}
+ <ChevronDown size={14} strokeWidth={1.5} style={{ transition: "transform .2s", transform: showEngagementTray ? "rotate(180deg)" : undefined }} />
+ </button>
+ );
+ return (
+ <div className="la-eng" ref={engagementTrayRef}>
+ {LUKA_EXTRAS || !selectedEngagement ? pickBtn : (
+ <Tooltip>
+ <TooltipTrigger asChild>{pickBtn}</TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{selectedEngagement.client} · {selectedEngagement.id}</p></TooltipContent>
+ </Tooltip>
+ )}
+ <AnimatePresence>
+ {showEngagementTray && (() => {
+ const q = engagementSearch.toLowerCase().trim();
+ const list = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
+ const close = () => { setShowEngagementTray(false); setEngagementSearch(""); };
+ const pick = (e: typeof ENGAGEMENTS[number] | null) => { setSelectedEngagement(e); close(); };
+ const isCurrent = (e: typeof ENGAGEMENTS[number]) => !!selectedEngagement && selectedEngagement.id === e.id && selectedEngagement.client === e.client;
+ return (
+ <motion.div
+ key="eng-menu"
+ className="la-eng-menu"
+ role="dialog"
+ aria-label="Choose engagement"
+ initial={{ opacity: 0, y: -4 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: -4 }}
+ transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+ if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+ e.preventDefault();
+ const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
+ const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+ const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
+ if (next < 0) (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus();
+ else opts[next]?.focus();
+ }}
+ >
+ <label className="la-eng-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ autoFocus
+ value={engagementSearch}
+ onChange={(e) => setEngagementSearch(e.target.value)}
+ onKeyDown={(e) => { if (e.key === "Enter" && list[0]) pick(list[0]); }}
+ placeholder="Search engagements"
+ aria-label="Search engagements"
+ />
+ </label>
+ <div role="listbox" aria-label="Engagements">
+ {!q && (
+ <button type="button" role="option" aria-selected={!selectedEngagement} className={cn("la-eng-opt la-eng-all", !selectedEngagement && "is-current")} onClick={() => pick(null)}>
+ <span className="la-eng-ic"><Layers size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt"><span className="la-eng-name">All engagements</span></span>
+ {!selectedEngagement && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ )}
+ <div className="la-eng-list">
+ {list.map((e, i) => (
+ <button
+ key={`${e.id}-${i}`}
+ type="button"
+ role="option"
+ aria-selected={isCurrent(e)}
+ className={cn("la-eng-opt", isCurrent(e) && "is-current")}
+ onClick={() => pick(e)}
+ >
+ <span className="la-eng-ic"><Building2 size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt">
+ <span className="la-eng-name">{e.client}</span>
+ <span className="la-eng-id">{LUKA_EXTRAS ? e.id : e.yearEnd}</span>
+ </span>
+ {isCurrent(e) && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ ))}
+ {list.length === 0 && <div className="la-eng-empty">No engagements match “{engagementSearch.trim()}”</div>}
+ </div>
+ </div>
+ </motion.div>
+ );
+ })()}
+ </AnimatePresence>
+ </div>
+ );
+ };
+ const renderConnection = () => (() => {
+ const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
+ const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
+ const connApps: string[] = connRaw ? JSON.parse(connRaw) : [];
+ const connStr = connApps.join(" ").toLowerCase();
+ const isXero = src.includes("xero") || connStr.includes("xero");
+ const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
+ if (!LUKA_EXTRAS) {
+ // Frame: one small icon with a green "connected" dot; the name shows on hover only
+ const conn = isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
+ if (!conn) return null;
+ const name = conn === "xero" ? "Xero" : "QuickBooks";
+ return (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <span className={cn("la-conn", `is-${conn}`)} tabIndex={0} aria-label={`Connected to ${name}`}>
+ <img src={conn === "xero" ? xeroIcon : quickbooksIcon} alt="" />
+ <span className="la-conn-dot" aria-hidden="true" />
+ </span>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{name}</p></TooltipContent>
+ </Tooltip>
+ );
+ }
+ if (isXero) return <img src={xeroLogo} alt="Xero" className="h-[18px] w-auto object-contain shrink-0" />;
+ if (isQBO) return <img src={quickbooksLogo} alt="QuickBooks" className="h-[20px] w-auto object-contain shrink-0" />;
+ return null;
+ })();
  const renderThreadTitle = () => !openThreadInfo ? null : (
  <>
  {editingThreadTitle ? (
@@ -3199,8 +3346,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open Workspace</p></TooltipContent>
  </Tooltip>
  ) : null}
- {!LUKA_EXTRAS && activeTab === "threads" && openThreadInfo && (
- <div className="la-bar-thread">{renderThreadTitle()}</div>
+ {/* Frame: Client › Engagement, then the accounting connection. Nothing else (the window controls float on the right) */}
+ {!LUKA_EXTRAS && activeTab === "threads" && (
+ <div className="la-bar-ctx">
+ {renderEngagementPicker()}
+ {renderConnection()}
+ </div>
  )}
  </div>
 
@@ -3288,105 +3439,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <>
  {/* Context bar */}
  <div className="la-sub">
- <div className="la-eng" ref={engagementTrayRef}>
- <button
- type="button"
- onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
- className={cn("la-eng-pick", !LUKA_EXTRAS && !selectedEngagement && "is-empty")}
- aria-haspopup="listbox"
- aria-expanded={showEngagementTray}
- aria-label={selectedEngagement ? `Engagement: ${selectedEngagement.client}${selectedEngagement.yearEnd ? `, year end ${selectedEngagement.yearEnd}` : ""}` : "Choose engagement"}
- title={selectedEngagement ? `${selectedEngagement.client}${selectedEngagement.yearEnd ? ` · ${selectedEngagement.yearEnd}` : ""}` : undefined}
- >
- <Briefcase size={14} strokeWidth={1.5} />
- {!LUKA_EXTRAS ? (
- /* Frame: client and year end on one line; no ID, no "All engagements" */
- selectedEngagement ? (
- <span className="la-eng-pick-l"><span className="la-eng-pick-name">{selectedEngagement.client}</span>{selectedEngagement.yearEnd && <span className="la-eng-pick-ye"> · {selectedEngagement.yearEnd}</span>}</span>
- ) : null
- ) : selectedEngagement ? (
- <span className="la-eng-pick-l">
- <span className="la-eng-pick-name">{selectedEngagement.client}</span>
- <span className="la-eng-pick-id">{selectedEngagement.id}</span>
- </span>
- ) : (
- <span className="la-eng-pick-l"><span className="la-eng-pick-name">All engagements</span></span>
- )}
- <ChevronDown size={14} strokeWidth={1.5} style={{ transition: "transform .2s", transform: showEngagementTray ? "rotate(180deg)" : undefined }} />
- </button>
- <AnimatePresence>
- {showEngagementTray && (() => {
- const q = engagementSearch.toLowerCase().trim();
- const list = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
- const close = () => { setShowEngagementTray(false); setEngagementSearch(""); };
- const pick = (e: typeof ENGAGEMENTS[number] | null) => { setSelectedEngagement(e); close(); };
- const isCurrent = (e: typeof ENGAGEMENTS[number]) => !!selectedEngagement && selectedEngagement.id === e.id && selectedEngagement.client === e.client;
- return (
- <motion.div
- key="eng-menu"
- className="la-eng-menu"
- role="dialog"
- aria-label="Choose engagement"
- initial={{ opacity: 0, y: -4 }}
- animate={{ opacity: 1, y: 0 }}
- exit={{ opacity: 0, y: -4 }}
- transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}
- onKeyDown={(e) => {
- if (e.key === "Escape") { e.stopPropagation(); close(); return; }
- if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
- e.preventDefault();
- const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
- const i = opts.indexOf(document.activeElement as HTMLButtonElement);
- const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
- if (next < 0) (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus();
- else opts[next]?.focus();
- }}
- >
- <label className="la-eng-search">
- <Search size={14} strokeWidth={1.5} />
- <input
- autoFocus
- value={engagementSearch}
- onChange={(e) => setEngagementSearch(e.target.value)}
- onKeyDown={(e) => { if (e.key === "Enter" && list[0]) pick(list[0]); }}
- placeholder="Search engagements"
- aria-label="Search engagements"
- />
- </label>
- <div role="listbox" aria-label="Engagements">
- {!q && (
- <button type="button" role="option" aria-selected={!selectedEngagement} className={cn("la-eng-opt la-eng-all", !selectedEngagement && "is-current")} onClick={() => pick(null)}>
- <span className="la-eng-ic"><Layers size={14} strokeWidth={1.5} /></span>
- <span className="la-eng-txt"><span className="la-eng-name">All engagements</span></span>
- {!selectedEngagement && <Check size={14} strokeWidth={2} className="la-eng-check" />}
- </button>
- )}
- <div className="la-eng-list">
- {list.map((e, i) => (
- <button
- key={`${e.id}-${i}`}
- type="button"
- role="option"
- aria-selected={isCurrent(e)}
- className={cn("la-eng-opt", isCurrent(e) && "is-current")}
- onClick={() => pick(e)}
- >
- <span className="la-eng-ic"><Building2 size={14} strokeWidth={1.5} /></span>
- <span className="la-eng-txt">
- <span className="la-eng-name">{e.client}</span>
- <span className="la-eng-id">{LUKA_EXTRAS ? e.id : e.yearEnd}</span>
- </span>
- {isCurrent(e) && <Check size={14} strokeWidth={2} className="la-eng-check" />}
- </button>
- ))}
- {list.length === 0 && <div className="la-eng-empty">No engagements match “{engagementSearch.trim()}”</div>}
- </div>
- </div>
- </motion.div>
- );
- })()}
- </AnimatePresence>
- </div>
+ {LUKA_EXTRAS && renderEngagementPicker()}
  {/* Thread title and meta line (extras). Frame: the name sits alone in the header row above */}
  {LUKA_EXTRAS && openThreadInfo && (
  <div className="la-thread-head">
@@ -3401,34 +3454,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  </div>
  )}
- {(() => {
- const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
- const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
- const connApps: string[] = connRaw ? JSON.parse(connRaw) : [];
- const connStr = connApps.join(" ").toLowerCase();
- const isXero = src.includes("xero") || connStr.includes("xero");
- const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
- if (!LUKA_EXTRAS) {
- // Frame: one small icon with a green "connected" dot; the name shows on hover only
- const conn = isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
- if (!conn) return null;
- const name = conn === "xero" ? "Xero" : "QuickBooks";
- return (
- <Tooltip>
- <TooltipTrigger asChild>
- <span className="la-conn" tabIndex={0} aria-label={`Connected to ${name}`}>
- <img src={conn === "xero" ? xeroIcon : quickbooksIcon} alt="" />
- <span className="la-conn-dot" aria-hidden="true" />
- </span>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{name}</p></TooltipContent>
- </Tooltip>
- );
- }
- if (isXero) return <img src={xeroLogo} alt="Xero" className="h-[18px] w-auto object-contain shrink-0" />;
- if (isQBO) return <img src={quickbooksLogo} alt="QuickBooks" className="h-[20px] w-auto object-contain shrink-0" />;
- return null;
- })()}
+ {LUKA_EXTRAS && renderConnection()}
  
  {/* Minimized activity badge */}
  {(activeFlow === "account-reconciliation" || activeFlow === "tax-payable") && activityMinimized && (
