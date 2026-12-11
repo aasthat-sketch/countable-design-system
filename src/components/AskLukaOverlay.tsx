@@ -5237,7 +5237,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Tooltip>
  <TooltipTrigger asChild>
  <DropdownMenuTrigger asChild>
- <button type="button" className="la-btn-sec" aria-label="Download">
+ <button type="button" className="la-btn-sec" aria-label={LUKA_EXTRAS ? "Download" : "Download as PDF or Excel"}>
  <Download size={16} strokeWidth={1.5} /><span className="la-btn-txt">Download</span>
  <ChevronDown size={14} strokeWidth={1.5} className="la-btn-caret" />
  </button>

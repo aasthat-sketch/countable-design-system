@@ -2257,3 +2257,14 @@
   .luka-alive .la-bar-ctx .la-crumb-seg.is-eng { display: none; }
   .luka-alive .la-bar-ctx .la-crumb-seg .la-crumb-chev.is-narrow-only { display: inline-block; }
 }
+
+/* ---------- Document panel header: Download and Save to engagement are icon-only (frame build) ---------- */
+/* Save stays the primary action (filled accent, save icon); Download is a quiet outlined icon (menu: PDF or Excel) */
+.luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 28px; height: 28px; padding: 0; gap: 0; justify-content: center; border-radius: 6px; }
+.luka-alive.la-frame .la-file-actions :is(.la-btn-txt, .la-btn-caret) { display: none; }
+.luka-alive.la-frame .la-file-actions .la-btn-sec svg.lucide { color: var(--la-icon); }
+.luka-alive.la-frame .la-file-actions .la-btn-sec:hover { background: var(--la-hover-bg); }
+.luka-alive.la-frame .la-file-actions .la-btn-sec:hover svg.lucide,
+.luka-alive.la-frame .la-file-actions .la-btn-sec[data-state="open"] svg.lucide { color: var(--la-icon-hover); }
+.luka-alive.la-frame .la-file-actions .la-btn-sec[data-state="open"] { background: var(--la-pill); }
+.luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri):focus-visible { outline: 2px solid var(--la-accent); outline-offset: 1px; }
