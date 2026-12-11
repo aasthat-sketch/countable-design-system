@@ -1457,6 +1457,9 @@ export function AskLukaOverlay({
  }
  } else {
  setActiveTab("threads");
+ // Every open starts at the default size: Side (50%) unless Settings → Default size says Full.
+ // Full width otherwise comes only from Luka's own Expand control.
+ if (!isLukaStandalone()) setIsFullscreen(getLukaPrefs().size === "full");
  }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [open, initialTab]);
@@ -2031,7 +2034,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  /* ─── Window geometry: default 55% of the screen; expanded fills the area below the
     platform top bar and right of its left menu (measured live, so it never covers them) ─── */
  const standalone = useMemo(() => isLukaStandalone(), []);
- const LUKA_GAP = standalone ? 0 : 16;
+ // Frame: docked flush to the right edge, under the platform top bar (no margins around it)
+ const LUKA_GAP = standalone || !LUKA_EXTRAS ? 0 : 16;
  const [chrome, setChrome] = useState(() => ({ top: 54, left: 56, vw: typeof window !== "undefined" ? window.innerWidth : 1440 }));
  useEffect(() => {
  if (!open) return;
@@ -2053,7 +2057,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  // and never wider than the space right of the platform left menu
  const LUKA_MIN_W = 720;
  const lukaAvail = chrome.vw - chrome.left - LUKA_GAP * 2;
- const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail : Math.min(lukaAvail, Math.max(LUKA_MIN_W, Math.round(chrome.vw * 0.55)));
+ // Frame: 50% of the platform width (floor 640px so the thread list and chat both fit on small screens)
+ const LUKA_DOCK_MIN_W = 640;
+ const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail
+ : !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))
+ : Math.min(lukaAvail, Math.max(LUKA_MIN_W, Math.round(chrome.vw * 0.55)));
 
  /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
  const LUKA_LAST_KEY = "luka-last-v1";
@@ -2069,19 +2077,18 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  // Nothing remembered yet: open in the Settings defaults
  const prefs = getLukaPrefs();
  setActiveTab(prefs.mode);
- setIsFullscreen(prefs.mode === "workspace" || prefs.size === "full");
+ setIsFullscreen(prefs.size === "full");
  return;
  }
- if (typeof last.expanded === "boolean") setIsFullscreen(last.expanded);
- if (last.tab === "threads" || last.tab === "workspace") setActiveTab(last.tab);
+ // Size and mode are not restored: a remembered "expanded" reopened Luka full screen. Only the thread comes back.
  if (typeof last.threadId === "string" && [...pinnedThreads, ...recentThreads].some((t) => t.id === last.threadId)) setActiveThreadId(last.threadId);
  } catch { /* demo storage only */ }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
  useEffect(() => {
  if (!lastRestored.current || isPopoutWindow.current) return;
- try { localStorage.setItem(LUKA_LAST_KEY, JSON.stringify({ expanded: isFullscreen, tab: activeTab, threadId: activeThreadId })); } catch { /* ignore */ }
- }, [isFullscreen, activeTab, activeThreadId]);
+ try { localStorage.setItem(LUKA_LAST_KEY, JSON.stringify({ threadId: activeThreadId })); } catch { /* ignore */ }
+ }, [activeThreadId]);
 
  // Changing default size or mode in Settings takes effect the next time Luka opens
  const prefsPending = useRef(false);

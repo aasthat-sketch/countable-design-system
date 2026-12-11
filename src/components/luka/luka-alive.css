@@ -2295,3 +2295,6 @@
 @media (prefers-reduced-motion: reduce) {
   .luka-alive.luka-alive .la-foot-icons button.la-foot-btn { transition: none; }
 }
+
+/* ---------- Docked: Luka sits flush on the right, under the platform top bar, over the page (frame build) ---------- */
+.luka-alive.la-frame:not(.la-standalone) { border-width: 0 0 0 1px; border-radius: 16px 0 0 16px; }

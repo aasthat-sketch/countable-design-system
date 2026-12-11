@@ -27,10 +27,11 @@ export const setLukaPrefs = (patch: Partial<LukaPrefs>) => {
   const next = { ...getLukaPrefs(), ...patch };
   try {
     localStorage.setItem(KEY, JSON.stringify(next));
-    // A new default size or mode replaces the remembered window state, so the next open uses it
+    // Luka no longer remembers its window size (every open uses the default size); drop any old remembered size
     if ("size" in patch || "mode" in patch) {
       const last = JSON.parse(localStorage.getItem(LAST_KEY) || "null") || {};
-      localStorage.setItem(LAST_KEY, JSON.stringify({ ...last, expanded: next.mode === "workspace" || next.size === "full", tab: next.mode }));
+      delete last.expanded; delete last.tab;
+      localStorage.setItem(LAST_KEY, JSON.stringify(last));
     }
   } catch { /* ignore */ }
   listeners.forEach((fn) => fn(next));
