@@ -2793,6 +2793,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const usageVariant = useMemo(() => lukaUsageVariant(), []);
  /* Frame usage. A: thin meter + percentage, no sentence. B: gauge icon that opens a compact panel beside the menu. */
  const [usageMiniOpen, setUsageMiniOpen] = useState(false);
+ // The usage panel opens beside the menu (never over it): offset from the icon to the menu's right edge
+ const usageTriggerRef = useRef<HTMLButtonElement>(null);
+ const [usageMiniOffset, setUsageMiniOffset] = useState(20);
+ const openUsageMini = (o: boolean) => {
+ if (o && usageTriggerRef.current) {
+ const t = usageTriggerRef.current.getBoundingClientRect();
+ // Collapsed menu: fold the strip back first, so the panel sits beside the strip
+ if (usageTriggerRef.current.closest(".la-fly")) setRailPeek(false);
+ const menu = usageTriggerRef.current.closest(".la-rail")?.getBoundingClientRect();
+ setUsageMiniOffset(menu ? Math.max(8, Math.round(menu.right - t.right + 8)) : 20);
+ }
+ setUsageMiniOpen(o);
+ };
  const renderUsageMeterA = () => (
  <div className="la-usage-a" role="meter" aria-label="Firm credits used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usagePct} aria-valuetext={`${usagePct}%`}>
  <span className="la-meter" aria-hidden="true"><span style={{ width: `${usagePct}%` }} /></span>
@@ -2806,12 +2819,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ];
  const usageTone = (pct: number) => (pct >= 90 ? "is-high" : pct >= 75 ? "is-warn" : "");
  const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
- const renderUsageGaugeB = (className: string) => (
- <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={setUsageMiniOpen}>
+ const renderUsageGaugeB = (className: string, tipSide: "top" | "right" = "top") => (
+ <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={openUsageMini}>
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button type="button" className={cn(className, usageTone(usagePeak))} aria-label={`Usage limits, highest ${usagePeak}% used`} aria-expanded={usageMiniOpen}>
+ <button ref={usageTriggerRef} type="button" className={cn(className, usageTone(usagePeak))} aria-label={`Usage limits, highest ${usagePeak}% used`} aria-expanded={usageMiniOpen}>
  <svg className="la-usage-ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
  <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" className="la-usage-ring-bg" />
  <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" strokeLinecap="round" className="la-usage-ring-fg"
@@ -2820,10 +2833,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
- {!usageMiniOpen && <TooltipContent side="top" sideOffset={6} className="la-tooltip"><p>Usage</p></TooltipContent>}
+ {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Usage</p></TooltipContent>}
  </Tooltip>
  <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="right" align="end" sideOffset={20} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
+ <PopoverPrimitive.Content side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
  <div className="la-usage-mini-head">
  <span className="la-usage-mini-title">Your usage limits · Firm</span>
  <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }); }}>
@@ -2843,6 +2856,25 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </PopoverPrimitive.Portal>
  </PopoverPrimitive.Root>
  );
+ // Frame: Usage, Settings and Help as compact icons in one line (the collapsed menu stacks them)
+ const renderFootIcons = (strip: boolean) => {
+ const tipSide = strip ? "right" : "top";
+ const icon = (label: string, Ico: typeof Settings, onClick?: () => void) => (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-foot-btn" aria-label={label} onClick={onClick}><Ico size={16} strokeWidth={1.5} /></button>
+ </TooltipTrigger>
+ <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
+ </Tooltip>
+ );
+ return (
+ <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Usage, settings and help">
+ {renderUsageGaugeB("la-foot-btn la-usage-b", tipSide)}
+ {icon("Settings", Settings, () => openSettings())}
+ {icon("Help", HelpCircle)}
+ </div>
+ );
+ };
  const switchTab = (id: "threads" | "workspace") => {
  setActiveTab((prevTab) => {
  if (id === "workspace" && prevTab !== "workspace") {
@@ -3242,8 +3274,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </span>
  </button>
  )}
- {!LUKA_EXTRAS && usageVariant === "A" && renderUsageMeterA()}
- {!LUKA_EXTRAS && usageVariant === "B" ? (
+ {!LUKA_EXTRAS ? renderFootIcons(false) : (<>
+ {false && usageVariant === "A" && renderUsageMeterA()}
+ {false && usageVariant === "B" ? (
  <div className="la-settings-row">
  <button type="button" onClick={() => openSettings()}>
  <Settings size={16} strokeWidth={1.5} />Settings
@@ -3258,6 +3291,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <button type="button">
  <HelpCircle size={16} strokeWidth={1.5} />Help
  </button>
+ </>)}
  </div>
  </div>
  );
@@ -3307,7 +3341,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onPointerLeave={onRailPointerLeave}
  onPointerOver={onStripPointerOver}
  onPointerOut={onStripPointerOut}
- onFocus={(e) => { if ((e.target as HTMLElement).matches?.(":focus-visible")) openRailPeek(); }}
+ // Focus inside the strip opens it, except the footer icons and anything portalled out of it (the usage panel)
+ onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
  animate={{ width: railCollapsed ? 64 : 292 }}
@@ -3364,13 +3399,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  <div className="la-fly-foot">
  {/* Collapsed strip: B keeps its gauge icon; A's meter needs the full menu width */}
- {!LUKA_EXTRAS && usageVariant === "B" && renderUsageGaugeB("la-fly-row la-usage-b-fly")}
+ {!LUKA_EXTRAS && renderFootIcons(true)}
  {LUKA_EXTRAS && renderUsagePopover(
  <button type="button" className="la-fly-row" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
  <span className="la-fly-ico"><Gauge size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Usage</span>
  </button>
  )}
+ {LUKA_EXTRAS && (<>
  <button type="button" className="la-fly-row" aria-label="Settings" onClick={() => openSettings()}>
  <span className="la-fly-ico"><Settings size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Settings</span>
@@ -3379,6 +3415,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-fly-ico"><HelpCircle size={16} strokeWidth={1.5} /></span>
  <span className="la-fly-label">Help</span>
  </button>
+ </>)}
  </div>
  </div>
  ) : (

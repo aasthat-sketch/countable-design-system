@@ -2268,3 +2268,30 @@
 .luka-alive.la-frame .la-file-actions .la-btn-sec[data-state="open"] svg.lucide { color: var(--la-icon-hover); }
 .luka-alive.la-frame .la-file-actions .la-btn-sec[data-state="open"] { background: var(--la-pill); }
 .luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri):focus-visible { outline: 2px solid var(--la-accent); outline-offset: 1px; }
+
+/* ---------- Left menu footer: Usage, Settings, Help as compact icons in one line (frame build) ---------- */
+.luka-alive .la-rail-foot:has(> .la-foot-icons) { padding: 8px 10px 10px; }
+.luka-alive .la-foot-icons { display: flex; align-items: center; gap: 2px; }
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  gap: 0;
+  border-radius: 8px;
+  color: var(--la-icon);
+  background: transparent;
+  transition: background 0.15s var(--la-ease), color 0.15s var(--la-ease);
+}
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn svg.lucide { width: 16px; height: 16px; color: inherit; }
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn:hover,
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn[aria-expanded="true"] { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* Collapsed menu (64px strip): the same three icons, stacked and centred */
+.luka-alive .la-fly-foot:has(> .la-foot-icons) { padding: 8px 0 10px; }
+.luka-alive .la-foot-icons.is-strip { flex-direction: column; gap: 4px; width: 64px; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive.luka-alive .la-foot-icons button.la-foot-btn { transition: none; }
+}
