@@ -2307,3 +2307,17 @@
 .luka-alive .la-usage-meter.is-low .la-usage-meter-fill { fill: hsl(var(--link)); }
 .luka-alive .la-usage-meter.is-mid .la-usage-meter-fill { fill: hsl(var(--connection-warning)); }
 .luka-alive .la-usage-meter.is-high .la-usage-meter-fill { fill: hsl(var(--destructive)); }
+
+/* ---------- Empty thread ↔ conversation (frame build) ---------- */
+/* Empty: the orb sits on the composer and the pair is centred in the chat area */
+.luka-alive .la-glide { flex-shrink: 0; position: relative; z-index: 1; }
+/* The chat body starts at its content height and shares the free space equally with the spacer below the
+   composer. Its top edge never moves, so the orb fades out in place while the composer glides */
+.luka-alive .la-home-spacer { flex: 1 1 0; min-height: 0; }
+.luka-alive .la-main div:has(> .la-home-spacer) > div:has(> .la-home) { flex: 1 1 auto; }
+/* Messages fade in with a 6px rise; on the first send they start as the composer settles */
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive .la-convo > :is(.la-msg, .la-run-note) { animation: la-msg-rise 0.25s cubic-bezier(0.22, 1, 0.36, 1) var(--la-rise-delay, 0s) both; }
+  .luka-alive .la-convo.is-entering { --la-rise-delay: 0.3s; }
+}
+@keyframes la-msg-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

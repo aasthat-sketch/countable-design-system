@@ -2198,7 +2198,9 @@ const LukaSettingsOverlay = ({
  if (!focus.section) return;
  let tries = 0;
  const find = () => {
- const box = scrollRef.current;
+ const root = scrollRef.current;
+ // Dialog: each tab scrolls in its own panel
+ const box = variant === "dialog" ? root?.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]') ?? null : root;
  const el = box?.querySelector<HTMLElement>(`[data-settings-section="${focus.section}"]`);
  if (!box || !el) { if (tries++ < 10) requestAnimationFrame(find); return; }
  box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: "smooth" });
@@ -2219,7 +2221,8 @@ const LukaSettingsOverlay = ({
  className={cn(
  "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
  "flex max-w-[760px] flex-col gap-0 p-0",
- container ? "absolute max-h-[80%] w-[calc(100%-32px)]" : "max-h-[80vh]",
+ // One fixed height on every tab: 80% of Luka (or of the viewport), at most 640px
+ container ? "absolute h-[min(80%,640px)] w-[calc(100%-32px)]" : "h-[min(80vh,640px)]",
  )}
  onCloseAutoFocus={(e) => { const el = returnFocusRef?.current; if (el && el.isConnected) { e.preventDefault(); el.focus(); } }}
  >
@@ -2233,10 +2236,18 @@ const LukaSettingsOverlay = ({
  <TabsTrigger key={t.key} value={t.key} className="justify-start">{t.label}</TabsTrigger>
  ))}
  </TabsList>
- <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
- <TabsContent value="general" className="mt-0"><GeneralTab /></TabsContent>
- <TabsContent value="usage" className="mt-0"><UsageTab /></TabsContent>
- <TabsContent value="help" className="mt-0"><HelpLinks /></TabsContent>
+ {/* Tabs crossfade (opacity, 150ms ease-out); each scrolls on its own, so the modal never changes size */}
+ <div ref={scrollRef} className="relative min-w-0 flex-1">
+ {([["general", <GeneralTab key="g" />], ["usage", <UsageTab key="u" />], ["help", <HelpLinks key="h" />]] as const).map(([v, body]) => (
+ <TabsContent
+ key={v}
+ value={v}
+ forceMount
+ className="absolute inset-0 mt-0 overflow-y-auto px-6 py-5 transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none data-[state=inactive]:invisible data-[state=inactive]:opacity-0"
+ >
+ {body}
+ </TabsContent>
+ ))}
  </div>
  </Tabs>
  <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
