@@ -2856,22 +2856,24 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-usage-a-pct" aria-hidden="true">{usagePct}%</span>
  </div>
  );
- // Today's usage (demo 62%). Dev only: ?usagePct=30|70|95 previews the three meter colours
- const usageDailyPct = (() => {
+ // Today's usage (demo 62%). Dev only: ?usagePct=30|70|95 sets both limits, to preview each colour level
+ const usagePreviewPct = (() => {
  if (import.meta.env.DEV && typeof window !== "undefined") {
  const q = Number(new URLSearchParams(window.location.search).get("usagePct"));
  if (Number.isFinite(q) && q > 0) return Math.min(100, Math.round(q));
  }
- return 62;
+ return null;
  })();
+ const usageDailyPct = usagePreviewPct ?? 62;
  // B: like Claude Code's usage limits: a small ring that opens a panel of limits, each with when it resets
  const USAGE_LIMITS = [
  { label: "Daily · you", reset: "Resets at 12:00 AM", pct: usageDailyPct },
- { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePct },
+ { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePreviewPct ?? usagePct },
  ];
  const usageToday = USAGE_LIMITS[0].pct;
- const usageLevel = usageToday >= 85 ? "is-high" : usageToday >= 60 ? "is-mid" : "is-low";
- const usageTone = (pct: number) => (pct >= 90 ? "is-high" : pct >= 75 ? "is-warn" : "");
+ // One rule for the dial and the popover bars: Luka purple under 60%, amber 60–85%, red 85% and above
+ const usageLevelOf = (pct: number) => (pct >= 85 ? "is-high" : pct >= 60 ? "is-mid" : "is-low");
+ const usageLevel = usageLevelOf(usageToday);
  const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
  const renderUsageGaugeB = (className: string, tipSide: "top" | "right" = "top") => (
  <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={openUsageMini}>
@@ -2879,11 +2881,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
  <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage: ${usageToday}% of today's limit`} aria-expanded={usageMiniOpen}>
- {/* One meter icon at rail-icon size and stroke: rounded bar, filled left to right; colour shows the level */}
- <svg className={cn("la-usage-meter", usageLevel)} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
- <rect x="0.75" y="4.75" width="14.5" height="6.5" rx="3.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
- <rect className="la-usage-meter-track" x="3" y="7" width="10" height="2" rx="1" />
- <rect className="la-usage-meter-fill" x="3" y="7" width={(10 * usageToday) / 100} height="2" rx="1" />
+ {/* Dial at rail-icon size and stroke: neutral full-circle track; an arc clockwise from 12 o'clock to
+ today's %; a needle from the centre to the arc's end. Arc and needle take the level colour */}
+ <svg className={cn("la-usage-dial", usageLevel)} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+ <circle className="la-usage-dial-track" cx="8" cy="8" r="6.25" />
+ <circle className="la-usage-dial-arc" cx="8" cy="8" r="6.25" pathLength={100} strokeDasharray={`${usageToday} 100`} transform="rotate(-90 8 8)" />
+ <line className="la-usage-dial-needle" x1="8" y1="8" x2="8" y2="4.25" style={{ transform: `rotate(${usageToday * 3.6}deg)` }} />
  </svg>
  </button>
  </PopoverPrimitive.Trigger>
@@ -2899,7 +2902,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </div>
  {USAGE_LIMITS.map((l) => (
- <div key={l.label} className={cn("la-usage-mini-row", usageTone(l.pct))}>
+ <div key={l.label} className={cn("la-usage-mini-row", usageLevelOf(l.pct))}>
  <div className="la-usage-mini-line">
  <span className="la-usage-mini-lbl">{l.label}</span>
  <span className="la-usage-mini-meta">{l.reset}<span className="la-usage-mini-pct">{l.pct}%</span></span>

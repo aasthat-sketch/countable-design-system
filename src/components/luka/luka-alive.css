@@ -4,8 +4,11 @@
    the Countable platform keeps its existing styles.
    ========================================================================== */
 
+/* Luka's accent, shared with the usage popover (it renders outside the panel root) */
+.luka-alive,
+.la-usage-mini { --la-accent: #5b5fdb; }
+
 .luka-alive {
-  --la-accent: #5b5fdb;
   --la-accent-hi: #6569de;
   --la-text: #181b1f;
   --la-text-2: #4f545a;
@@ -2302,11 +2305,6 @@
 /* ---------- Left menu footer: Settings far left, Usage far right (frame build) ---------- */
 .luka-alive .la-foot-icons:not(.is-strip) { justify-content: space-between; }
 
-/* ---------- Usage meter icon (frame build): one rounded bar; the fill colour shows the level ---------- */
-.luka-alive .la-usage-meter .la-usage-meter-track { fill: hsl(var(--border)); }
-.luka-alive .la-usage-meter.is-low .la-usage-meter-fill { fill: hsl(var(--link)); }
-.luka-alive .la-usage-meter.is-mid .la-usage-meter-fill { fill: hsl(var(--connection-warning)); }
-.luka-alive .la-usage-meter.is-high .la-usage-meter-fill { fill: hsl(var(--destructive)); }
 
 /* ---------- Empty thread ↔ conversation (frame build) ---------- */
 /* Empty: the orb sits on the composer and the pair is centred in the chat area */
@@ -2321,3 +2319,23 @@
   .luka-alive .la-convo.is-entering { --la-rise-delay: 0.3s; }
 }
 @keyframes la-msg-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Usage dial (frame build) and popover bars: colour by level ---------- */
+/* Under 60% Luka purple, 60–85% amber, 85%+ red. Colour is never alone: tooltip, aria-label and % say it */
+.luka-alive .la-usage-dial { overflow: visible; }
+.luka-alive .la-usage-dial .la-usage-dial-track { fill: none; stroke: hsl(var(--border)); stroke-width: 1.5; }
+.luka-alive .la-usage-dial .la-usage-dial-arc { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.luka-alive .la-usage-dial .la-usage-dial-needle { stroke-width: 1.5; stroke-linecap: round; transform-origin: 8px 8px; }
+.luka-alive .la-usage-dial.is-low { --la-usage-c: var(--la-accent); }
+.luka-alive .la-usage-dial.is-mid { --la-usage-c: hsl(var(--connection-warning)); }
+.luka-alive .la-usage-dial.is-high { --la-usage-c: hsl(var(--destructive)); }
+.luka-alive .la-usage-dial :is(.la-usage-dial-arc, .la-usage-dial-needle) { stroke: var(--la-usage-c); }
+.la-usage-mini .la-usage-mini-row.is-low .la-usage-mini-bar > span { background: var(--la-accent); }
+.la-usage-mini .la-usage-mini-row.is-mid .la-usage-mini-bar > span { background: hsl(var(--connection-warning)); }
+.la-usage-mini .la-usage-mini-row.is-high .la-usage-mini-bar > span { background: hsl(var(--destructive)); }
+/* Changes animate: arc length, needle turn, colour, bar width (300ms ease-out); instant under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive .la-usage-dial .la-usage-dial-arc { transition: stroke-dasharray 300ms ease-out, stroke 300ms ease-out; }
+  .luka-alive .la-usage-dial .la-usage-dial-needle { transition: transform 300ms ease-out, stroke 300ms ease-out; }
+  .la-usage-mini .la-usage-mini-bar > span { transition: width 300ms ease-out, background-color 300ms ease-out; }
+}
