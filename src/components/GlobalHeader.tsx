@@ -3,7 +3,6 @@ import userAvatar from "@/assets/user-avatar.png";
 import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
 import { toast } from "sonner";
-import { LukaIcon } from "@/components/LukaIcon";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
-import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig } from "@/lib/lukaOpenStore";
+import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
 
 export function GlobalHeader({ title, headerContent }: { title?: string; headerContent?: React.ReactNode }) {
@@ -26,7 +25,10 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  const [askLukaQuery, setAskLukaQuery] = useState("");
  const [settingsOpen, setSettingsOpen] = useState(false);
  const [settingsFirmNav, setSettingsFirmNav] = useState<{ tab: string; addOffice: boolean } | null>(null);
- const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen());
+ // A popped-out Luka tab opens with the panel already showing
+ const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen() || new URLSearchParams(window.location.search).has(LUKA_POPOUT_PARAM));
+ const [lukaWindow, setLukaWindowState] = useState(() => getLukaWindow());
+ useEffect(() => subscribeLukaWindow(setLukaWindowState), []);
  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
  const [notifSearch, setNotifSearch] = useState("");
  const [notifOpen, setNotifOpen] = useState(false);
@@ -154,11 +156,23 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Button */}
  <Button 
- className="h-8 px-3 rounded-full bg-gradient-to-r from-[#1C63A6] to-[#7A31D8] hover:from-[#1a5a96] hover:to-[#6a2bc2] text-white text-xs font-medium gap-1.5 shadow-md"
- onClick={() => setAskLukaOpen(true)}
+ className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${askLukaOpen ? " is-open" : ""}${lukaWindow.status === "working" ? " is-working" : ""}`}
+ onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
+ aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaWindow.status === "working" ? "Luka, a thread is working" : lukaWindow.status === "ready" ? "Luka, a thread is ready" : "Luka"}
  >
- <LukaIcon size={20} bare animated />
+ <span className="luka-hdr-sweep" aria-hidden="true" />
+ <span className="luka-hdr-orb" aria-hidden="true" />
  Luka
+ {/* Minimised: a small count of threads working or needing attention (a dot when there are none) */}
+ {lukaWindow.minimized && (
+ <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
+ )}
+ {!lukaWindow.minimized && (lukaWindow.status === "working" || lukaWindow.status === "ready") && (
+ <span
+ aria-hidden="true"
+ className={`luka-hdr-badge${lukaWindow.status === "working" ? " is-working" : ""}`}
+ />
+ )}
  </Button>
 
  {/* Font size accessibility toggle */}

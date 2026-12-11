@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getLukaPrefs, setLukaPrefs, type LukaPrefs } from "@/components/luka/lukaPrefs";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -31,9 +32,14 @@ import {
  Clock,
  Bug,
  UploadCloud,
+ BookOpen,
 
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog, DialogDescription, DialogHeader, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
  AlertDialog,
  AlertDialogContent,
@@ -54,6 +60,14 @@ interface LukaSettingsOverlayProps {
  onMinimize?: () => void;
  isFullscreen?: boolean;
  isMinimized?: boolean;
+ /** Open on a tab and scroll to a section (by its title); key changes re-apply it */
+ focus?: { tab: "general" | "usage" | "capabilities" | "help"; section?: string; key: number } | null;
+ /** "panel": inside Luka (LUKA_EXTRAS). "dialog": the platform modal over the whole page (frame build) */
+ variant?: "panel" | "dialog";
+ /** Dialog: where focus goes back on close (the icon that opened it) */
+ returnFocusRef?: React.MutableRefObject<HTMLElement | null>;
+ /** Dialog: mount the modal and its backdrop inside this element (Luka's panel) instead of over the whole page */
+ container?: HTMLElement | null;
 }
 
 type TabKey = "general" | "usage" | "capabilities" | "help";
@@ -79,6 +93,7 @@ const Section = ({
  const [openSection, setOpenSection] = useState(defaultOpen);
  return (
  <div
+ data-settings-section={title}
  className="rounded-2xl bg-white p-6"
  style={{ border: "1px solid hsl(220 20% 92%)" }}
  >
@@ -134,14 +149,17 @@ const FieldLabel = ({ title, sub }: { title: string; sub?: string }) => (
 const Toggle = ({
  checked,
  onChange,
+ labelledBy,
 }: {
  checked: boolean;
  onChange: (v: boolean) => void;
+ labelledBy?: string;
 }) => (
  <button
  type="button"
  role="switch"
  aria-checked={checked}
+ aria-labelledby={labelledBy}
  onClick={() => onChange(!checked)}
  className="relative h-6 w-11 rounded-full transition-colors"
  style={{
@@ -153,6 +171,43 @@ const Toggle = ({
  style={{ left: 2, transform: checked ? "translateX(20px)" : "translateX(0)" }}
  />
  </button>
+);
+
+/** Two-choice segmented control */
+const Segmented = <T extends string>({
+ value,
+ options,
+ onChange,
+ label,
+}: {
+ value: T;
+ options: { value: T; label: string }[];
+ onChange: (v: T) => void;
+ label: string;
+}) => (
+ <div role="radiogroup" aria-label={label} className="inline-flex p-0.5 rounded-[10px] shrink-0" style={{ background: "hsl(220 15% 95%)", border: "1px solid hsl(220 20% 90%)" }}>
+ {options.map((o) => {
+ const on = o.value === value;
+ return (
+ <button
+ key={o.value}
+ type="button"
+ role="radio"
+ aria-checked={on}
+ onClick={() => onChange(o.value)}
+ className="min-w-[92px] px-3 py-1.5 rounded-[8px] text-[12.5px] transition-colors duration-200"
+ style={{
+ background: on ? "hsl(0 0% 100%)" : "transparent",
+ color: on ? "hsl(222 35% 14%)" : "hsl(222 15% 45%)",
+ fontWeight: on ? 600 : 500,
+ boxShadow: on ? "0 1px 2px rgba(24,27,31,0.08), 0 0 0 1px hsl(220 20% 88%)" : "none",
+ }}
+ >
+ {o.label}
+ </button>
+ );
+ })}
+ </div>
 );
 
 const DELIVERY_OPTIONS = ["Email", "Platform", "Both"];
@@ -544,7 +599,7 @@ const PromptVaultPanel = () => {
  {prompts.map((p, i) => {
  const isActive = i === activeIdx;
  const isEditing = i === editingIdx;
- const snippet = p.body ? p.body.slice(0, 90) + (p.body.length > 90 ? "…" : "") : (p.isNew ? "Empty prompt — type in the center area" : "");
+ const snippet = p.body ? p.body.slice(0, 90) + (p.body.length > 90 ? "…" : "") : (p.isNew ? "Empty prompt: type in the center area" : "");
 
  if (isEditing) {
  return (
@@ -796,8 +851,39 @@ const PromptVaultPanel = () => {
 
 const GeneralTab = () => {
  const [vaultOpen, setVaultOpen] = useState(false);
+ const [prefs, setPrefs] = useState<LukaPrefs>(() => getLukaPrefs());
+ const update = (patch: Partial<LukaPrefs>) => { setLukaPrefs(patch); setPrefs((p) => ({ ...p, ...patch })); };
+ const rowTitle = { color: "hsl(222 35% 14%)" };
+ const rowSub = { color: "hsl(222 15% 50%)" };
  return (
  <div className="space-y-5">
+
+ {/* Opening Luka: default size, default mode, engagement filter */}
+ <Section title="Opening Luka" description="How Luka looks when you open it.">
+ <div className="flex items-center justify-between gap-6 py-2">
+ <div>
+ <div className="text-[13px] font-semibold" style={rowTitle}>Default size</div>
+ <div className="text-[12px]" style={rowSub}>Side opens Luka next to your work. Full fills the page.</div>
+ </div>
+ <Segmented label="Default size" value={prefs.size} onChange={(size) => update({ size })} options={[{ value: "side", label: "Side" }, { value: "full", label: "Full" }]} />
+ </div>
+ <div className="flex items-center justify-between gap-6 py-4" style={{ borderTop: "1px solid hsl(220 20% 94%)" }}>
+ <div>
+ <div className="text-[13px] font-semibold" style={rowTitle}>Default mode</div>
+ <div className="text-[12px]" style={rowSub}>Where Luka starts.</div>
+ </div>
+ <Segmented label="Default mode" value={prefs.mode} onChange={(mode) => update({ mode })} options={[{ value: "threads", label: "Threads" }, { value: "workspace", label: "Workspace" }]} />
+ </div>
+ <div className="flex items-center justify-between gap-6 pt-4" style={{ borderTop: "1px solid hsl(220 20% 94%)" }}>
+ <div>
+ <div id="ls-autofilter" className="text-[13px] font-semibold" style={rowTitle}>Filter to the current engagement automatically</div>
+ <div className="text-[12px]" style={rowSub}>Inside an engagement, Luka selects it for you.</div>
+ </div>
+ <span className="shrink-0 inline-flex">
+ <Toggle labelledBy="ls-autofilter" checked={prefs.autoFilter} onChange={(autoFilter) => update({ autoFilter })} />
+ </span>
+ </div>
+ </Section>
 
  {/* Profile */}
  <Section title="Profile" description="Personalize how Luka recognizes and addresses you.">
@@ -1499,7 +1585,7 @@ const FeedbackForm = () => {
  className="block text-[12.5px] font-semibold mb-2"
  style={{ color: "hsl(222 35% 14%)" }}
  >
- Describe your issue or tell us how can we improve?{" "}
+ Describe the issue or idea{" "}
  <span style={{ color: "hsl(0 75% 55%)" }}>*</span>
  </label>
  <textarea
@@ -1852,7 +1938,7 @@ const UsageBar = ({
  animate={{ width: `${pct}%` }}
  transition={{ duration: 0.6, ease: "easeOut" }}
  className="h-full rounded-full"
- style={{ backgroundColor: "#1C63A6" }}
+ style={{ backgroundColor: "#5B5FDB" }}
  />
  </div>
  <div className="text-[12px] mt-2" style={{ color: "hsl(222 15% 50%)" }}>
@@ -1870,11 +1956,8 @@ const UsageSummary = ({ used, total }: { used: number; total: number }) => {
  style={{ background: "#F3F6FC", border: "1px solid hsl(220 30% 92%)" }}
  >
  <div>
- <div
- className="text-[11px] font-semibold tracking-[0.08em]"
- style={{ color: "hsl(222 15% 45%)" }}
- >
- TOTAL USED
+ <div className="text-[12px] font-medium" style={{ color: "hsl(222 15% 45%)" }}>
+ Total used
  </div>
  <div className="mt-1 flex items-baseline gap-1.5">
  <span
@@ -2064,6 +2147,32 @@ const UsageTab = () => {
  );
 };
 
+/* Dialog build: Help & feedback as simple rows */
+const HELP_LINKS = [
+ { icon: BookOpen, title: "Guides", sub: "How to work with Luka, step by step" },
+ { icon: Sparkles, title: "What's new", sub: "The latest Luka updates" },
+ { icon: MessageCircle, title: "Contact support", sub: "Reach our team directly" },
+] as const;
+const HelpLinks = () => (
+ <div className="rounded-lg border divide-y">
+ {HELP_LINKS.map(({ icon: Icon, title, sub }) => (
+ <button key={title} type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+ <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+ <span className="min-w-0 flex-1">
+ <span className="block text-sm font-medium text-foreground">{title}</span>
+ <span className="block text-xs text-muted-foreground">{sub}</span>
+ </span>
+ <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+ </button>
+ ))}
+ </div>
+);
+const DIALOG_TABS: { key: TabKey; label: string }[] = [
+ { key: "general", label: "General" },
+ { key: "usage", label: "Usage" },
+ { key: "help", label: "Help & feedback" },
+];
+
 const LukaSettingsOverlay = ({
  open,
  onClose,
@@ -2073,10 +2182,85 @@ const LukaSettingsOverlay = ({
  onMinimize,
  isFullscreen = false,
  isMinimized = false,
+ focus = null,
+ variant = "panel",
+ returnFocusRef,
+ container = null,
 }: LukaSettingsOverlayProps) => {
  const [tab, setTab] = useState<TabKey>("general");
  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
  const isWorkspace = activeTab === "workspace";
+ const scrollRef = useRef<HTMLDivElement>(null);
+ // "View details" and similar links: switch tab, then bring the section to the top
+ useEffect(() => {
+ if (!open || !focus) return;
+ setTab(focus.tab);
+ if (!focus.section) return;
+ let tries = 0;
+ const find = () => {
+ const root = scrollRef.current;
+ // Dialog: each tab scrolls in its own panel
+ const box = variant === "dialog" ? root?.querySelector<HTMLElement>('[role="tabpanel"][data-state="active"]') ?? null : root;
+ const el = box?.querySelector<HTMLElement>(`[data-settings-section="${focus.section}"]`);
+ if (!box || !el) { if (tries++ < 10) requestAnimationFrame(find); return; }
+ box.scrollTo({ top: box.scrollTop + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 16, behavior: "smooth" });
+ };
+ requestAnimationFrame(find);
+ }, [open, focus?.key]);
+ // Dialog: every plain open starts on General
+ useEffect(() => { if (open && !focus && variant === "dialog") setTab("general"); }, [open]);
+
+ if (variant === "dialog") {
+ return (
+ <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+ {/* The platform Dialog's own parts and classes (components/ui/dialog). With a container they are placed
+ inside it (absolute) so the backdrop and modal cover only that element */}
+ <DialogPortal container={container ?? undefined}>
+ {/* Backdrop at half the platform overlay's opacity (bg-black/80 → /40), inside Luka only */}
+ <DialogOverlay className={cn("bg-black/40", container && "absolute")} />
+ <DialogPrimitive.Content
+ className={cn(
+ "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+ "flex max-w-[760px] flex-col gap-0 p-0",
+ // One fixed size on every tab: min(760px, Luka width − 48px) by 80% of Luka's height, at most 640px.
+ // Popped out, Luka is the whole window, so the viewport is Luka
+ container ? "absolute h-[min(80%,640px)] w-[min(760px,calc(100%-48px))]" : "h-[min(80vh,640px)] w-[min(760px,calc(100vw-48px))]",
+ )}
+ onCloseAutoFocus={(e) => { const el = returnFocusRef?.current; if (el && el.isConnected) { e.preventDefault(); el.focus(); } }}
+ >
+ <DialogHeader className="border-b px-6 py-4">
+ <DialogTitle>Settings</DialogTitle>
+ <DialogDescription className="sr-only">Luka settings, usage, and help</DialogDescription>
+ </DialogHeader>
+ <Tabs value={tab === "capabilities" ? "general" : tab} onValueChange={(v) => setTab(v as TabKey)} orientation="vertical" className="flex min-h-0 flex-1">
+ <TabsList aria-label="Settings sections" className="h-auto w-[180px] shrink-0 flex-col items-stretch justify-start gap-1 rounded-none border-r bg-transparent p-3">
+ {DIALOG_TABS.map((t) => (
+ <TabsTrigger key={t.key} value={t.key} className="justify-start">{t.label}</TabsTrigger>
+ ))}
+ </TabsList>
+ {/* Tabs crossfade (opacity, 150ms ease-out); each scrolls on its own, so the modal never changes size */}
+ <div ref={scrollRef} className="relative min-w-0 flex-1">
+ {([["general", <GeneralTab key="g" />], ["usage", <UsageTab key="u" />], ["help", <HelpLinks key="h" />]] as const).map(([v, body]) => (
+ <TabsContent
+ key={v}
+ value={v}
+ forceMount
+ className="absolute inset-0 mt-0 overflow-y-auto px-6 py-5 transition-[opacity,visibility] duration-150 ease-out motion-reduce:transition-none data-[state=inactive]:invisible data-[state=inactive]:opacity-0"
+ >
+ {body}
+ </TabsContent>
+ ))}
+ </div>
+ </Tabs>
+ <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+ <XIcon className="h-4 w-4" />
+ <span className="sr-only">Close</span>
+ </DialogPrimitive.Close>
+ </DialogPrimitive.Content>
+ </DialogPortal>
+ </Dialog>
+ );
+ }
 
  return (
  <AnimatePresence>
@@ -2086,140 +2270,35 @@ const LukaSettingsOverlay = ({
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.18 }}
- className="absolute inset-0 z-[60] flex flex-col"
- style={{ background: "hsl(220 20% 97%)" }}
+ className="la-settings absolute inset-x-0 bottom-0 z-[60] flex flex-col"
+ role="region"
+ aria-label="Settings"
  >
- {/* Top bar — 3-column grid keeps pill perfectly centered */}
- <div
- className="grid items-center px-4 py-3 shrink-0 bg-white"
- style={{
- borderBottom: "1px solid hsl(220 20% 92%)",
- gridTemplateColumns: "1fr auto 1fr",
- }}
- >
- {/* Left controls */}
- <div className="flex items-center gap-1 justify-self-start">
+ {/* Luka's header row (toggle + window controls) stays above; this is the title row, styled like a thread's */}
+ <div className="la-sub la-set-head">
  {isWorkspace && (
  <button
  type="button"
  onClick={() => setSidebarCollapsed((v) => !v)}
- className="w-8 h-8 rounded-[10px] flex items-center justify-center hover:bg-[hsl(220_20%_94%)] transition-colors"
- style={{ color: "hsl(222 30% 25%)" }}
+ className="la-icon-btn"
  aria-label="Toggle sidebar"
  >
- <Menu size={16} />
+ <Menu size={16} strokeWidth={1.5} />
  </button>
  )}
+ <div className="la-thread-head">
+ <span className="la-thread-title is-static"><span>Settings</span></span>
+ <div className="la-thread-meta">Personalize Luka, check usage, capabilities, and workspaces</div>
  </div>
-
- {/* Center pill — reflects originating tab, read-only (state held) */}
- <div
- className="relative flex items-center gap-1 rounded-full p-1 justify-self-center"
- style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
- boxShadow:
- "0 6px 18px -8px hsl(250 40% 40% / 0.18), 0 1px 2px hsl(220 30% 50% / 0.05)",
- }}
- >
- {([
- { id: "threads" as const, label: "Threads", icon: MessageCircle },
- { id: "workspace" as const, label: "Workspace", icon: Zap },
- ]).map((t) => {
- const isActive = (isWorkspace ? "workspace" : "threads") === t.id;
- const Icon = t.icon;
- return (
- <div
- key={t.id}
- className="relative pl-2.5 pr-5 py-1.5 rounded-full text-sm font-semibold flex items-center gap-2 whitespace-nowrap"
- style={{ color: isActive ? "hsl(0 0% 100%)" : "hsl(222 30% 18%)" }}
- >
- {isActive && (
- <motion.div
- layoutId="luka-settings-tab-indicator"
- className="absolute inset-0 rounded-full"
- style={{
- background:
- "linear-gradient(135deg, #6C2FF2 0%, #8A5BFF 55%, #B084FF 100%)",
- boxShadow:
- "0 6px 16px -6px hsl(265 80% 55% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)",
- }}
- transition={{ type: "spring", stiffness: 420, damping: 32 }}
- />
- )}
- <Icon size={14} className="relative z-10" />
- <span className="relative z-10">{t.label}</span>
- </div>
- );
- })}
- </div>
-
- {/* Right window controls */}
- <div className="flex items-center gap-1 justify-self-end">
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={{ scale: 1.1 }}
- whileTap={{ scale: 0.9 }}
- onClick={onOpenNewWindow}
- className="action-icon"
- aria-label="Open in new window"
- >
- <ExternalLink size={16} />
- </motion.button>
+ <button type="button" onClick={onClose} className="la-icon-btn la-details-btn" aria-label="Close settings">
+ <XIcon size={16} strokeWidth={1.5} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open in new window</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={isWorkspace ? undefined : { scale: 1.1 }}
- whileTap={isWorkspace ? undefined : { scale: 0.9 }}
- onClick={isWorkspace ? undefined : onFullscreen}
- disabled={isWorkspace}
- className={`action-icon ${isFullscreen ? "action-icon-active" : ""} ${isWorkspace ? "action-icon-disabled" : ""}`}
- aria-label={isWorkspace ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}
- >
- {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isWorkspace ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={{ scale: 1.1 }}
- whileTap={{ scale: 0.9 }}
- onClick={onMinimize}
- className="action-icon"
- aria-label={isMinimized ? "Restore" : "Minimize"}
- >
- <Minus size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- type="button"
- whileHover={{ scale: 1.1 }}
- whileTap={{ scale: 0.9 }}
- onClick={onClose}
- className="action-icon"
- aria-label="Close"
- >
- <X size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
  </Tooltip>
  </div>
- </div>
-
 
  {/* Body */}
  <div className="flex-1 flex min-h-0">
@@ -2312,33 +2391,11 @@ const LukaSettingsOverlay = ({
  </AnimatePresence>
 
  {/* Main content */}
- <div className="flex-1 min-w-0 overflow-y-auto">
- <div className="px-8 pt-7 pb-10 max-w-[1100px] mx-auto">
- <div className="flex items-start justify-between">
- <div>
- <h1
- className="text-[22px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'Rajdhani', sans-serif", letterSpacing: "0.01em" }}
- >
- Settings
- </h1>
- <p className="text-[13px] mt-1" style={{ color: "hsl(222 15% 50%)" }}>
- Personalize Luka, check usage, capabilities, and workspaces
- </p>
- </div>
- <button
- type="button"
- onClick={onClose}
- className="mt-0.5 transition-colors hover:opacity-70"
- aria-label="Close settings"
- >
- <XIcon size={20} color="#c0392b" strokeWidth={1.5} />
- </button>
- </div>
-
+ <div className="flex-1 min-w-0 overflow-y-auto" ref={scrollRef}>
+ <div className="px-5 pt-4 pb-10 max-w-[1100px]">
  {/* Tabs */}
  <div
- className="mt-5 inline-flex items-center gap-1 p-1 rounded-[10px]"
+ className="inline-flex items-center gap-1 p-1 rounded-[10px]"
  style={{ background: "hsl(220 20% 94%)" }}
  >
  {TABS.map((t) => {

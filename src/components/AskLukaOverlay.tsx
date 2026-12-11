@@ -1,13 +1,14 @@
-import { useState, useCallback, useRef, useEffect, useMemo, Fragment } from "react";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, Fragment } from "react";
 import { setLukaOpen, subscribeLukaConfig } from "@/lib/lukaOpenStore";
 import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
-import { loadEngagements } from "@/store/engagementsStore";
+import { loadEngagements, getEngagementMeta } from "@/store/engagementsStore";
 
 import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaActivityPanel";
-import { LukaIcon as LukaHeaderIcon } from "@/components/LukaIcon";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
-import { motion, AnimatePresence } from "framer-motion";
+import xeroIcon from "@/assets/xero-logo.svg";
+import quickbooksIcon from "@/assets/quickbooks-icon.svg";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
  Tooltip,
  TooltipContent,
@@ -25,6 +26,7 @@ import { PBCRequestFlow } from "@/components/luka/PBCRequestFlow";
 import { RichTextToolbar } from "@/components/RichTextToolbar";
 import {
  X,
+ Copy,
  Menu,
  Minus,
  Maximize2,
@@ -32,11 +34,14 @@ import {
  ExternalLink,
  Zap,
  Plus,
- Inbox,
  Mic,
  Send,
- Sparkles,
  MessageSquare,
+ MessagesSquare,
+ ArrowUp,
+ Briefcase,
+ Building2,
+ Layers,
  Search,
  ChevronDown,
  PlusCircle,
@@ -45,15 +50,13 @@ import {
  ChevronsRight,
  Wand2,
  Loader2,
+ CircleDashed,
  Check,
  Upload,
  GitBranch,
  Globe,
  MessageCircle,
  Settings,
- MoreVertical,
- Trash2,
- PinOff,
  CheckCircle2,
  Circle,
  ArrowRight,
@@ -62,17 +65,63 @@ import {
  Pencil,
  FileText,
  PanelLeftClose,
+ PanelLeft,
+ Clock,
+ HelpCircle,
  Download,
+ Square,
+ PanelRight,
+ Lock,
+ Bold,
+ Italic,
+ AlignLeft,
+ AlignCenter,
+ AlignRight,
+ Hash,
+ PaintBucket,
+ Grid2x2,
+ SquareDashed,
+ Undo2,
+ Sparkles,
+ Gauge,
+ SquareArrowOutUpRight,
+ Info,
+ Columns2,
+ PanelRightClose,
+ FileX,
+ RotateCw,
+ AlertCircle,
+ ChevronLeft,
+ Save as SaveIcon,
+ ChevronRight,
+ Scale,
+ FileSearch,
+ NotebookPen,
 } from "lucide-react";
+import "@/components/luka/luka-alive.css";
+import {
+ setLukaWindow,
+ isLukaStandalone,
+ LUKA_POPOUT_PATH,
+ subscribeLukaRestore,
+ LUKA_POPOUT_PARAM,
+ LUKA_POPOUT_KEY,
+ type LukaStatus,
+} from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
+import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
+import { getLukaPrefs, subscribeLukaPrefs } from "@/components/luka/lukaPrefs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { toast } from "sonner";
 import {
  DropdownMenu,
  DropdownMenuContent,
  DropdownMenuItem,
  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /* ── Interfaces (preserved from design system for backward compat) ── */
 
@@ -136,24 +185,52 @@ const quickPrompts = [
  "/Capital Asset Amortization",
 ];
 
-type ThreadItem = { name: string; createdAt: Date };
+type ThreadStatus = "working" | "ready" | "needs-input";
+type ThreadItem = { id: string; name: string; eng: string; status?: ThreadStatus; createdAt: Date; lastActivityAt: Date };
 
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
+
+// Demo data only: monthly credit usage for the Usage row and thread details.
+const MONTHLY_CREDITS = 1000;
+const USED_CREDITS = 250;
+const CREDITS_RESET = "Jan 1";
+const THREAD_CREDITS: Record<string, number> = { r0: 6, r1: 3, p1: 4, tbm: 9 };
+const threadCredits = (id: string) => THREAD_CREDITS[id] ?? 1 + ([...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7) % 8);
+const fmtCredits = (n: number) => `${n.toLocaleString("en-US")} credit${n === 1 ? "" : "s"}`;
+const fmtDateTime = (d: Date) =>
+  d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) + ", " +
+  d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+
+// Demo data only: engagement IDs and live statuses for the thread list.
 const initialPinnedThreads: ThreadItem[] = [
- { name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 9, 14) },
- { name: "Generate Variance Analysis", createdAt: new Date(2026, 4, 26, 15, 42) },
- { name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 22, 11, 5) },
+ { id: "p1", name: "Capital Asset Amortization", eng: "COM-QB-Dec312025", status: "working", createdAt: new Date(2026, 4, 28, 9, 14), lastActivityAt: hoursAgo(2) },
+ { id: "p2", name: "Generate Variance Analysis", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 26, 15, 42), lastActivityAt: hoursAgo(26) },
+ { id: "p3", name: "Summarise Uploaded Report", eng: "COM-CAS-Dec312024", createdAt: new Date(2026, 4, 22, 11, 5), lastActivityAt: hoursAgo(72) },
 ];
 
 const initialRecentThreads: ThreadItem[] = [
- { name: "Run Client Health Check", createdAt: new Date(2026, 4, 30, 8, 21) },
- { name: "Aged AR Analysis", createdAt: new Date(2026, 4, 29, 17, 3) },
- { name: "Generate Trial Balance", createdAt: new Date(2026, 4, 29, 10, 47) },
- { name: "Capital Asset Amortization", createdAt: new Date(2026, 4, 28, 14, 12) },
- { name: "Summarise Uploaded Report", createdAt: new Date(2026, 4, 27, 9, 33) },
- { name: "Bank To Trial Balance", createdAt: new Date(2026, 4, 26, 16, 58) },
- { name: "Account Reconciliation", createdAt: new Date(2026, 4, 25, 13, 24) },
- { name: "Notes Generator", createdAt: new Date(2026, 4, 24, 11, 9) },
+ { id: "tbm", name: "Trial balance mapping FY2025", eng: "AUD-NPM-Dec312025", status: "needs-input", createdAt: new Date(2026, 11, 8, 9, 40), lastActivityAt: hoursAgo(0.4) },
+ { id: "r0", name: "Bank Reconciliation: October 2026", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 10, 2, 10, 15), lastActivityAt: hoursAgo(1) },
+ { id: "r1", name: "Run Client Health Check", eng: "COM-MRD-Dec312025", status: "working", createdAt: new Date(2026, 4, 30, 8, 21), lastActivityAt: hoursAgo(2) },
+ { id: "r2", name: "Aged AR Analysis", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 29, 17, 3), lastActivityAt: hoursAgo(5) },
+ { id: "r3", name: "Generate Trial Balance", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 29, 10, 47), lastActivityAt: hoursAgo(9) },
+ { id: "r4", name: "Capital Asset Amortization", eng: "COM-QB-Dec312024", createdAt: new Date(2026, 4, 28, 14, 12), lastActivityAt: hoursAgo(28) },
+ { id: "r5", name: "Summarise Uploaded Report", eng: "COM-CHE-Dec252024", createdAt: new Date(2026, 4, 27, 9, 33), lastActivityAt: hoursAgo(50) },
+ { id: "r6", name: "Bank To Trial Balance", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(76) },
+ { id: "r7", name: "Account Reconciliation", eng: "COM-PSP-Dec312023", createdAt: new Date(2026, 4, 25, 13, 24), lastActivityAt: hoursAgo(98) },
+ { id: "r8", name: "Notes Generator", eng: "COM-OTH-Dec312024", createdAt: new Date(2026, 4, 24, 11, 9), lastActivityAt: hoursAgo(120) },
 ];
+
+const formatRelative = (d: Date) => {
+ const mins = Math.round((Date.now() - d.getTime()) / 60_000);
+ if (mins < 1) return "just now";
+ if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"} ago`;
+ const hrs = Math.round(mins / 60);
+ if (hrs < 24) return `${hrs} hour${hrs === 1 ? "" : "s"} ago`;
+ const days = Math.round(hrs / 24);
+ if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+ return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+};
 
 const formatThreadDate = (d: Date) =>
  d.toLocaleString(undefined, {
@@ -164,58 +241,707 @@ const formatThreadDate = (d: Date) =>
  minute: "2-digit",
  });
 
+/* ── Demo conversation (UI only, no real APIs) ── */
+// versions are newest first: versions[0] is the latest
+// source "luka": generated by Luka, editable in the preview; otherwise a read-only source document
+type DemoFile = { name: string; versions: string[]; pages: number; type: string; uploaded: string; engagement: string; source?: "luka" };
+type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string; file?: DemoFile };
+
+type DemoMsg =
+ | { role: "user"; text: string; refs?: string[] }
+ | { role: "luka"; reply: DemoReply; workedFor: number }
+ | { role: "stopped"; after: number; ran?: number }
+ | { role: "tbmap" };
+
+const demoReplyFor = (prompt: string, eng: string): DemoReply => {
+ const p = prompt.toLowerCase();
+ const src = (what: string) => `Source: ${what}${eng ? ` · ${eng}` : ""}`;
+ if (/reconcil|bank/.test(p))
+ return {
+ intro: "Bank reconciles to the GL with one timing difference left to clear.",
+ cols: ["Item", "Bank", "GL", "Difference"],
+ rows: [["Closing balance", "$482,310", "$478,960", "$3,350"], ["Outstanding cheques", "($3,350)", "-", "($3,350)"], ["Adjusted balance", "$478,960", "$478,960", "$0"]],
+ source: src("Bank statement Dec 2025, GL 1010"),
+ };
+ if (/review|draft fs|financial statement/.test(p))
+ return {
+ intro: "I reviewed the draft and found 3 items worth a look before sign-off.",
+ cols: ["Area", "Finding", "Severity"],
+ rows: [["Revenue", "Up 18% vs prior year, no note", "Medium"], ["Accruals", "Payroll accrual missing for Dec 31", "High"], ["Notes", "Related-party note references 2023", "Low"]],
+ source: src("Draft financial statements v3"),
+ };
+ if (/\btb\b|trial balance|notes/.test(p))
+ return {
+ intro: "Here are draft notes built from the trial balance. Review the amounts before use.",
+ cols: ["Note", "Account group", "Amount"],
+ rows: [["4 · Capital assets", "1500–1599", "$1,284,500"], ["5 · Long-term debt", "2600–2699", "$640,000"], ["6 · Share capital", "3000–3099", "$100"]],
+ source: src("Trial balance Dec 31, 2025"),
+ };
+ if (/amorti|capital asset/.test(p))
+ return {
+ intro: "Amortization for the year is calculated by asset class.",
+ cols: ["Class", "Cost", "Rate", "Amortization"],
+ rows: [["Equipment", "$842,000", "20% DB", "$96,400"], ["Vehicles", "$210,500", "30% DB", "$38,100"], ["Computers", "$62,000", "3 yr SL", "$20,670"]],
+ source: src("Fixed asset register"),
+ };
+ return {
+ intro: "Here's a quick summary of what I found.",
+ cols: ["Metric", "Current", "Prior", "Change"],
+ rows: [["Revenue", "$14.2M", "$13.1M", "+8.4%"], ["Gross margin", "38.6%", "37.9%", "+0.7 pts"], ["Net income", "$1.12M", "$0.98M", "+14.3%"]],
+ source: src("Trial balance, prior-year comparatives"),
+ };
+};
+
+const SEED_CONVOS: Record<string, DemoMsg[]> = {
+ r0: [
+ { role: "user", text: "Reconcile the bank account for October 2026" },
+ {
+ role: "luka",
+ workedFor: 4,
+ reply: {
+ intro: "October is reconciled. Bank and GL agree after one outstanding cheque.",
+ cols: ["Item", "Bank", "GL", "Difference"],
+ rows: [["Closing balance", "$521,985", "$503,735", "$18,250"], ["Cheque #1043 outstanding", "($18,250)", "-", "($18,250)"], ["Adjusted balance", "$503,735", "$503,735", "$0"]],
+ source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
+ file: { name: "Bank statement – October 2026.pdf", versions: ["Version 3", "Version 2", "Version 1"], pages: 3, type: "PDF", uploaded: "Nov 3", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025" },
+ },
+ },
+ { role: "user", text: "Draft the reconciliation workpaper" },
+ {
+ role: "luka",
+ workedFor: 6,
+ reply: {
+ intro: `Here's the workpaper, built from the statement and GL 1010.${LUKA_EXTRAS ? " You can edit it in the preview." : ""}`, // LUKA_EXTRAS: editing copy
+ cols: ["Sheet", "Rows", "Difference"],
+ rows: [["Bank reconciliation", "4 items", "$0"]],
+ source: "Source: Bank statement Oct 2026, GL 1010 · AUD-NPM-Dec312025",
+ file: { name: "Bank reconciliation workpaper Oct 2026.xlsx", versions: ["Version 3", "Version 2", "Version 1"], pages: 1, type: "Excel", uploaded: "Nov 4", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025", source: "luka" },
+ },
+ },
+ ],
+};
+
+/* ── Trial balance mapping thread (demo data only) ── */
+const TB_THREAD_ID = "tbm";
+const TB_TOTAL = 145;
+const TB_STEPS = ["Reading TB", "Matching accounts", "Checking totals"];
+type TbRow = { acct: string; name: string; bal: string; to: string; conf: string };
+const TB_ROWS: TbRow[] = [
+ { acct: "1010", name: "Cash, operating", bal: "$503,735", to: "Cash and cash equivalents", conf: "99%" },
+ { acct: "1200", name: "Accounts receivable", bal: "$1,284,300", to: "Trade and other receivables", conf: "99%" },
+ { acct: "1300", name: "Inventory, raw materials", bal: "$642,180", to: "Inventories", conf: "98%" },
+ { acct: "1450", name: "Deposits", bal: "$12,500", to: "", conf: "61%" },
+ { acct: "1610", name: "Equipment", bal: "$842,000", to: "Property, plant and equipment", conf: "99%" },
+ { acct: "2010", name: "Accounts payable", bal: "($718,420)", to: "Trade and other payables", conf: "99%" },
+ { acct: "2410", name: "Shareholder loan", bal: "($85,000)", to: "", conf: "58%" },
+ { acct: "4010", name: "Sales, manufactured goods", bal: "($14,210,000)", to: "Revenue", conf: "99%" },
+ { acct: "5010", name: "Materials used", bal: "$6,930,400", to: "Cost of sales", conf: "97%" },
+ { acct: "6120", name: "Consulting fees", bal: "$48,600", to: "", conf: "54%" },
+];
+const TB_QUESTIONS: { acct: string; name: string; options: [string, string] }[] = [
+ { acct: "6120", name: "Consulting fees", options: ["Professional fees", "Cost of sales"] },
+ { acct: "1450", name: "Deposits", options: ["Prepaid expenses", "Other assets"] },
+ { acct: "2410", name: "Shareholder loan", options: ["Due to related parties", "Long-term debt"] },
+];
+const TB_FILE: DemoFile = { name: "TB mapping FY2025.xlsx", versions: ["Version 1"], pages: 1, type: "Excel", uploaded: "Dec 8", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025", source: "luka" };
+SEED_CONVOS[TB_THREAD_ID] = [
+ { role: "user", text: "Map the trial balance to the financial statements" },
+ { role: "tbmap" },
+];
+
+const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
+ { role: "user", text: t.name },
+ { role: "luka", reply: demoReplyFor(t.name, t.eng), workedFor: 3 + (t.id.charCodeAt(t.id.length - 1) % 6) },
+];
+
+// Demo signed-in user for the welcome greeting (UI demo data only)
+const DEMO_USER_FIRST_NAME = "Aastha";
+
+const WELCOME_CHIPS = [
+ { label: "Reconcile", icon: Scale, text: "Reconcile the bank account to the general ledger for December" },
+ { label: "Review draft", icon: FileSearch, text: "Review the draft financial statements and flag anything unusual" },
+ { label: "TB draft notes", icon: NotebookPen, text: "Draft notes to the financial statements from the trial balance" },
+ { label: "Upload file", icon: Upload, text: "Summarise the file I'm uploading: " },
+];
+
+/* ─── File preview body: the statement, paged, with loading / empty / error states (demo) ─── */
+// Amounts in dollars; negatives render in parentheses. Opening and closing are balance rows.
+type StatementRow = { date: string; desc: string; amount: number; kind?: "balance" };
+const STATEMENT_ROWS: StatementRow[] = [
+ { date: "Oct 1, 2026", desc: "Opening balance", amount: 478960, kind: "balance" },
+ { date: "Oct 1, 2026", desc: "Deposit - customer receipts", amount: 42300 },
+ { date: "Oct 2, 2026", desc: "ACH - Halton Steel Supply", amount: -12480 },
+ { date: "Oct 3, 2026", desc: "Wire in - Brightline Distributors", amount: 38750 },
+ { date: "Oct 5, 2026", desc: "Utilities - Hydro One", amount: -3214.55 },
+ { date: "Oct 6, 2026", desc: "Deposit - customer receipts", amount: 126400 },
+ { date: "Oct 7, 2026", desc: "Lease - Riverside Properties", amount: -18500 },
+ { date: "Oct 8, 2026", desc: "Card settlement - Moneris", amount: 9842.1 },
+ { date: "Oct 9, 2026", desc: "Cheque #1043 - Halton Steel Supply", amount: -18250 },
+ { date: "Oct 10, 2026", desc: "Insurance - Northbridge", amount: -4120 },
+ { date: "Oct 13, 2026", desc: "Deposit - customer receipts", amount: 51200 },
+ { date: "Oct 14, 2026", desc: "Freight - Purolator", amount: -2385.4 },
+ { date: "Oct 15, 2026", desc: "Payroll - Oct 1–15", amount: -64980 },
+ { date: "Oct 16, 2026", desc: "Payroll remittance - CRA", amount: -19494 },
+ { date: "Oct 17, 2026", desc: "Wire in - Kestrel Automation", amount: 27600 },
+ { date: "Oct 20, 2026", desc: "ACH - Dalton Tooling", amount: -22740 },
+ { date: "Oct 21, 2026", desc: "Card settlement - Moneris", amount: 11306.75 },
+ { date: "Oct 22, 2026", desc: "Software - Microsoft 365", amount: -1268.4 },
+ { date: "Oct 23, 2026", desc: "Cheque #1044 - Precision Coatings", amount: -8915 },
+ { date: "Oct 24, 2026", desc: "Deposit - customer receipts", amount: 33480 },
+ { date: "Oct 27, 2026", desc: "Loan payment - BDC", amount: -15600 },
+ { date: "Oct 28, 2026", desc: "Wire in - Brightline Distributors", amount: 24950 },
+ { date: "Oct 29, 2026", desc: "ACH - Halton Steel Supply", amount: -16830 },
+ { date: "Oct 30, 2026", desc: "Corporate tax instalment - CRA", amount: -48853.87 },
+ { date: "Oct 30, 2026", desc: "Interest earned", amount: 212.37 },
+ { date: "Oct 31, 2026", desc: "Payroll - Oct 16–31", amount: -65240 },
+ { date: "Oct 31, 2026", desc: "Bank fees", amount: -145 },
+ { date: "Oct 31, 2026", desc: "Closing balance", amount: 521985, kind: "balance" },
+];
+const STATEMENT_PAGE_SIZE = 10;
+const fmtAmount = (n: number) => {
+ const s = "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ return n < 0 ? `(${s})` : s;
+};
+
+// Demo states by version: newest loads, Version 2 has no rows, Version 1 fails once (Retry loads it)
+const StatementBody = ({ file, version }: { file: DemoFile; version: number }) => {
+ const [page, setPage] = useState(0);
+ const [status, setStatus] = useState<"loading" | "ready" | "empty" | "error">("loading");
+ const failedOnce = useRef(false);
+ const load = useCallback(() => {
+ setStatus("loading");
+ const t = window.setTimeout(() => {
+ if (version === 1) setStatus("empty");
+ else if (version === 2 && !failedOnce.current) { failedOnce.current = true; setStatus("error"); }
+ else setStatus("ready");
+ }, 700);
+ return t;
+ }, [version]);
+ useEffect(() => {
+ setPage(0);
+ const t = load();
+ return () => window.clearTimeout(t);
+ }, [load]);
+
+ const pages = Math.max(1, Math.ceil(STATEMENT_ROWS.length / STATEMENT_PAGE_SIZE));
+ const rows = STATEMENT_ROWS.slice(page * STATEMENT_PAGE_SIZE, (page + 1) * STATEMENT_PAGE_SIZE);
+ const bodyRef = useRef<HTMLDivElement>(null);
+ const goPage = (p: number) => { setPage(p); bodyRef.current?.scrollTo({ top: 0 }); };
+
+ return (
+ <div className="la-file-body" ref={bodyRef} aria-busy={status === "loading" || undefined}>
+ <div className="la-file-page">
+ <div className="la-file-page-head">
+ <div>
+ <div className="la-file-page-title">Bank statement: October 2026</div>
+ <div className="la-file-page-sub">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
+ </div>
+ </div>
+
+ {status === "loading" && (
+ <div className="la-skel" role="status" aria-label="Loading file">
+ <div className="la-skel-row is-head"><span /><span /><span /></div>
+ {Array.from({ length: 8 }).map((_, i) => (
+ <div className="la-skel-row" key={i}><span /><span style={{ width: `${48 + ((i * 17) % 30)}%` }} /><span /></div>
+ ))}
+ </div>
+ )}
+
+ {status === "empty" && (
+ <div className="la-file-state">
+ <span className="la-file-state-ic" aria-hidden="true"><FileX size={20} strokeWidth={1.5} /></span>
+ <p className="la-file-state-title">No transactions in this version</p>
+ <p className="la-file-state-sub">{file.versions[version]} has no rows to show. Try the latest version.</p>
+ </div>
+ )}
+
+ {status === "error" && (
+ <div className="la-file-state is-error" role="alert">
+ <span className="la-file-state-ic" aria-hidden="true"><AlertCircle size={20} strokeWidth={1.5} /></span>
+ <p className="la-file-state-title">Couldn't load this file</p>
+ <p className="la-file-state-sub">Something went wrong opening {file.versions[version]}.</p>
+ <button type="button" className="la-btn-sec" onClick={() => load()}>
+ <RotateCw size={16} strokeWidth={1.5} /> Try again
+ </button>
+ </div>
+ )}
+
+ {status === "ready" && (
+ <Table className="la-stmt">
+ <TableHeader>
+ <TableRow>
+ <TableHead>Date</TableHead>
+ <TableHead>Description</TableHead>
+ <TableHead className="text-right">Amount</TableHead>
+ </TableRow>
+ </TableHeader>
+ <TableBody>
+ {rows.map((r, i) => (
+ <TableRow key={`${page}-${i}`} className={r.kind === "balance" ? "is-balance" : undefined}>
+ <TableCell className="whitespace-nowrap">{r.date}</TableCell>
+ <TableCell>{r.desc}</TableCell>
+ <TableCell className={cn("la-amt", r.amount < 0 && "is-neg")}>{fmtAmount(r.amount)}</TableCell>
+ </TableRow>
+ ))}
+ </TableBody>
+ </Table>
+ )}
+ </div>
+
+ {status === "ready" && (
+ <nav className="la-file-pager" aria-label="Pages">
+ <button type="button" className="la-icon-btn" aria-label="Previous page" disabled={page === 0} onClick={() => goPage(page - 1)}>
+ <ChevronLeft size={16} strokeWidth={1.5} />
+ </button>
+ <span aria-live="polite">Page {page + 1} of {pages}</span>
+ <button type="button" className="la-icon-btn" aria-label="Next page" disabled={page >= pages - 1} onClick={() => goPage(page + 1)}>
+ <ChevronRight size={16} strokeWidth={1.5} />
+ </button>
+ </nav>
+ )}
+ </div>
+ );
+};
+
+/* ─── Workpaper grid (demo): Luka-generated spreadsheet, editable in the preview ─── */
+type WpFmt = "general" | "number" | "currency" | "percent";
+type WpAlign = "left" | "center" | "right";
+type WpCell = { v: string | number | null; b?: boolean; i?: boolean; align?: WpAlign; fmt?: WpFmt; fill?: string; border?: boolean };
+type WpGrid = WpCell[][];
+type WpSel = { r0: number; c0: number; r1: number; c1: number };
+const WP_COLS = ["A", "B", "C", "D", "E"];
+const WP_COL_W = [232, 104, 128, 128, 128];
+const wpRef = (r: number, c: number) => `${WP_COLS[c]}${r + 1}`;
+const wpNorm = (s: WpSel): WpSel => ({ r0: Math.min(s.r0, s.r1), c0: Math.min(s.c0, s.c1), r1: Math.max(s.r0, s.r1), c1: Math.max(s.c0, s.c1) });
+const wpRangeLabel = (s: WpSel) => {
+ const n = wpNorm(s);
+ return n.r0 === n.r1 && n.c0 === n.c1 ? wpRef(n.r0, n.c0) : `${wpRef(n.r0, n.c0)}:${wpRef(n.r1, n.c1)}`;
+};
+const wpDisplay = (c: WpCell) => {
+ if (typeof c.v !== "number") return c.v ?? "";
+ const n = c.v;
+ switch (c.fmt) {
+ case "currency": return fmtAmount(n);
+ case "number": { const s = Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); return n < 0 ? `(${s})` : s; }
+ case "percent": return `${(n * 100).toLocaleString("en-US", { maximumFractionDigits: 1 })}%`;
+ default: return String(n);
+ }
+};
+// Typed text → number when it reads as one ("$1,200", "(350)", "-4.5", "12%"), else text
+const wpParse = (raw: string): string | number | null => {
+ const t = raw.trim();
+ if (!t) return null;
+ let s = t, neg = false;
+ if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
+ if (s.startsWith("-")) { neg = !neg; s = s.slice(1); }
+ s = s.replace(/^\$/, "").replace(/,/g, "");
+ const pct = s.endsWith("%");
+ if (pct) s = s.slice(0, -1);
+ if (!/^\d+(\.\d+)?$/.test(s)) return t;
+ const n = parseFloat(s) / (pct ? 100 : 1);
+ return neg ? -n : n;
+};
+const wpRow = (cells: (string | number | null)[], extra: Partial<WpCell> = {}): WpCell[] =>
+ WP_COLS.map((_, i) => ({ v: cells[i] ?? null, ...(typeof cells[i] === "number" ? { fmt: "currency" as WpFmt } : {}), ...extra }));
+const WP_BASE: WpGrid = [
+ wpRow(["Northline Precision Manufacturing Inc."], { b: true }),
+ wpRow(["Bank reconciliation, October 31, 2026 · GL 1010"]),
+ wpRow([]),
+ wpRow(["Item", "Ref", "Bank", "GL", "Difference"], { b: true, fill: "#f1f1f4", border: true }).map((c, i) => (i >= 2 ? { ...c, align: "right" as WpAlign } : c)),
+ wpRow(["Closing balance", "BS-1", 521985, 503735, 18250], { border: true }),
+ wpRow(["Cheque #1043 outstanding", "CHQ-1043", -18250, null, -18250], { border: true }),
+ wpRow(["Deposits in transit", "DIT", 0, 0, 0], { border: true }),
+ wpRow(["Adjusted balance", null, 503735, 503735, 0], { b: true, border: true }),
+ wpRow([]),
+ wpRow(["Prepared by Luka, Nov 4", null, null, null, "Reviewed by:"], { i: true }),
+ wpRow([]),
+ wpRow([]),
+];
+
+// TB mapping sheet: the sample accounts, with your answers filled in, and the totals check
+const TB_COL_W = [88, 200, 150, 220, 104];
+const tbNum = (s: string) => wpParse(s) as number;
+const tbGrid = (answers: Record<string, string>): WpGrid => [
+ wpRow(["Northline Precision Manufacturing Inc."], { b: true }),
+ wpRow(["Trial balance mapping, FY2025 · Dec 31, 2025"]),
+ wpRow([]),
+ wpRow(["Account", "Name", "Balance", "Mapped to", "Confidence"], { b: true, fill: "#f1f1f4", border: true }).map((c, i) => (i === 2 || i === 4 ? { ...c, align: "right" as WpAlign } : c)),
+ ...TB_ROWS.map((r) => wpRow([r.acct, r.name, tbNum(r.bal), r.to || answers[r.acct] || "", answers[r.acct] ? "Confirmed" : r.conf], { border: true }).map((c, i) => (i === 4 ? { ...c, align: "right" as WpAlign } : c))),
+ wpRow([]),
+ wpRow([null, "Total debits", 15013420], { b: true }),
+ wpRow([null, "Total credits", -15013420], { b: true }),
+ wpRow([null, "Difference", 0], { b: true }),
+ wpRow([]),
+ wpRow([`Showing ${TB_ROWS.length} of ${TB_TOTAL} accounts. Prepared by Luka, Dec 8`], { i: true }),
+];
+
+type WorkpaperGridProps = {
+ grid: WpGrid;
+ sel: WpSel | null;
+ setSel: (s: WpSel | null) => void;
+ onCommit: (r: number, c: number, raw: string) => void;
+ onClear: () => void;
+ colW?: number[];
+};
+const WorkpaperGrid = ({ grid, sel, setSel, onCommit, onClear, colW = WP_COL_W }: WorkpaperGridProps) => {
+ const rows = grid.length, cols = WP_COLS.length;
+ const wrapRef = useRef<HTMLDivElement>(null);
+ const [editing, setEditingState] = useState<{ r: number; c: number } | null>(null);
+ const editingRef = useRef<{ r: number; c: number } | null>(null);
+ const setEditing = (e: { r: number; c: number } | null) => { editingRef.current = e; setEditingState(e); };
+ const [draft, setDraft] = useState("");
+ const drag = useRef<{ r: number; c: number; moved: boolean; wasSingle: boolean } | null>(null);
+ const n = sel ? wpNorm(sel) : null;
+ const inSel = (r: number, c: number) => !!n && r >= n.r0 && r <= n.r1 && c >= n.c0 && c <= n.c1;
+ const clampR = (r: number) => Math.max(0, Math.min(rows - 1, r));
+ const clampC = (c: number) => Math.max(0, Math.min(cols - 1, c));
+
+ useEffect(() => {
+ const up = () => { drag.current = null; };
+ window.addEventListener("pointerup", up);
+ return () => window.removeEventListener("pointerup", up);
+ }, []);
+
+ const selectOnEdit = useRef(true);
+ const startEdit = (r: number, c: number, initial?: string) => {
+ const v = grid[r][c].v;
+ selectOnEdit.current = initial === undefined;
+ setDraft(initial ?? (v == null ? "" : String(v)));
+ setSel({ r0: r, c0: c, r1: r, c1: c });
+ setEditing({ r, c });
+ };
+ const commit = (move?: [number, number]) => {
+ const e = editingRef.current;
+ if (!e) return;
+ setEditing(null);
+ onCommit(e.r, e.c, draft);
+ if (move) { const r = clampR(e.r + move[0]), c = clampC(e.c + move[1]); setSel({ r0: r, c0: c, r1: r, c1: c }); }
+ wrapRef.current?.focus({ preventScroll: true });
+ };
+ const cancel = () => { setEditing(null); wrapRef.current?.focus({ preventScroll: true }); };
+
+ const onGridKey = (e: React.KeyboardEvent) => {
+ if (editingRef.current) return;
+ if (e.key === "Escape" && sel) { e.preventDefault(); setSel(null); return; }
+ if (!sel) return;
+ const ar = sel.r1, ac = sel.c1;
+ const moves: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+ if (moves[e.key]) {
+ e.preventDefault();
+ const r = clampR(ar + moves[e.key][0]), c = clampC(ac + moves[e.key][1]);
+ setSel(e.shiftKey ? { ...sel, r1: r, c1: c } : { r0: r, c0: c, r1: r, c1: c });
+ } else if (e.key === "Enter" || e.key === "F2") {
+ e.preventDefault(); startEdit(sel.r0, sel.c0);
+ } else if (e.key === "Backspace" || e.key === "Delete") {
+ e.preventDefault(); onClear();
+ } else if (e.key.length === 1 && !e.metaKey && !e.ctrlKey && !e.altKey) {
+ e.preventDefault(); startEdit(sel.r0, sel.c0, e.key);
+ }
+ };
+
+ return (
+ <div
+ ref={wrapRef}
+ className="la-wp-grid"
+ tabIndex={0}
+ role="grid"
+ aria-label="Workpaper cells"
+ aria-rowcount={rows}
+ aria-colcount={cols}
+ onKeyDown={onGridKey}
+ >
+ {/* An explicit width keeps the fixed layout; a wide pane spreads the extra across columns */}
+ <table style={{ width: `max(100%, ${40 + colW.reduce((a, w) => a + w, 0)}px)` }}>
+ <colgroup><col style={{ width: 40 }} />{colW.map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
+ <thead>
+ <tr>
+ <th className="la-wp-corner" aria-hidden="true" />
+ {WP_COLS.map((l, c) => <th key={l} className={cn(n && c >= n.c0 && c <= n.c1 && "is-hl")} scope="col">{l}</th>)}
+ </tr>
+ </thead>
+ <tbody>
+ {grid.map((row, r) => (
+ <tr key={r}>
+ <th scope="row" className={cn(n && r >= n.r0 && r <= n.r1 && "is-hl")}>{r + 1}</th>
+ {row.map((cell, c) => {
+ const isEdit = editing?.r === r && editing?.c === c;
+ const active = !!sel && sel.r0 === r && sel.c0 === c;
+ // Like a spreadsheet: left-aligned text runs on into an empty cell to its right
+ const next = row[c + 1];
+ const spill = !isEdit && typeof cell.v === "string" && cell.v !== "" && (cell.align ?? "left") === "left" && !!next && (next.v == null || next.v === "");
+ return (
+ <td
+ key={c}
+ role="gridcell"
+ aria-selected={inSel(r, c)}
+ aria-label={`${wpRef(r, c)}${cell.v != null ? `, ${wpDisplay(cell)}` : ""}`}
+ className={cn(inSel(r, c) && "is-sel", active && "is-active", cell.border && "has-border", isEdit && "is-edit", spill && "is-spill")}
+ style={{
+ fontWeight: cell.b ? 600 : undefined,
+ fontStyle: cell.i ? "italic" : undefined,
+ textAlign: cell.align ?? (typeof cell.v === "number" ? "right" : "left"),
+ background: cell.fill,
+ }}
+ onPointerDown={(e) => {
+ if (e.button !== 0 || isEdit) return;
+ e.preventDefault();
+ if (editingRef.current) commit();
+ const wasSingle = !!n && n.r0 === n.r1 && n.c0 === n.c1 && n.r0 === r && n.c0 === c;
+ if (e.shiftKey && sel) setSel({ ...sel, r1: r, c1: c });
+ else setSel({ r0: r, c0: c, r1: r, c1: c });
+ drag.current = e.shiftKey ? null : { r, c, moved: false, wasSingle };
+ wrapRef.current?.focus({ preventScroll: true });
+ }}
+ onPointerEnter={(e) => {
+ const d = drag.current;
+ if (!d || !(e.buttons & 1)) return;
+ if (d.r !== r || d.c !== c) d.moved = true;
+ setSel({ r0: d.r, c0: d.c, r1: r, c1: c });
+ }}
+ onPointerUp={() => {
+ const d = drag.current;
+ drag.current = null;
+ // A plain click (no drag) on a cell opens it for editing
+ if (d && !d.moved && d.r === r && d.c === c) startEdit(r, c);
+ }}
+ >
+ {isEdit ? (
+ <input
+ className="la-wp-input"
+ autoFocus
+ // Opened by click or Enter: select the text so typing replaces it. Opened by typing: caret after that key.
+ onFocus={(e) => { if (selectOnEdit.current) e.currentTarget.select(); }}
+ value={draft}
+ aria-label={`Edit ${wpRef(r, c)}`}
+ style={{ textAlign: cell.align ?? (typeof cell.v === "number" ? "right" : "left") }}
+ onChange={(e) => setDraft(e.target.value)}
+ onBlur={() => commit()}
+ onKeyDown={(e) => {
+ e.stopPropagation();
+ if (e.key === "Enter") { e.preventDefault(); commit([1, 0]); }
+ else if (e.key === "Tab") { e.preventDefault(); commit([0, e.shiftKey ? -1 : 1]); }
+ else if (e.key === "Escape") { e.preventDefault(); cancel(); }
+ }}
+ />
+ ) : (
+ <span className="la-wp-v">{wpDisplay(cell)}</span>
+ )}
+ </td>
+ );
+ })}
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </div>
+ );
+};
+
 interface ThreadRowProps {
  thread: ThreadItem;
  icon: React.ReactNode;
  isPinned: boolean;
+ isActive?: boolean;
+ onOpen?: () => void;
  onPinToggle: () => void;
- onDelete: () => void;
+ onRename: (name: string) => void;
 }
 
-const ThreadRow = ({ thread, icon, isPinned, onPinToggle, onDelete }: ThreadRowProps) => {
- const [menuOpen, setMenuOpen] = useState(false);
+const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
+
+/* Accounting connection for an engagement: engagement meta, then saved connectors, then demo data */
+const DEMO_CONNECTION: Record<string, "xero" | "quickbooks"> = { "AUD-NPM-Dec312025": "xero", "AUD-SL-Mar312024": "quickbooks" };
+const engagementConnection = (id: string): "xero" | "quickbooks" | null => {
+ try {
+ const p = getEngagementMeta(id)?.sourceProvider;
+ if (p === "xero" || p === "quickbooks") return p;
+ const raw = localStorage.getItem(`connectors-${id}`);
+ const apps = (raw ? JSON.parse(raw) : []).join(" ").toLowerCase();
+ if (apps.includes("xero")) return "xero";
+ if (apps.includes("quickbooks") || apps.includes("qbo")) return "quickbooks";
+ } catch { /* demo storage only */ }
+ return DEMO_CONNECTION[id] ?? null;
+};
+// Inside an engagement page (/engagements/:id) Luka picks that engagement
+const routeEngagementId = () => {
+ if (typeof window === "undefined") return null;
+ const m = window.location.pathname.match(/\/engagements\/([^/]+)/);
+ return m ? decodeURIComponent(m[1]) : null;
+};
+
+/* Hover actions under each message: Copy, and Edit (drops the text back in the composer) */
+/* ── Run status (frame): "Working 2s ›" / "Worked for 3m 12s ›" / "Stopped after 48s ›" ──
+   Grayscale, no box: only the orb carries colour. The line opens a plain step list indented under it. */
+const runStepsFor = (prompt: string): string[] => {
+ const p = prompt.toLowerCase();
+ if (/reconcil|bank/.test(p)) return ["Read the bank statement for Dec 2025", "Pulled GL balance for 1010 Chequing", "Matching transactions to the GL", "Flag reconciling items", "Draft the reconciliation"];
+ if (/review|draft fs|financial statement/.test(p)) return ["Opened the draft financial statements", "Compared balances to the trial balance", "Checking notes and disclosures", "Rate each finding", "Summarise the review"];
+ if (/\btb\b|trial balance|notes/.test(p)) return ["Read the trial balance for Dec 31, 2025", "Grouped accounts by note", "Totalling each note", "Check totals tie to the TB", "Draft the notes"];
+ if (/amorti|capital asset/.test(p)) return ["Read the capital asset listing", "Pulled the amortization policy", "Calculating amortization by class", "Compare to the GL", "Draft the schedule"];
+ return ["Read your request", "Gathered the engagement context", "Working through the details", "Check the result", "Draft the answer"];
+};
+const formatRunTime = (sec: number) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
+const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" | "stopped"; seconds: number; steps: string[]; done: number }) => {
+ const [open, setOpen] = useState(false);
+ const listId = useRef(`la-steps-${Math.random().toString(36).slice(2, 8)}`).current;
+ const label = state === "working" ? "Working" : state === "done" ? "Worked for" : "Stopped after";
  return (
- <TooltipProvider delayDuration={300}>
- <Tooltip delayDuration={300}>
+ <div className={cn("la-status la-msg", `is-${state}`, open && "is-open")} role={state === "working" ? "status" : undefined}>
+ <button type="button" className="la-status-line" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)}>
+ <span className="la-status-orb" aria-hidden="true" />
+ <span className="la-status-label">{label}</span>
+ <span className="la-status-time">{formatRunTime(seconds)}</span>
+ <ChevronRight className="la-status-chev" size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ {open && (
+ <ol id={listId} className="la-status-steps" aria-label="Steps">
+ {steps.map((step, i) => {
+ const st = i < done ? "done" : state === "working" && i === done ? "active" : state === "stopped" ? "skipped" : "next";
+ return (
+ <li key={step} className={cn("la-status-step", `is-${st}`)}>
+ <span className="la-status-ic" key={st} aria-hidden="true">
+ {st === "done" ? <Check size={16} strokeWidth={1.5} /> : st === "active" ? <Loader2 size={16} strokeWidth={1.5} className="la-spin" /> : st === "next" ? <CircleDashed size={16} strokeWidth={1.5} /> : null}
+ </span>
+ <span className="la-status-txt">{step}</span>
+ <span className="sr-only">{st === "done" ? ", done" : st === "active" ? ", in progress" : st === "skipped" ? ", not run" : ", next"}</span>
+ </li>
+ );
+ })}
+ </ol>
+ )}
+ </div>
+ );
+};
+
+const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (t: string) => void; align?: "start" | "end" }) => {
+ const [copied, setCopied] = useState(false);
+ useEffect(() => {
+ if (!copied) return;
+ const t = window.setTimeout(() => setCopied(false), 1500);
+ return () => window.clearTimeout(t);
+ }, [copied]);
+ const copy = () => {
+ navigator.clipboard?.writeText(text).then(() => setCopied(true), () => toast.error("Couldn't copy"));
+ };
+ return (
+ <div className={cn("la-msg-acts", align === "end" && "is-end")}>
+ <Tooltip>
  <TooltipTrigger asChild>
- <div className="luka-thread-item group relative pr-7" role="button" tabIndex={0}>
+ <button type="button" className="la-msg-act" aria-label={copied ? "Copied" : "Copy"} onClick={copy}>
+ {copied ? <Check size={14} strokeWidth={2} /> : <Copy size={14} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>{copied ? "Copied" : "Copy"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-msg-act" aria-label="Edit" onClick={() => onEdit(text)}>
+ <Pencil size={14} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>Edit</p></TooltipContent>
+ </Tooltip>
+ </div>
+ );
+};
+const tableText = (cols: string[], rows: (string | number)[][]) => [cols, ...rows].map((r) => r.join("\t")).join("\n");
+
+const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename }: ThreadRowProps) => {
+ const [editing, setEditing] = useState(false);
+ const [draft, setDraft] = useState(thread.name);
+ const cancelled = useRef(false);
+ const startEdit = () => {
+ cancelled.current = false;
+ setDraft(thread.name);
+ setEditing(true);
+ };
+ const finishEdit = () => {
+ setEditing(false);
+ const name = draft.trim();
+ if (!cancelled.current && name && name !== thread.name) onRename(name);
+ };
+ const st = thread.status;
+ // When a thread finishes: shimmer fades out (300ms) and its dot scales in
+ const prevStatus = useRef(st);
+ const [fading, setFading] = useState(false);
+ const [landed, setLanded] = useState(false);
+ useEffect(() => {
+ const was = prevStatus.current;
+ prevStatus.current = st;
+ if (was === "working" && st !== "working") {
+ setFading(true);
+ setLanded(true);
+ const t = window.setTimeout(() => setFading(false), 300);
+ return () => window.clearTimeout(t);
+ }
+ }, [st]);
+ const stClass =
+ (st === "working" ? " st-p" : st === "ready" ? " st-r" : st === "needs-input" ? " st-q" : "") + (fading ? " st-fade" : "");
+ return (
+ <TooltipProvider delayDuration={350}>
+ <Tooltip delayDuration={350} open={editing ? false : undefined}>
+ <TooltipTrigger asChild>
+ <div
+ className={`luka-thread-item group${stClass}${isActive ? " is-active" : ""}${editing ? " is-editing" : ""}`}
+ role="button"
+ tabIndex={0}
+ aria-current={isActive ? "true" : undefined}
+ aria-label={st ? `${thread.name} (${STATUS_LABEL[st]})` : undefined}
+ onClick={editing ? undefined : onOpen}
+ onKeyDown={(e) => {
+ if (e.target !== e.currentTarget) return;
+ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen?.(); }
+ }}
+ >
+ <span className="la-ri" aria-hidden="true">
  {icon}
+ {(st === "ready" || st === "needs-input") && <span key="d" className={`la-ri-dot${landed ? " is-in" : ""}`} />}
+ </span>
+ {editing ? (
+ <input
+ className="la-rename"
+ value={draft}
+ autoFocus
+ aria-label="Thread name"
+ onChange={(e) => setDraft(e.target.value)}
+ onClick={(e) => e.stopPropagation()}
+ onFocus={(e) => e.currentTarget.select()}
+ onKeyDown={(e) => {
+ e.stopPropagation();
+ if (e.key === "Enter") { e.preventDefault(); finishEdit(); }
+ else if (e.key === "Escape") { e.preventDefault(); cancelled.current = true; setEditing(false); }
+ }}
+ onBlur={finishEdit}
+ />
+ ) : (
  <span className="truncate flex-1 text-left">{thread.name}</span>
- <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
- <DropdownMenuTrigger asChild>
+ )}
+ {!editing && (
+ <span className="la-acts">
  <button
  type="button"
- onClick={(e) => e.stopPropagation()}
- className={`absolute right-1.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-md flex items-center justify-center transition-opacity duration-150 hover:bg-[hsl(var(--primary)/0.12)] ${
- menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100"
- }`}
- aria-label="Thread actions"
+ className="la-act"
+ aria-label={isPinned ? "Unpin" : "Pin"}
+ title={isPinned ? "Unpin" : "Pin"}
+ onClick={(e) => { e.stopPropagation(); onPinToggle(); }}
  >
- <MoreVertical size={14} className="text-muted-foreground" />
+ <Pin size={14} strokeWidth={1.5} fill={isPinned ? "currentColor" : "none"} />
  </button>
- </DropdownMenuTrigger>
- <DropdownMenuContent align="end" side="right" className="w-36">
- <DropdownMenuItem onClick={onPinToggle}>
- {isPinned ? (
- <>
- <PinOff size={14} className="mr-2" /> Unpin
- </>
- ) : (
- <>
- <Pin size={14} className="mr-2" /> Pin
- </>
+ <button
+ type="button"
+ className="la-act"
+ aria-label="Rename"
+ title="Rename"
+ onClick={(e) => { e.stopPropagation(); startEdit(); }}
+ >
+ <Pencil size={14} strokeWidth={1.5} />
+ </button>
+ </span>
  )}
- </DropdownMenuItem>
- <DropdownMenuItem onClick={onDelete} className="text-destructive focus:text-destructive">
- <Trash2 size={14} className="mr-2" /> Delete
- </DropdownMenuItem>
- </DropdownMenuContent>
- </DropdownMenu>
  </div>
  </TooltipTrigger>
- <TooltipContent side="right" className="max-w-xs">
- <div className="font-medium text-xs">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">Created {formatThreadDate(thread.createdAt)}</div>
+ <TooltipContent side="bottom" align="start" sideOffset={4} className="la-tooltip la-row-tip">
+ {thread.eng ? `${thread.eng} · ` : ""}Started {formatThreadDate(thread.createdAt)}
  </TooltipContent>
  </Tooltip>
  </TooltipProvider>
@@ -586,6 +1312,10 @@ function PBCEditableContent({
  );
 }
 
+const RAIL_PIN_KEY = "luka-rail-pinned";
+const readRailPinned = () => { try { return sessionStorage.getItem(RAIL_PIN_KEY) === "1"; } catch { return false; } };
+const writeRailPinned = (on: boolean) => { try { sessionStorage.setItem(RAIL_PIN_KEY, on ? "1" : "0"); } catch { /* ignore */ } };
+
 export function AskLukaOverlay({
  open,
  onOpenChange,
@@ -623,13 +1353,52 @@ export function AskLukaOverlay({
  const [threadSearch, setThreadSearch] = useState("");
  const [aiConversation, setAiConversation] = useState<{ role: "luka" | "user"; text: string; chips?: string[] }[]>([]);
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
+ // Demo conversations per thread id, and which threads are "working" (start time)
+ const [convos, setConvos] = useState<Record<string, DemoMsg[]>>({});
+ // TB mapping demo: steps play once on first open; answers keyed by account
+ const [tbStep, setTbStep] = useState(0);
+ const [tbAnswers, setTbAnswers] = useState<Record<string, string>>({});
+ const [tbOther, setTbOther] = useState<{ acct: string; text: string } | null>(null);
+ const [demoRuns, setDemoRuns] = useState<Record<string, number>>({});
+ const demoTimers = useRef<Record<string, number>>({});
+ const [demoNow, setDemoNow] = useState(() => Date.now());
+ // File preview pane (demo): opens beside the chat inside the Luka window
+ const [filePreview, setFilePreview] = useState<(DemoFile & { version: number }) | null>(null);
+ const prePreviewFullscreen = useRef<boolean | null>(null);
+ // File preview view state: chat only → split (chat | preview) → focus (preview fills Luka)
+ const [previewView, setPreviewView] = useState<"chat" | "split" | "focus">("chat");
+ const [savedFiles, setSavedFiles] = useState<Record<string, true>>({});
+ const [splitChatPct, setSplitChatPct] = useState(40);
+ const [splitDragging, setSplitDragging] = useState(false);
+ const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
- const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(true);
+ // Left panel: collapsed to the icon rail unless the user pinned it open (remembered for the session)
+ const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(() => !readRailPinned());
+ const [showAllRecents, setShowAllRecents] = useState(false);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
+ const demoFinishStarted = useRef(false);
+ useEffect(() => {
+ if (!open || demoFinishStarted.current) return;
+ demoFinishStarted.current = true;
+ const finish = (id: string) => {
+ const apply = (list: ThreadItem[]) =>
+ list.map((t) => (t.id === id && t.status === "working" ? { ...t, status: "ready" as const, lastActivityAt: new Date() } : t));
+ setPinnedThreads(apply);
+ setRecentThreads(apply);
+ };
+ const a = window.setTimeout(() => finish("p1"), 3000);
+ return () => { window.clearTimeout(a); demoFinishStarted.current = false; };
+ }, [open]);
+ // The thread open in the main area: a rail row (by id) or, when none, the live flow/chat
+ const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+ const [liveThreadName, setLiveThreadName] = useState<string | null>(null);
+ const [liveActivityAt, setLiveActivityAt] = useState<Date>(() => new Date());
  const [settingsOpen, setSettingsOpen] = useState(false);
+ // Frame: Settings maximizes Luka and opens over Luka only; closing puts Luka back to its earlier size
+ const [settingsHost, setSettingsHost] = useState<HTMLDivElement | null>(null);
  const [analysisPhase, setAnalysisPhase] = useState<"idle" | "analyzing" | "ready">("idle");
  const [pap501Phase, setPap501Phase] = useState<"source-select" | "upload" | "analyzing" | "artifact">("source-select");
  const [pap501SourceType, setPap501SourceType] = useState<'connected' | 'upload' | null>(null);
@@ -644,17 +1413,14 @@ export function AskLukaOverlay({
  if (open && initialAiMessage) {
  setAiConversation([{ role: "luka", text: initialAiMessage, chips: initialAiMessagePrompts ?? quickPrompts }]);
  setAiConversationTyping(false);
- } else if (!open) {
- setAiConversation([]);
- setAiConversationTyping(false);
  }
  }, [open, initialAiMessage]);
 
  useEffect(() => {
  if (aiConvBottomRef.current) {
- aiConvBottomRef.current.scrollIntoView({ behavior: "smooth" });
+ aiConvBottomRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
  }
- }, [aiConversation, aiConversationTyping]);
+ }, [aiConversation, aiConversationTyping, convos, demoRuns, activeThreadId]);
 
  useEffect(() => {
  if (open && autoFillMode) {
@@ -685,9 +1451,19 @@ export function AskLukaOverlay({
  return () => { if (pap501AnalyzingTimerRef.current) clearTimeout(pap501AnalyzingTimerRef.current); };
  }, [open, pap501Mode, pap501IsRegenerate]);
 
+ // Inside an engagement the picker is set automatically (and follows the page), unless turned off in Settings
+ useEffect(() => {
+ if (!open || !getLukaPrefs().autoFilter) return;
+ const id = currentEngagementId || routeEngagementId();
+ if (!id) return;
+ const eng = loadEngagements().find((e) => e.id === id);
+ if (eng) setSelectedEngagement({ client: eng.client, id: eng.id, yearEnd: eng.yearEnd, status: eng.status === "New" ? "New" : "Active" });
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [open, currentEngagementId, typeof window !== "undefined" ? window.location.pathname : ""]);
  // Auto-select the current engagement when opening
  useEffect(() => {
  if (!open || selectedEngagement) return;
+ if (!getLukaPrefs().autoFilter && !autoFillMode && !pap501Mode) return;
  // Prefer direct ID match from currentEngagementId prop
  if (currentEngagementId) {
  const byId = ENGAGEMENTS.find(e => e.id === currentEngagementId);
@@ -720,6 +1496,9 @@ export function AskLukaOverlay({
  setLukaOpen(open);
  }, [open]);
 
+ // Every open starts collapsed unless pinned; flows below may still collapse it
+ useEffect(() => { if (open) setThreadsSidebarCollapsed(!readRailPinned()); }, [open]);
+
  useEffect(() => {
  if (!open) return;
  if (initialTab === "workspace") {
@@ -732,6 +1511,9 @@ export function AskLukaOverlay({
  }
  } else {
  setActiveTab("threads");
+ // Every open starts at the default size: Side (50%) unless Settings → Default size says Full.
+ // Full width otherwise comes only from Luka's own Expand control.
+ if (!isLukaStandalone()) setIsFullscreen(getLukaPrefs().size === "full");
  }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [open, initialTab]);
@@ -752,10 +1534,6 @@ export function AskLukaOverlay({
  return next;
  });
  };
- const deletePinned = (idx: number) =>
- setPinnedThreads((prev) => prev.filter((_, i) => i !== idx));
- const deleteRecent = (idx: number) =>
- setRecentThreads((prev) => prev.filter((_, i) => i !== idx));
  const [isMinimized, setIsMinimized] = useState(false);
 const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [hasWorkspaceEngagement, setHasWorkspaceEngagement] = useState(false);
@@ -767,6 +1545,17 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const hasLoadedWorkspace = useRef(false);
  const threadsFullscreenRef = useRef(false);
  const inputRef = useRef<HTMLTextAreaElement>(null);
+ // Edit on a message: put its text back in the composer, caret at the end
+ const editIntoComposer = (text: string) => {
+ setInputValue(text);
+ setShowPromptWindow(false);
+ requestAnimationFrame(() => {
+ const el = inputRef.current;
+ if (!el) return;
+ el.focus();
+ el.setSelectionRange(text.length, text.length);
+ });
+ };
  const [activityEntries, setActivityEntries] = useState<ActivityEntry[]>([]);
  const [activityMinimized, setActivityMinimized] = useState(false);
  const [isActivityProcessing, setIsActivityProcessing] = useState(false);
@@ -775,7 +1564,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [originalPrompt, setOriginalPrompt] = useState<string | null>(null);
  const [enhancedPrompt, setEnhancedPrompt] = useState<string | null>(null);
  const [enhanceCount, setEnhanceCount] = useState(0);
- const [selectedModel, setSelectedModel] = useState("GPT-5.4 Pro");
+ const [selectedModel, setSelectedModel] = useState(LUKA_EXTRAS ? "GPT-5.4 Pro" : "Auto");
  const [showModelDropdown, setShowModelDropdown] = useState(false);
  const [hoveredModelIndex, setHoveredModelIndex] = useState(-1);
  const modelDropdownRef = useRef<HTMLDivElement>(null);
@@ -784,6 +1573,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [showEngagementTray, setShowEngagementTray] = useState(false);
  const [engagementSearch, setEngagementSearch] = useState("");
  const [selectedEngagement, setSelectedEngagement] = useState<{ client: string; id: string; yearEnd: string; status: string } | null>(null);
+ // Frame breadcrumb: which segment's menu is open (client or engagement). An empty id means "Client only"
+ const [engMenu, setEngMenu] = useState<"client" | "engagement">("client");
+ const crumbClientRef = useRef<HTMLButtonElement>(null);
+ const crumbEngRef = useRef<HTMLButtonElement>(null);
  const engagementTrayRef = useRef<HTMLDivElement>(null);
  const [activeFormCommand, setActiveFormCommand] = useState<FormCommand | null>(null);
  const [formCommandPhase, setFormCommandPhase] = useState<"idle" | "analyzing" | "done" | "scraping" | "preview">("idle");
@@ -848,8 +1641,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPBCDocContent(stored?.documentContent ?? "");
  } else {
  const newThreadId = `pbc-${Date.now()}`;
- const threadName = `PBC Request — ${new Date().toLocaleDateString()}`;
- setRecentThreads(prev => [{ name: threadName, createdAt: new Date() },...prev]);
+ const threadName = `PBC Request: ${new Date().toLocaleDateString()}`;
+ setRecentThreads(prev => [{ id: newThreadId, name: threadName, eng: config.engagementId ?? selectedEngagement?.id ?? "", status: "working", createdAt: new Date(), lastActivityAt: new Date() },...prev]);
  setPBCThreadId(newThreadId);
  setPBCInitialPhase(undefined);
  setPBCInitialWpNumbers(undefined);
@@ -950,6 +1743,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  },
  ];
 
+ /* Frame build (LUKA_EXTRAS off): modes only, no vendor or model names */
+ const modeGroups = [
+ {
+ ecosystem: "",
+ icon: null as React.ReactNode,
+ models: [
+ { name: "Auto", desc: "Picks the depth for each task", badge: "" },
+ { name: "Fast", desc: "Quick answers", badge: "" },
+ { name: "Deep thinking", desc: "Careful, step-by-step analysis", badge: "" },
+ ],
+ },
+ ];
+ const pickerGroups = LUKA_EXTRAS ? modelGroups : modeGroups;
  const allModels = modelGroups.flatMap(g => g.models);
 
  // Close model dropdown on outside click
@@ -997,8 +1803,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const el = inputRef.current;
  if (!el) return;
  el.style.height = 'auto';
- const lineHeight = parseInt(getComputedStyle(el).lineHeight) || 20;
- const maxHeight = lineHeight * 12;
+ // Grows with the text up to 6 lines, then scrolls (height includes the top and bottom padding)
+ const cs = getComputedStyle(el);
+ const lineHeight = parseInt(cs.lineHeight) || 22;
+ const maxHeight = lineHeight * 6 + (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
  el.style.height = `${Math.min(el.scrollHeight, maxHeight)}px`;
  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
  }, []);
@@ -1018,6 +1826,16 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  useEffect(() => {
  autoResizeTextarea();
  }, [inputValue, autoResizeTextarea]);
+ // Re-measure when the composer's width changes (e.g. the chat column animating back
+ // from 0 in Focus), so a height measured while squeezed doesn't stick
+ useEffect(() => {
+ const el = inputRef.current;
+ if (!el || typeof ResizeObserver === "undefined") return;
+ let w = el.clientWidth;
+ const ro = new ResizeObserver(() => { if (el.clientWidth !== w) { w = el.clientWidth; autoResizeTextarea(); } });
+ ro.observe(el);
+ return () => ro.disconnect();
+ }, [autoResizeTextarea, activeTab, activeThreadId]);
 
  const handleActivityUpdate = useCallback((text: string, status: "done" | "processing" | "pending", highlight?: boolean) => {
  const now = new Date();
@@ -1057,24 +1875,24 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  response = `The ${workpaperTitle} workpaper documents your engagement's acceptance and continuance assessment.\n\nKey requirements:\n• Confirm the applicable reporting framework (ASPE or IFRS)\n• Document management's acknowledgement of their responsibilities\n• Record any scope limitations or changes from prior year\n• Confirm auditor independence and ethical requirements\n\nWould you like me to walk through each field step by step?`;
  followUpChips = ["/Walk me through each field", "/What framework applies?", "/Show me an example"];
  } else if (l.includes("auto-fill") || l.includes("fill")) {
- response = `Starting auto-fill for ${workpaperTitle}. Analyzing your Xero connection and prior responses now...\n\nFields requiring judgment will be flagged for your review — everything else will be pre-populated.`;
+ response = `Starting auto-fill for ${workpaperTitle}. Analyzing your Xero connection and prior responses now...\n\nFields requiring judgment will be flagged for your review - everything else will be pre-populated.`;
  followUpChips = [];
  window.setTimeout(() => { onAutoFillFromThread?.(); }, 1500);
  } else if (l.includes("review")) {
- response = `I've scanned your current responses in ${workpaperTitle}:\n\n• Engagement risk assessment — answered\n• Independence evaluation — incomplete (2 fields missing)\n• Prior period comparison — not started\n\n2 sections need attention before this can be signed off. Want me to jump to the first incomplete field?`;
+ response = `I've scanned your current responses in ${workpaperTitle}:\n\n• Engagement risk assessment: answered\n• Independence evaluation: incomplete (2 fields missing)\n• Prior period comparison: not started\n\n2 sections need attention before this can be signed off. Want me to jump to the first incomplete field?`;
  followUpChips = ["/Jump to first issue", "/Show all incomplete fields", "/Dismiss warnings"];
  } else if (l.includes("risk")) {
- response = `Key risks identified for this section:\n\n• Revenue recognition — first-year audit with no prior comparatives; requires additional procedures\n• Related parties — shareholder agreements reference intercompany transactions not yet documented\n• Going concern — stable operations, no immediate indicators; standard procedures apply\n\nThese are reflected in workpaper 530 (Pervasive Risks). Want to open it?`;
+ response = `Key risks identified for this section:\n\n• Revenue recognition: first-year audit with no prior comparatives; requires additional procedures\n• Related parties: shareholder agreements reference intercompany transactions not yet documented\n• Going concern: stable operations, no immediate indicators; standard procedures apply\n\nThese are reflected in workpaper 530 (Pervasive Risks). Want to open it?`;
  followUpChips = ["/Open workpaper 530", "/How do I address these?", "/Add to risk register"];
  } else if (l.includes("walk me through")) {
- response = `Sure! Let's go field by field.\n\n1. Reporting Framework — select ASPE or IFRS based on the entity type. For private companies this is almost always ASPE.\n\n2. Management Responsibilities — confirm management has acknowledged their role in preparing the financial statements.\n\n3. Independence — document your independence declaration and any threats identified.\n\nReady to move to the next group of fields?`;
+ response = `Sure! Let's go field by field.\n\n1. Reporting Framework: select ASPE or IFRS based on the entity type. For private companies this is almost always ASPE.\n\n2. Management Responsibilities: confirm management has acknowledged their role in preparing the financial statements.\n\n3. Independence: document your independence declaration and any threats identified.\n\nReady to move to the next group of fields?`;
  followUpChips = ["/Next group of fields", "/Flag a concern", "/Mark section complete"];
  } else if (l.includes("yes, start") || l.includes("start auto")) {
  response = `Starting now. I'll fill in all eligible fields and flag anything that needs your review.`;
  followUpChips = [];
  window.setTimeout(() => { onAutoFillFromThread?.(); }, 1500);
  } else if (l.includes("jump to first")) {
- response = `The first incomplete section is Independence Evaluation — question 3.2:\n\n"Describe any threats to independence identified and the safeguards applied."\n\nThis field is required before sign-off. Would you like me to suggest standard language based on the engagement profile?`;
+ response = `The first incomplete section is Independence Evaluation - question 3.2:\n\n"Describe any threats to independence identified and the safeguards applied."\n\nThis field is required before sign-off. Would you like me to suggest standard language based on the engagement profile?`;
  followUpChips = ["/Suggest standard language", "/Mark as N/A", "/Assign to team member"];
  } else if (l.includes("open workpaper 530")) {
  response = `Opening Pervasive Risks (530)...\n\nThis workpaper already has 3 identified risks from your risk assessment. You can link the risks flagged here directly to procedures in the Risk Response section.\n\nWant me to link them automatically?`;
@@ -1131,7 +1949,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
 
  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
- if (!showPromptWindow) return;
+ if (!showPromptWindow) {
+ if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+ e.preventDefault();
+ sendDemo();
+ }
+ return;
+ }
  if (e.key === "ArrowDown") {
  e.preventDefault();
  setSelectedPromptIndex((prev) => Math.min(prev + 1, allPromptItems.length - 1));
@@ -1174,20 +1998,164 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setEnhanceCount(0);
  }, []);
 
- const handleOpenNewWindow = useCallback(() => {
- const newWindow = window.open("", "_blank", "width=720,height=700,menubar=no,toolbar=no,location=no,status=no");
- if (newWindow) {
- newWindow.document.title = "Luka Chat";
- newWindow.document.body.innerHTML = `
- <div style="display:flex;align-items:center;justify-content:center;height:100vh;font-family:Inter,sans-serif;color:#333;">
- <div style="text-align:center;">
- <h2>⚡ Luka Chat</h2>
- <p style="color:#888;">Chat window opened in new tab</p>
- </div>
- </div>
- `;
+ /* Pop out: the same page in a new tab, Luka expanded, with this panel's state.
+ If the browser blocks the tab, expand in place instead. */
+ const pruneOldPopouts = () => {
+ try {
+ for (const k of Object.keys(localStorage)) {
+ if (!k.startsWith(LUKA_POPOUT_KEY)) continue;
+ const ts = Number(JSON.parse(localStorage.getItem(k) || "{}").ts) || 0;
+ if (Date.now() - ts > 60_000) localStorage.removeItem(k);
  }
+ } catch { /* ignore */ }
+ };
+
+ const handleOpenNewWindow = useCallback(() => {
+ pruneOldPopouts();
+ const expandInPlace = () => { setIsMinimized(false); setIsFullscreen(true); };
+ const id = Math.random().toString(36).slice(2, 10);
+ const snapshot = {
+ ts: Date.now(),
+ activeTab,
+ aiConversation,
+ inputValue,
+ threadSearch,
+ threadsSidebarCollapsed,
+ pinnedThreads,
+ recentThreads,
+ selectedEngagement,
+ activeThreadId,
+ activeFlow: activeFlow === "account-reconciliation" || activeFlow === "tax-payable" ? activeFlow : null,
+ };
+ try {
+ localStorage.setItem(LUKA_POPOUT_KEY + id, JSON.stringify(snapshot));
+ } catch {
+ expandInPlace();
+ return;
+ }
+ // The Luka-only page (no platform top bar or left menu), under the app's base path
+ const url = new URL(`${import.meta.env.BASE_URL.replace(/\/?$/, "/")}${LUKA_POPOUT_PATH}`, window.location.origin);
+ url.searchParams.set(LUKA_POPOUT_PARAM, id);
+ // A separate browser window (not a tab), sized to most of the screen
+ const pw = Math.min(1440, Math.round(window.screen.availWidth * 0.85));
+ const ph = Math.round(window.screen.availHeight * 0.9);
+ const px = Math.round((window.screen.availWidth - pw) / 2);
+ const py = Math.round((window.screen.availHeight - ph) / 2);
+ const tab = window.open(url.toString(), "_blank", `popup=yes,width=${pw},height=${ph},left=${px},top=${py}`);
+ if (!tab) {
+ // Blocked (or opened by the host in this same tab): expand here. The snapshot is
+ // kept briefly so a same-tab load can still restore it; stale ones are pruned.
+ expandInPlace();
+ return;
+ }
+ try { tab.opener = null; } catch { /* ignore */ }
+ onOpenChange(false);
+ }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeThreadId, activeFlow, onOpenChange]);
+
+ // In a popped-out tab: restore the snapshot once, then drop it from storage and the URL
+ useEffect(() => {
+ if (!open) return;
+ const url = new URL(window.location.href);
+ const id = url.searchParams.get(LUKA_POPOUT_PARAM);
+ if (!id) return;
+ pruneOldPopouts();
+ url.searchParams.delete(LUKA_POPOUT_PARAM);
+ window.history.replaceState(window.history.state, "", url.toString());
+ let raw: string | null = null;
+ try {
+ raw = localStorage.getItem(LUKA_POPOUT_KEY + id);
+ localStorage.removeItem(LUKA_POPOUT_KEY + id);
+ } catch { /* ignore */ }
+ setIsFullscreen(true);
+ if (!raw) return;
+ try {
+ const snap = JSON.parse(raw);
+ const revive = (list: { id?: string; name: string; eng?: string; status?: ThreadStatus; createdAt: string; lastActivityAt?: string }[]) =>
+ list.map((t, i) => ({ ...t, id: t.id ?? `t${i}`, eng: t.eng ?? "", createdAt: new Date(t.createdAt), lastActivityAt: new Date(t.lastActivityAt ?? t.createdAt) }));
+ if (snap.activeTab) setActiveTab(snap.activeTab);
+ if (Array.isArray(snap.aiConversation)) setAiConversation(snap.aiConversation);
+ if (typeof snap.inputValue === "string") setInputValue(snap.inputValue);
+ if (typeof snap.threadSearch === "string") setThreadSearch(snap.threadSearch);
+ setThreadsSidebarCollapsed(!!snap.threadsSidebarCollapsed);
+ if (Array.isArray(snap.pinnedThreads)) setPinnedThreads(revive(snap.pinnedThreads));
+ if (Array.isArray(snap.recentThreads)) setRecentThreads(revive(snap.recentThreads));
+ if (snap.selectedEngagement) setSelectedEngagement(snap.selectedEngagement);
+ if (snap.activeThreadId) setActiveThreadId(snap.activeThreadId);
+ if (snap.activeFlow) setActiveFlow(snap.activeFlow);
+ } catch { /* ignore a bad snapshot */ }
+ }, [open]);
+
+ /* ─── Window geometry: default 55% of the screen; expanded fills the area below the
+    platform top bar and right of its left menu (measured live, so it never covers them) ─── */
+ const standalone = useMemo(() => isLukaStandalone(), []);
+ // Frame: docked flush to the right edge, under the platform top bar (no margins around it)
+ const LUKA_GAP = standalone || !LUKA_EXTRAS ? 0 : 16;
+ const [chrome, setChrome] = useState(() => ({ top: 54, left: 56, vw: typeof window !== "undefined" ? window.innerWidth : 1440 }));
+ useEffect(() => {
+ if (!open) return;
+ const measure = () => {
+ const content = document.querySelector(".layout-content");
+ const header = document.querySelector(".header-wrapper");
+ const cr = content?.getBoundingClientRect();
+ const hr = header?.getBoundingClientRect();
+ setChrome({ top: hr ? Math.round(hr.bottom) : 0, left: cr ? Math.round(cr.left) : 0, vw: window.innerWidth });
+ };
+ measure();
+ window.addEventListener("resize", measure);
+ const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+ const content = document.querySelector(".layout-content");
+ if (ro && content) ro.observe(content);
+ return () => { window.removeEventListener("resize", measure); ro?.disconnect(); };
+ }, [open]);
+ // Default: 55% of the screen, but never under 720px (thread list ~292px + the chat column's 420px floor),
+ // and never wider than the space right of the platform left menu
+ const LUKA_MIN_W = 720;
+ const lukaAvail = chrome.vw - chrome.left - LUKA_GAP * 2;
+ // Frame: 50% of the platform width (floor 640px so the thread list and chat both fit on small screens)
+ const LUKA_DOCK_MIN_W = 640;
+ const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail
+ : !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))
+ : Math.min(lukaAvail, Math.max(LUKA_MIN_W, Math.round(chrome.vw * 0.55)));
+
+ /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
+ const LUKA_LAST_KEY = "luka-last-v1";
+ const isPopoutWindow = useRef(typeof window !== "undefined" && new URL(window.location.href).searchParams.has(LUKA_POPOUT_PARAM));
+ const lastRestored = useRef(false);
+ useEffect(() => {
+ if (lastRestored.current) return;
+ lastRestored.current = true;
+ if (isPopoutWindow.current) return;
+ try {
+ const last = JSON.parse(localStorage.getItem(LUKA_LAST_KEY) || "null");
+ if (!last) {
+ // Nothing remembered yet: open in the Settings defaults
+ const prefs = getLukaPrefs();
+ setActiveTab(prefs.mode);
+ setIsFullscreen(prefs.size === "full");
+ return;
+ }
+ // Size and mode are not restored: a remembered "expanded" reopened Luka full screen. Only the thread comes back.
+ if (typeof last.threadId === "string" && [...pinnedThreads, ...recentThreads].some((t) => t.id === last.threadId)) setActiveThreadId(last.threadId);
+ } catch { /* demo storage only */ }
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
+ useEffect(() => {
+ if (!lastRestored.current || isPopoutWindow.current) return;
+ try { localStorage.setItem(LUKA_LAST_KEY, JSON.stringify({ threadId: activeThreadId })); } catch { /* ignore */ }
+ }, [activeThreadId]);
+
+ // Changing default size or mode in Settings takes effect the next time Luka opens
+ const prefsPending = useRef(false);
+ useEffect(() => subscribeLukaPrefs(() => { prefsPending.current = true; }), []);
+ useEffect(() => {
+ if (!open || !prefsPending.current || standalone) return;
+ prefsPending.current = false;
+ const prefs = getLukaPrefs();
+ threadsFullscreenRef.current = prefs.size === "full";
+ setActiveTab(prefs.mode);
+ setIsFullscreen(prefs.mode === "workspace" || prefs.size === "full");
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ }, [open]);
 
  const handleFullscreen = useCallback(() => {
  setIsFullscreen((prev) => !prev);
@@ -1196,463 +2164,1618 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const handleMinimize = useCallback(() => {
  setIsMinimized((prev) => !prev);
  }, []);
+ // Dismissed tile stays hidden until the header Luka button restores the panel
+ const [tileDismissed, setTileDismissed] = useState(false);
 
  const isWorkspace = activeTab === "workspace";
  const isPostAutomation = false;
 
- return (
- <AnimatePresence>
- {open && (
- <>
- {/* Overlay */}
- <motion.div
- initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
- exit={{ opacity: 0 }}
- transition={{ duration: 0.2 }}
- className="fixed inset-0 bg-black/50" style={{ zIndex: 45 }}
- onClick={() => onOpenChange(false)}
- />
+ /* ─── Active thread name + status (minimized tile, header badge) ─── */
+ const lastLukaMsg = aiConversation.length ? aiConversation[aiConversation.length - 1] : undefined;
+ const demoWorking = !!(activeThreadId && demoRuns[activeThreadId]);
+ const demoReady = !!(activeThreadId && !demoWorking && convos[activeThreadId]?.length);
+ const lukaStatus: LukaStatus =
+ demoWorking || aiConversationTyping || analysisPhase === "analyzing" || (pap501Mode && pap501Phase === "analyzing")
+ ? "working"
+ : (pap501Mode && (pap501Phase === "source-select" || pap501Phase === "upload")) ||
+ (lastLukaMsg?.role === "luka" && !!lastLukaMsg.chips?.length)
+ ? "needs-input"
+ : demoReady || analysisPhase === "ready" || (pap501Mode && pap501Phase === "artifact") || lastLukaMsg?.role === "luka" ||
+ summaryMode || !!allTemplateSummary || engagementOverviewMode || !!activeFlow
+ ? "ready"
+ : "idle";
+ const flowNames: Record<string, string> = {
+ "account-reconciliation": "Account Reconciliation",
+ "tax-payable": "Tax Payable",
+ "pbc-request": "PBC Request",
+ };
+ const activeThreadName =
+ (activeFlow === "form-command" && activeFormCommand?.label) ||
+ (activeFlow && flowNames[activeFlow]) ||
+ (pap501Mode && "PAP 501 worksheet") ||
+ ((autoFillMode || summaryMode) && (checklistLabel || "Checklist auto-fill")) ||
+ (allTemplateSummary && "Template summary") ||
+ (engagementOverviewMode && (engagementLabel || "Engagement overview")) ||
+ aiConversation.find((m) => m.role === "user")?.text ||
+ (aiConversation.length ? "Luka chat" : "New thread");
 
- {/* Panel */}
- <motion.div
- initial={{ x: "100%", opacity: 0.6 }}
- animate={
- isFullscreen
- ? { x: 0, y: 0, opacity: 1, width: "100vw" }
- : isMinimized
- ? { x: 0, y: "calc(100% - 56px)", opacity: 1, width: threadsSidebarCollapsed ? 640 : 909 }
- : { x: 0, y: 0, opacity: 1, width: threadsSidebarCollapsed ? 640 : 909 }
+ /* ─── Open thread (header row under the toolbar) ─── */
+ const [editingThreadTitle, setEditingThreadTitle] = useState(false);
+ const [threadTitleDraft, setThreadTitleDraft] = useState("");
+ const railThread = activeThreadId
+ ? pinnedThreads.find((t) => t.id === activeThreadId) ?? recentThreads.find((t) => t.id === activeThreadId) ?? null
+ : null;
+ const hasLiveThread = !!activeFlow || aiConversation.length > 0;
+ const openThreadInfo = railThread
+ ? { name: railThread.name, lastActivityAt: railThread.lastActivityAt }
+ : hasLiveThread
+ ? { name: liveThreadName ?? activeThreadName, lastActivityAt: liveActivityAt }
+ : null;
+ const tileThreads = [...pinnedThreads, ...recentThreads].sort((a, b) => b.lastActivityAt.getTime() - a.lastActivityAt.getTime());
+ const tileWorking = tileThreads.filter((t) => t.status === "working");
+ const tileAttention = tileThreads.filter((t) => t.status === "ready" || t.status === "needs-input");
+
+ // A live flow/chat counts as activity; a new flow starts with its own name
+ useEffect(() => { setLiveActivityAt(new Date()); }, [activeFlow, aiConversation.length]);
+ useEffect(() => { setLiveThreadName(null); }, [activeFlow]);
+ // Drop a selection whose thread was deleted
+ useEffect(() => { if (activeThreadId && !railThread) setActiveThreadId(null); }, [activeThreadId, railThread]);
+ useEffect(() => { setEditingThreadTitle(false); }, [activeThreadId, activeFlow]);
+
+ const renameThread = (id: string, name: string) => {
+ const rename = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, name } : t));
+ setPinnedThreads(rename);
+ setRecentThreads(rename);
+ };
+ const activeThreadIdRef = useRef(activeThreadId);
+ activeThreadIdRef.current = activeThreadId;
+ const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
+ // Files attached to this thread's replies (unique by name, in thread order)
+ const threadFiles: DemoFile[] = [];
+ const tbResolved = TB_QUESTIONS.every((q) => tbAnswers[q.acct]);
+ for (const m of demoMsgs) {
+ if (m.role === "tbmap" && tbResolved && !threadFiles.some((f) => f.name === TB_FILE.name)) threadFiles.push(TB_FILE);
+ if (m.role === "luka" && m.reply.file && !threadFiles.some((f) => f.name === m.reply.file!.name)) threadFiles.push(m.reply.file);
  }
- exit={{ x: "100%", opacity: 0.6 }}
- transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- className={`fixed top-0 right-0 z-50 flex ${isFullscreen ? "w-full h-full" : "h-full rounded-l-2xl overflow-hidden"}`}
- style={isFullscreen ? undefined : { maxWidth: "98vw" }}
- >
- {/* LHS sidebar — only show in threads mode */}
- {!isWorkspace && !isPostAutomation && (
- <motion.div
- className="luka-threads-sidebar"
- animate={{ width: threadsSidebarCollapsed ? 0 : 269 }}
- transition={{ type: "spring", damping: 32, stiffness: 280, mass: 0.85 }}
- style={{ overflow: threadsSidebarCollapsed ? "hidden" : "visible", position: "relative", zIndex: 10 }}
- >
- <div className={`flex flex-col h-full ${threadsSidebarCollapsed ? 'items-center' : ''}`} style={{ overflowX: "visible", overflowY: "auto", scrollbarWidth: "none" }}>
- 
- {/* ─── Collapsed icon view ─── */}
- {threadsSidebarCollapsed ? (
- <>
- {/* Expand toggle */}
- <div className="flex flex-col items-center pt-3 pb-1 gap-2">
- <motion.button
- whileHover={{ scale: 1.12, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(false)}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.5)",
- border: "1px solid hsl(var(--border) / 0.6)",
- }}
- >
- <motion.div
- animate={{ x: [0, 2, 0] }}
- transition={{ duration: 1.5, repeat: Infinity, ease: "easeInOut" }}
- >
- <ChevronsRight size={16} />
- </motion.div>
- <div className="lhs-tooltip">Expand sidebar</div>
- </motion.button>
- </div>
+ // Steps tick through once, the first time the thread is opened
+ useEffect(() => {
+ if (activeThreadId !== TB_THREAD_ID || tbStep >= TB_STEPS.length) return;
+ const t = window.setTimeout(() => setTbStep((n) => n + 1), 1100);
+ return () => window.clearTimeout(t);
+ }, [activeThreadId, tbStep]);
+ const answerTb = (acct: string, choice: string) => {
+ const label = choice.trim();
+ if (!label) return;
+ setTbOther(null);
+ setTbAnswers((prev) => {
+ const next = { ...prev, [acct]: label };
+ if (TB_QUESTIONS.every((q) => next[q.acct])) setThreadFields(TB_THREAD_ID, { status: undefined, lastActivityAt: new Date() });
+ return next;
+ });
+ };
+ const reopenFile = (file: DemoFile) => openFilePreview(file, lastViewedFile?.name === file.name ? lastViewedFile.version : 0);
 
- <div className="w-6 h-px rounded-full mx-auto my-1" style={{ background: "hsl(var(--border))" }} />
+ /* ─── Usage (rail footer) and thread Details sheet: demo data ─── */
+ const [usageOpen, setUsageOpen] = useState(false);
+ // Settings sits over the chat below Luka's header; a file preview closes first so the header row is whole
+ const [settingsFocus, setSettingsFocus] = useState<{ tab: "usage"; section?: string; key: number } | null>(null);
+ const settingsOpenerRef = useRef<HTMLElement | null>(null);
+ const openSettings = (focus?: { tab: "usage"; section?: string }, opener?: HTMLElement | null) => {
+ // Frame: Settings is a modal over the whole platform, so Luka stays exactly as it was underneath
+ if (LUKA_EXTRAS) {
+ if (previewActive) closeFilePreview();
+ if (detailsOpen) closeDetails();
+ }
+ settingsOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
+ // Frame: Settings opens over Luka at whatever size it is (50%, full or popped out); Luka never resizes
+ setSettingsFocus(focus ? { ...focus, key: Date.now() } : null);
+ setSettingsOpen(true);
+ };
+ const [detailsOpen, setDetailsOpen] = useState(false);
+ const chatColRef = useRef<HTMLDivElement>(null);
+ const detailsEngId = railThread?.eng || selectedEngagement?.id || null;
+ const detailsEng = detailsEngId ? ENGAGEMENTS.find((e) => e.id === detailsEngId) : undefined;
+ const liveCredits = Math.max(1, aiConversation.filter((m) => m.role === "user").length * 2);
+ const thisThreadCredits = railThread ? threadCredits(railThread.id) : hasLiveThread ? liveCredits : null;
+ const thisEngCredits = detailsEngId
+   ? 8 + [...pinnedThreads, ...recentThreads].filter((t) => t.eng === detailsEngId).reduce((a, t) => a + threadCredits(t.id), 0)
+   : null;
+ const usagePct = Math.round((USED_CREDITS / MONTHLY_CREDITS) * 100);
+ const meterPct = (n: number) => `${Math.min(100, Math.max(n > 0 ? 1.5 : 0, (n / MONTHLY_CREDITS) * 100))}%`;
+ const usageRows: { label: string; credits: number | null; empty: string }[] = [
+   { label: "This thread", credits: thisThreadCredits, empty: "No thread open" },
+   { label: "This engagement", credits: thisEngCredits, empty: "No engagement selected" },
+   { label: "All Luka", credits: USED_CREDITS, empty: "" },
+ ];
+ const renderUsagePopover = (trigger: React.ReactNode) => (
+   <PopoverPrimitive.Root open={usageOpen} onOpenChange={setUsageOpen}>
+     <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
+     <PopoverPrimitive.Portal>
+       <PopoverPrimitive.Content side="top" align="start" alignOffset={-8} sideOffset={8} collisionPadding={16} className="la-usage-pop" aria-label="Credit usage">
+         <div className="la-usage-pop-head">
+           <span className="la-usage-pop-title">Firm credits</span>
+           <span className="la-usage-pop-sub">{USED_CREDITS.toLocaleString("en-US")} of {MONTHLY_CREDITS.toLocaleString("en-US")} used, resets {CREDITS_RESET}</span>
+         </div>
+         {usageRows.map((r) => (
+           <div key={r.label} className="la-usage-pop-row">
+             <div className="la-usage-pop-line">
+               <span>{r.label}</span>
+               <span className={cn("la-usage-pop-num", r.credits === null && "is-empty")}>{r.credits === null ? r.empty : fmtCredits(r.credits)}</span>
+             </div>
+             <span className="la-meter" aria-hidden="true"><span style={{ width: r.credits === null ? "0%" : meterPct(r.credits) }} /></span>
+           </div>
+         ))}
+         <div className="la-usage-pop-foot">
+           <button type="button" className="la-usage-pop-link" onClick={() => { setUsageOpen(false); openSettings({ tab: "usage", section: "Limits" }); }}>
+             View details
+           </button>
+         </div>
+       </PopoverPrimitive.Content>
+     </PopoverPrimitive.Portal>
+   </PopoverPrimitive.Root>
+ );
+ useEffect(() => {
+   if (!detailsOpen) return;
+   const onKey = (e: KeyboardEvent) => {
+     if (e.key !== "Escape" || e.defaultPrevented) return;
+     if (document.querySelector('[role="menu"][data-state="open"], [role="dialog"][data-state="open"]')) return;
+     e.preventDefault();
+     closeDetailsRef.current();
+   };
+   // Capture, so Esc closes Details before it steps the preview back
+   window.addEventListener("keydown", onKey, true);
+   return () => window.removeEventListener("keydown", onKey, true);
+ }, [detailsOpen]);
+ useEffect(() => { if (!openThreadInfo && detailsOpen) closeDetailsRef.current(); }, [!!openThreadInfo]);
+ const setThreadFields = (id: string, patch: Partial<ThreadItem>) => {
+ const apply = (list: ThreadItem[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t));
+ setPinnedThreads(apply);
+ setRecentThreads(apply);
+ };
+ const endRun = (id: string) => {
+ window.clearTimeout(demoTimers.current[id]);
+ delete demoTimers.current[id];
+ setDemoRuns((r) => { const next = { ...r }; delete next[id]; return next; });
+ };
+ const sendDemo = () => {
+ const text = inputValue.trim();
+ if (!text) return;
+ const refs = composerRefs;
+ if (initialAiMessage) { setInputValue(""); handleInitialAiChip(text); return; }
+ if (activeThreadId && demoRuns[activeThreadId]) return;
+ const now = new Date();
+ let id: string;
+ let eng: string;
+ let base: DemoMsg[];
+ if (railThread) {
+ id = railThread.id;
+ eng = railThread.eng;
+ base = demoMsgs;
+ setThreadFields(id, { status: "working", lastActivityAt: now });
+ } else {
+ id = `n${now.getTime()}`;
+ eng = selectedEngagement?.id ?? "";
+ base = [];
+ const name = text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
+ setRecentThreads((prev) => [{ id, name, eng, status: "working", createdAt: now, lastActivityAt: now }, ...prev]);
+ setActiveThreadId(id);
+ }
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setShowPromptWindow(false);
+ setConvos((c) => ({ ...c, [id]: [...base, { role: "user", text, ...(refs.length ? { refs } : {}) }] }));
+ setInputValue("");
+ setComposerRefs([]);
+ const started = Date.now();
+ setDemoNow(started);
+ setDemoRuns((r) => ({ ...r, [id]: started }));
+ demoTimers.current[id] = window.setTimeout(() => {
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "luka", reply: demoReplyFor(text, eng), workedFor: 3 }] }));
+ endRun(id);
+ // A reply that lands while you're elsewhere shows as "ready" in the list
+ setThreadFields(id, { status: activeThreadIdRef.current === id ? undefined : "ready", lastActivityAt: new Date() });
+ }, 3000);
+ };
+ const stopDemo = () => {
+ const id = activeThreadId;
+ if (!id || !demoRuns[id]) return;
+ const after = Math.max(1, Math.round((Date.now() - demoRuns[id]) / 1000));
+ const ran = Math.min(4, Math.floor(((Date.now() - demoRuns[id]) / 3000) * 5));
+ endRun(id);
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "stopped", after, ran }] }));
+ setThreadFields(id, { status: undefined, lastActivityAt: new Date() });
+ requestAnimationFrame(() => inputRef.current?.focus());
+ };
+ // Tick the "Working… Ns" timer
+ const anyRun = Object.keys(demoRuns).length > 0;
+ useEffect(() => {
+ if (!anyRun) return;
+ const t = window.setInterval(() => setDemoNow(Date.now()), 250);
+ return () => window.clearInterval(t);
+ }, [anyRun]);
+ useEffect(() => () => { Object.values(demoTimers.current).forEach((t) => window.clearTimeout(t)); }, []);
+ const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
+ const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
+ // The user's message a run answers: the nearest one before index i in the open thread
+ const promptBefore = (i: number) => {
+ for (let j = Math.min(i, demoMsgs.length) - 1; j >= 0; j--) { const m = demoMsgs[j]; if (m.role === "user") return m.text; }
+ return "";
+ };
 
- {/* Luka logo icon */}
- <div className="flex flex-col items-center gap-1.5">
- <motion.div
- whileHover={{ scale: 1.08 }}
- className="w-8 h-8 rounded-lg flex items-center justify-center relative group cursor-pointer"
- style={{ background: "linear-gradient(135deg, hsl(270 60% 55% / 0.1), hsl(207 71% 38% / 0.08))", border: "1px solid hsl(270 60% 55% / 0.15)" }}
- >
- <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-grad-c" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad-c)" />
- </svg>
- <div className="lhs-tooltip">Luka</div>
- </motion.div>
+ /* One side panel at a time: the preview and Details share the slot beside the chat.
+    Swapping keeps the window size; the chat edge slides (200ms) while the content changes. */
+ const openFilePreview = (file: DemoFile, version = 0) => {
+ if (previewCloseTimer.current) { clearTimeout(previewCloseTimer.current); previewCloseTimer.current = null; }
+ if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
+ setFilePreview({ ...file, version });
+ setIsFullscreen(true);
+ if (previewView !== "chat") return;
+ // Mount at the current chat width first, then animate to the split (and fold Details) next frame
+ requestAnimationFrame(() => requestAnimationFrame(() => {
+ setPreviewView((v) => (v === "chat" ? "split" : v));
+ setDetailsOpen(false);
+ }));
+ };
+ const openDetails = () => {
+ if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
+ setIsFullscreen(true);
+ if (filePreview) {
+ setPreviewView("chat");
+ if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
+ previewCloseTimer.current = setTimeout(() => { previewCloseTimer.current = null; setFilePreview(null); }, 220);
+ }
+ setDetailsOpen(true);
+ };
+ const closeDetails = () => {
+ setDetailsOpen(false);
+ if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ };
+ const closeDetailsRef = useRef(closeDetails);
+ closeDetailsRef.current = closeDetails;
+ // Back to chat only: the pane animates shut (200ms), then unmounts
+ const closeFilePreview = () => {
+ setPreviewView("chat");
+ if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
+ prePreviewFullscreen.current = null;
+ if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
+ previewCloseTimer.current = setTimeout(() => { previewCloseTimer.current = null; setFilePreview(null); }, 220);
+ };
+ const closeFilePreviewRef = useRef(closeFilePreview);
+ closeFilePreviewRef.current = closeFilePreview;
+ // One step back: Focus → Split → Chat only
+ const stepBackPreview = () => {
+ if (previewView === "focus") setPreviewView("split");
+ else if (previewView === "split") closeFilePreview();
+ };
+ const previewActive = !!filePreview && previewView !== "chat";
+ // Last file viewed in the preview (and its version), so "Show preview" can reopen it
+ const [lastViewedFile, setLastViewedFile] = useState<(DemoFile & { version: number }) | null>(null);
+ useEffect(() => { if (filePreview) setLastViewedFile(filePreview); }, [filePreview]);
 
- {/* New thread */}
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(207 71% 38% / 0.12)" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ background: "linear-gradient(135deg, hsl(207 71% 38% / 0.06), hsl(260 70% 60% / 0.04))", border: "1px solid hsl(207 71% 38% / 0.12)", color: "hsl(207 71% 34%)" }}
- >
- <PlusCircle size={15} />
- <div className="lhs-tooltip">Start new thread</div>
- </motion.button>
+ // Versions saved from quick edit (newest first, demo only) and their notes
+ const [extraVersions, setExtraVersions] = useState<Record<string, string[]>>({});
+ const [versionNotes, setVersionNotes] = useState<Record<string, string>>({});
+ const versionsOf = (f: DemoFile) => [...(extraVersions[f.name] ?? []), ...f.versions];
+ const versionText = (f: DemoFile, vi: number) => {
+ const v = versionsOf(f)[vi];
+ const note = versionNotes[`${f.name}|${v}`];
+ return note ? `${v}, ${note}` : vi === 0 ? `${v}, latest` : v;
+ };
+ const fpVersions = filePreview ? versionsOf(filePreview) : [];
+ const fpEditable = filePreview?.source === "luka";
 
- {/* Search */}
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--muted))" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Search size={15} />
- <div className="lhs-tooltip">Search threads</div>
- </motion.button>
- </div>
+ // Quick edit (Luka-generated files): saved grids per version, unsaved drafts, undo history
+ const wpKey = filePreview ? `${filePreview.name}|${fpVersions[filePreview.version]}` : "";
+ const [wpSaved, setWpSaved] = useState<Record<string, WpGrid>>({});
+ const [wpDrafts, setWpDrafts] = useState<Record<string, WpGrid>>({});
+ const [wpHistory, setWpHistory] = useState<Record<string, WpGrid[]>>({});
+ const [wpSel, setWpSel] = useState<WpSel | null>(null);
+ useEffect(() => { setWpSel(null); }, [wpKey]);
+ const sheetFor = (fileName: string | undefined) =>
+ fileName === TB_FILE.name
+ ? { title: "Trial balance mapping: FY2025", colW: TB_COL_W, grid: tbGrid(tbAnswers) }
+ : { title: "Bank reconciliation: October 2026", colW: WP_COL_W, grid: WP_BASE };
+ const fpSheet = sheetFor(filePreview?.name);
+ const wpBaseFor = (key: string) => wpSaved[key] ?? sheetFor(key.split("|")[0]).grid;
+ const wpGrid = fpEditable ? wpDrafts[wpKey] ?? wpBaseFor(wpKey) : null;
+ const wpDirty = !!(fpEditable && wpDrafts[wpKey] && JSON.stringify(wpDrafts[wpKey]) !== JSON.stringify(wpBaseFor(wpKey)));
+ const wpApply = (fn: (g: WpGrid) => WpGrid) => {
+ if (!wpGrid) return;
+ const next = fn(wpGrid);
+ if (JSON.stringify(next) === JSON.stringify(wpGrid)) return;
+ const key = wpKey, prev = wpGrid;
+ setWpHistory((h) => ({ ...h, [key]: [...(h[key] ?? []), prev].slice(-50) }));
+ setWpDrafts((d) => ({ ...d, [key]: next }));
+ };
+ const wpUndo = () => {
+ const h = wpHistory[wpKey];
+ if (!h?.length) return;
+ const key = wpKey, prev = h[h.length - 1];
+ setWpHistory((m) => ({ ...m, [key]: h.slice(0, -1) }));
+ setWpDrafts((d) => ({ ...d, [key]: prev }));
+ };
+ const wpInSel = (r: number, c: number) => { if (!wpSel) return false; const n = wpNorm(wpSel); return r >= n.r0 && r <= n.r1 && c >= n.c0 && c <= n.c1; };
+ const wpSelCells = () => (wpGrid ?? []).flatMap((row, r) => row.filter((_, c) => wpInSel(r, c)));
+ const wpFormat = (patch: (c: WpCell) => WpCell) => { if (wpSel) wpApply((g) => g.map((row, r) => row.map((cell, c) => (wpInSel(r, c) ? patch(cell) : cell)))); };
+ const wpAllBold = wpSelCells().length > 0 && wpSelCells().every((c) => c.b);
+ const wpAllItalic = wpSelCells().length > 0 && wpSelCells().every((c) => c.i);
+ const wpCommit = (r: number, c: number, raw: string) => wpApply((g) => g.map((row, ri) => row.map((cell, ci) => {
+ if (ri !== r || ci !== c) return cell;
+ const v = wpParse(raw);
+ return { ...cell, v, ...(typeof v === "number" && !cell.fmt ? { fmt: "currency" as WpFmt } : {}) };
+ })));
+ const wpSave = () => {
+ if (!filePreview || !wpGrid || !wpDirty) return;
+ const f = filePreview;
+ const next = Math.max(0, ...versionsOf(f).map((v) => parseInt(v.replace(/\D/g, ""), 10) || 0)) + 1;
+ const label = `Version ${next}`;
+ const key = wpKey, grid = wpGrid;
+ setWpSaved((m) => ({ ...m, [`${f.name}|${label}`]: grid }));
+ setWpDrafts((d) => { const x = { ...d }; delete x[key]; return x; });
+ setWpHistory((h) => { const x = { ...h }; delete x[key]; return x; });
+ setExtraVersions((e) => ({ ...e, [f.name]: [label, ...(e[f.name] ?? [])] }));
+ setVersionNotes((m) => ({ ...m, [`${f.name}|${label}`]: "edited by you, just now" }));
+ setFilePreview((fp) => (fp ? { ...fp, version: 0 } : fp));
+ toast.success(`Saved as ${label}`, { description: f.name });
+ };
 
- <div className="w-6 h-px rounded-full mx-auto my-1.5" style={{ background: "hsl(var(--border))" }} />
+ // Ask Luka from the quick edit bar: attach the selection (or the whole file) to the composer
+ const [composerRefs, setComposerRefs] = useState<string[]>([]);
+ const askLukaFromPreview = () => {
+ if (!filePreview) return;
+ const label = wpSel ? `${wpRangeLabel(wpSel)} from workpaper` : filePreview.name;
+ setComposerRefs((r) => (r.includes(label) ? r : [...r, label]));
+ if (previewView === "focus") setPreviewView("split");
+ window.setTimeout(() => inputRef.current?.focus(), previewView === "focus" ? 240 : 0);
+ };
 
- {/* Pinned threads as icons */}
- <div className="flex flex-col items-center gap-1">
- {pinnedThreads.map((thread, i) => (
- <motion.button
- key={`pinned-c-${i}`}
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--primary) / 0.06)" }}
- whileTap={{ scale: 0.92 }}
- className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Pin size={14} />
- <div className="lhs-tooltip">
- <div className="font-medium">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">{formatThreadDate(thread.createdAt)}</div>
- </div>
- </motion.button>
- ))}
- </div>
+ // Pop-out while previewing: open only the file, as a standalone page in a new tab (demo data)
+ const popOutFile = () => {
+ if (!filePreview) return;
+ const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
+ const ver = versionText(filePreview, filePreview.version);
+ const rows = STATEMENT_ROWS.map((r) => `<tr${r.kind === "balance" ? ' class="b"' : ""}><td>${esc(r.date)}</td><td>${esc(r.desc)}</td><td class="n">${esc(fmtAmount(r.amount))}</td></tr>`).join("");
+ const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(filePreview.name)}</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}
+body{margin:0;background:#f8f8fa;color:#1f2328;font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid #ececec}
+.ic{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#f1f1f4;font-size:16px}
+h1{margin:0;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sub{font-size:12.5px;color:#4f545a}
+main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
+.page{width:100%;max-width:720px;padding:24px 24px 16px;background:#fff;border:1px solid #ececec;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.pt{font-size:16px;font-weight:600}.ps{font-size:12.5px;color:#4f545a;margin:2px 0 16px}
+table{width:100%;border-collapse:collapse}th{height:40px;padding:0 12px;text-align:left;font-weight:500;color:#4f545a;background:#f6f6f8}
+td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{position:sticky;top:69px}.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pager{font-size:12.5px;color:#4f545a}
+table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowrap;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><span class="ic" aria-hidden="true">&#128196;</span><div style="min-width:0"><h1>${esc(filePreview.name)}</h1>
+<div class="sub">${esc(ver)} · ${esc(filePreview.type)} · ${filePreview.pages} pages · uploaded ${esc(filePreview.uploaded)}</div></div></header>
+<main>${wpGrid ? `<div class="page"><div class="pt">${esc(fpSheet.title)}</div>
+<div class="ps">Sheet 1${wpDirty ? " · includes unsaved changes" : ""}</div>
+<table class="wp"><tbody>${wpGrid.map((row) => `<tr>${row.map((c) => `<td style="${[c.b ? "font-weight:600" : "", c.i ? "font-style:italic" : "", `text-align:${c.align ?? (typeof c.v === "number" ? "right" : "left")}`, c.fill ? `background:${c.fill}` : "", c.border ? "border:1px solid #c9ccd1" : ""].filter(Boolean).join(";")}">${esc(String(wpDisplay(c)))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="page"><div class="pt">Bank statement: October 2026</div>
+<div class="ps">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
+<table><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
+<div class="pager">${filePreview.pages} pages</div>`}</main></body></html>`;
+ const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+ const tab = window.open(url, "_blank");
+ if (!tab) toast("Allow pop-ups to open the file in a new tab");
+ setTimeout(() => URL.revokeObjectURL(url), 60_000);
+ };
+ useEffect(() => () => { if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current); }, []);
 
- <div className="w-6 h-px rounded-full mx-auto my-1.5" style={{ background: "hsl(var(--border))" }} />
+ // Draggable split divider: chat and preview each keep at least 320px
+ const startSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+ const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+ e.preventDefault();
+ (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+ setSplitDragging(true);
+ const move = (ev: PointerEvent) => {
+ const minPct = (420 / main.width) * 100; // chat keeps 420px
+ const maxPct = 100 - (321 / main.width) * 100; // preview keeps 320px beside the 1px divider
+ const pct = ((ev.clientX - main.left) / main.width) * 100;
+ setSplitChatPct(Math.min(maxPct, Math.max(minPct, pct)));
+ };
+ const up = () => {
+ setSplitDragging(false);
+ window.removeEventListener("pointermove", move);
+ window.removeEventListener("pointerup", up);
+ };
+ window.addEventListener("pointermove", move);
+ window.addEventListener("pointerup", up);
+ };
+ const nudgeSplit = (e: React.KeyboardEvent<HTMLDivElement>) => {
+ const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
+ const minPct = (420 / main.width) * 100; // chat keeps 420px
+ const step = e.shiftKey ? 10 : 2;
+ let next: number | null = null;
+ if (e.key === "ArrowLeft") next = splitChatPct - step;
+ else if (e.key === "ArrowRight") next = splitChatPct + step;
+ else if (e.key === "Home") next = minPct;
+ const maxPct = 100 - (321 / main.width) * 100;
+ if (e.key === "End") next = maxPct;
+ if (next === null) return;
+ e.preventDefault();
+ setSplitChatPct(Math.min(maxPct, Math.max(minPct, next)));
+ };
 
- {/* Recent threads as icons */}
- <div className="flex flex-col items-center gap-1">
- {recentThreads.slice(0, 5).map((thread, i) => (
- <motion.button
- key={`recent-c-${i}`}
- whileHover={{ scale: 1.1, backgroundColor: "hsl(var(--primary) / 0.06)" }}
- whileTap={{ scale: 0.92 }}
- className="w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200 relative group"
- style={{ color: "hsl(var(--muted-foreground) / 0.55)", background: "transparent", border: "1px solid transparent" }}
- >
- <MessageSquare size={13} />
- <div className="lhs-tooltip">
- <div className="font-medium">{thread.name}</div>
- <div className="text-[10px] opacity-70 mt-0.5">{formatThreadDate(thread.createdAt)}</div>
- </div>
- </motion.button>
- ))}
- </div>
+ const openThread = (id: string) => {
+ if (previewActive) closeFilePreview();
+ // Opening a "ready" thread marks it read (demo only).
+ const markRead = (list: ThreadItem[]) => list.map((t) => (t.id === id && t.status === "ready" ? { ...t, status: undefined } : t));
+ setPinnedThreads(markRead);
+ setRecentThreads(markRead);
+ setActiveThreadId(id);
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setAiConversation([]);
+ setAiConversationTyping(false);
+ setRailPeek(false);
+ };
 
- {/* Bottom utility icons: AI Settings, Credit Usage, Help */}
- <div className="mt-auto pb-3 flex flex-col items-center gap-1.5">
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.92 }}
- onClick={() => setSettingsOpen(true)}
- className="w-9 h-9 rounded-xl flex items-center justify-center relative group cursor-pointer transition-all duration-200"
- style={{ color: "hsl(var(--muted-foreground))", background: "transparent", border: "1px solid transparent" }}
- >
- <Settings size={15} />
- <div className="lhs-tooltip">AI Settings</div>
- </motion.button>
- </div>
- </>
- ) : (
- /* ─── Expanded full view ─── */
- <>
- <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "none" }}>
- {/* Logo + collapse toggle */}
- <div className="flex items-center gap-2 px-4 pt-4 pb-3">
- <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-grad-sm" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad-sm)" />
- </svg>
- <span className="text-lg font-bold" style={{ background: "linear-gradient(135deg, #9747FF, #115697)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>Luka</span>
- <motion.button
- whileHover={{ scale: 1.12, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(true)}
- className="ml-auto w-8 h-8 rounded-xl flex items-center justify-center cursor-pointer transition-all duration-200"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.4)",
- border: "1px solid hsl(var(--border) / 0.5)",
- }}
- title="Collapse sidebar"
- >
- <ChevronsLeft size={15} />
- </motion.button>
- </div>
+ // From the minimized tile: restore Luka on that thread
+ const openFromTile = (id: string) => {
+ setActiveTab("threads");
+ openThread(id);
+ setIsMinimized(false);
+ };
 
- {/* Start new thread */}
- <div className="px-3 mb-3">
- <motion.button
- whileHover={{ scale: 1.01, x: 2 }}
- whileTap={{ scale: 0.98 }}
- className="luka-new-thread-btn"
- >
- <PlusCircle size={16} />
- <span>Start new thread</span>
- </motion.button>
- </div>
+ const startThreadRename = () => {
+ if (!openThreadInfo) return;
+ setThreadTitleDraft(openThreadInfo.name);
+ setEditingThreadTitle(true);
+ };
+ const commitThreadRename = () => {
+ const name = threadTitleDraft.trim();
+ setEditingThreadTitle(false);
+ if (!name || !openThreadInfo || name === openThreadInfo.name) return;
+ if (railThread) {
+ const rename = (list: ThreadItem[]) => list.map((t) => (t.id === railThread.id ? { ...t, name } : t));
+ setPinnedThreads(rename);
+ setRecentThreads(rename);
+ } else {
+ setLiveThreadName(name);
+ }
+ };
 
- {/* Search */}
- <div className="px-3 mb-4">
- <div className="relative">
- <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
- <input
- type="text"
- placeholder="Search"
- value={threadSearch}
- onChange={(e) => setThreadSearch(e.target.value)}
- className="luka-thread-search"
- />
- </div>
- </div>
+ // Share window state with the platform header (badge + restore). Only the open panel publishes.
+ const publishedRef = useRef(false);
+ useEffect(() => {
+ if (open) {
+ publishedRef.current = true;
+ setLukaWindow({ minimized: isMinimized, status: lukaStatus, count: tileWorking.length + tileAttention.length });
+ } else if (publishedRef.current) {
+ publishedRef.current = false;
+ setLukaWindow({ minimized: false, status: "idle", count: 0 });
+ }
+ }, [open, isMinimized, lukaStatus, tileWorking.length, tileAttention.length]);
+ useEffect(() => () => { if (publishedRef.current) setLukaWindow({ minimized: false, status: "idle" }); }, []);
+ useEffect(() => (open ? subscribeLukaRestore(() => { setIsMinimized(false); setTileDismissed(false); }) : undefined), [open]);
+ useEffect(() => { if (!open) { setIsMinimized(false); setSettingsOpen(false); } }, [open]);
+ useEffect(() => { if (!isMinimized) setTileDismissed(false); }, [isMinimized]);
 
- {/* Pinned */}
- <div className="px-4 mb-1">
- <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Pinned</span>
- </div>
- <div className="px-2 mb-4">
- {pinnedThreads.map((thread, i) => (
- <ThreadRow
- key={`pinned-${i}`}
- thread={thread}
- icon={<Pin size={13} className="text-muted-foreground shrink-0" />}
- isPinned
- onPinToggle={() => unpinThread(i)}
- onDelete={() => deletePinned(i)}
- />
- ))}
- </div>
+ /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
+ const [railPeek, setRailPeek] = useState(false);
+ const railRef = useRef<HTMLElement>(null);
+ const railSearchRef = useRef<HTMLInputElement>(null);
+ const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ const railIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+ const pointerInRail = useRef(false);
+ const reduceMotion = useReducedMotion();
+ // Frame: an empty thread centres the orb and the composer together. The first send glides the composer
+ // down to the bottom (FLIP, transform only); New thread glides it back. Reduced motion: no movement.
+ const lukaHome = !LUKA_EXTRAS && activeTab === "threads"
+ && !(activeFlow === "account-reconciliation" || activeFlow === "tax-payable" || (activeFlow === "form-command" && !!activeFormCommand) || activeFlow === "pbc-request")
+ && !allTemplateSummary && !summaryMode && !engagementOverviewMode && !pap501Mode && !autoFillMode && !initialAiMessage
+ && demoMsgs.length === 0;
+ const glideRef = useRef<HTMLDivElement>(null);
+ const glideTop = useRef<number | null>(null);
+ const lukaHomePrev = useRef(lukaHome);
+ const [convoEntering, setConvoEntering] = useState(false);
+ useLayoutEffect(() => {
+ const was = lukaHomePrev.current;
+ lukaHomePrev.current = lukaHome;
+ if (was === lukaHome) return;
+ const el = glideRef.current, from = glideTop.current;
+ if (was && !reduceMotion) { setConvoEntering(true); window.setTimeout(() => setConvoEntering(false), 800); }
+ if (!el || from == null || reduceMotion) return;
+ el.getAnimations().forEach((a) => a.cancel());
+ const dy = from - el.getBoundingClientRect().top;
+ if (Math.abs(dy) < 1) return;
+ el.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+ }, [lukaHome, reduceMotion]);
+ // Where the composer is on screen after every render (mid-glide included), for the next glide
+ useLayoutEffect(() => { glideTop.current = glideRef.current ? glideRef.current.getBoundingClientRect().top : null; });
+ const homeFade = { duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] as const };
+ // In Focus the preview takes the middle area; the rail drops to its icon strip
+ // (the pinned/collapsed preference itself is kept for when Focus ends).
+ const railCollapsed = threadsSidebarCollapsed || (previewActive && previewView === "focus");
 
- {/* Recents */}
- <div className="px-4 mb-1">
- <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Recents</span>
- </div>
- <div className="px-2">
- {recentThreads.map((thread, i) => (
- <ThreadRow
- key={`recent-${i}`}
- thread={thread}
- icon={<MessageSquare size={13} className="text-muted-foreground shrink-0" />}
- isPinned={false}
- onPinToggle={() => pinThread(i)}
- onDelete={() => deleteRecent(i)}
- />
- ))}
- </div>
+ const clearRailTimers = () => {
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
+ railLeaveTimer.current = null;
+ railIntentTimer.current = null;
+ };
 
- {/* View all */}
- <div className="px-4 pt-3 pb-4">
- <motion.button
- whileHover={{ x: 2 }}
- className="text-sm font-medium"
- style={{ color: "hsl(var(--link-color))" }}
- >
- View all
- </motion.button>
- </div>
- </div>
+ useEffect(() => {
+ if (!railCollapsed) setRailPeek(false);
+ }, [railCollapsed]);
+ useEffect(() => () => clearRailTimers(), []);
 
- {/* Bottom utility menu — AI Settings */}
- <div className="border-t" style={{ borderColor: "hsl(var(--border))" }}>
- <div className="px-2 pt-2 pb-1">
- <motion.button
- whileHover={{ x: 2, backgroundColor: "hsl(270 60% 55% / 0.06)" }}
- whileTap={{ scale: 0.99 }}
- onClick={() => setSettingsOpen(true)}
- className="luka-thread-item w-full"
- >
- <Settings size={14} className="text-muted-foreground shrink-0" />
- <span className="truncate">AI Settings</span>
- </motion.button>
- </div>
- </div>
- </>
- )}
- </div>
- </motion.div>
- )}
+ // Opens right away (explicit clicks: Search, Pinned, Recents; keyboard focus)
+ const openRailPeek = useCallback(() => {
+ if (!railCollapsed) return;
+ clearRailTimers();
+ setRailPeek(true);
+ }, [railCollapsed]);
 
- {/* Main area */}
- <div className={cn("bg-card border-l relative flex", pbcViewingDoc ? "flex-row flex-1" : "flex-1 flex-col")} style={{ borderColor: "hsl(var(--border))" }}>
- {/* Chat column — shrinks to 40% when doc viewer is open */}
- <div className={cn("flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r border-border shrink-0" : "flex-1")} style={pbcViewingDoc ? { borderColor: "hsl(var(--border))" } : undefined}>
- {/* Header */}
- <div className="flex items-center gap-3 px-4 py-3 border-b" style={{ borderColor: "hsl(var(--border))" }}>
- {/* Left controls — hamburger when threads sidebar collapsed, spacer otherwise for visual balance */}
- <div className="flex items-center gap-1 shrink-0">
- {activeTab === "threads" && threadsSidebarCollapsed ? (
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setThreadsSidebarCollapsed(false)}
- className="action-icon"
- style={{ color: "hsl(0 0% 0%)" }}
- >
- <Menu size={18} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open Threads</p></TooltipContent>
- </Tooltip>
- ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setWorkspaceSidebarCollapsed(false)}
- className="action-icon"
- style={{ color: "hsl(0 0% 0%)" }}
- >
- <Menu size={18} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open Workspace</p></TooltipContent>
- </Tooltip>
- ) : (
- <span className="action-icon w-8 h-8 invisible" />
- )}
- <span className="action-icon w-8 h-8 invisible" />
- <span className="action-icon w-8 h-8 invisible" />
- <span className="action-icon w-8 h-8 invisible" />
- </div>
+ // Hover intent: the pointer resting anywhere on the rail opens it over the chat after 150ms
+ const startRailIntent = () => {
+ if (railPeek || !railCollapsed) return;
+ if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
+ railIntentTimer.current = setTimeout(() => {
+ railIntentTimer.current = null;
+ if (pointerInRail.current) setRailPeek(true);
+ }, 150);
+ };
 
- {/* Tabs — pill switch */}
- <div className="flex-1 flex items-center justify-center">
- <div
- className="relative flex items-center gap-1 rounded-full p-1"
- style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
- boxShadow: "0 6px 18px -8px hsl(250 40% 40% / 0.18), 0 1px 2px hsl(220 30% 50% / 0.05)",
- }}
- >
- {([
- { id: "threads", label: "Threads", icon: MessageCircle },
- { id: "workspace", label: "Workspace", icon: Zap },
- ] as const).map((tab) => {
- const isActive = activeTab === tab.id;
- const Icon = tab.icon;
+ // Close 300ms after the pointer leaves the rail
+ const closeRailPeek = useCallback(() => {
+ if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
+ if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
+ railLeaveTimer.current = setTimeout(() => {
+ railLeaveTimer.current = null;
+ if (pointerInRail.current) return;
+ const a = document.activeElement;
+ // Stay open while focus is inside the rail (keyboard focus, typing in search, renaming a row)
+ if (a && railRef.current?.contains(a) && (a.tagName === "INPUT" || a.matches(":focus-visible"))) return;
+ if (document.querySelector('[role="menu"][data-state="open"]')) return;
+ setRailPeek(false);
+ }, 300);
+ }, []);
+ const onRailPointerEnter = () => {
+ pointerInRail.current = true;
+ if (railLeaveTimer.current) { clearTimeout(railLeaveTimer.current); railLeaveTimer.current = null; }
+ startRailIntent();
+ };
+ const onRailPointerLeave = () => {
+ pointerInRail.current = false;
+ if (railPeek) closeRailPeek();
+ else if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
+ };
+
+ // Escape closes the peek
+ useEffect(() => {
+ if (!railPeek) return;
+ const onKey = (e: KeyboardEvent) => {
+ if (e.key !== "Escape") return;
+ if (document.querySelector('[role="menu"][data-state="open"]')) return;
+ clearRailTimers();
+ setRailPeek(false);
+ };
+ window.addEventListener("keydown", onKey);
+ return () => window.removeEventListener("keydown", onKey);
+ }, [railPeek]);
+
+ // Esc steps the file preview back one state: Focus → Split → Chat only
+ const stepBackPreviewRef = useRef(stepBackPreview);
+ stepBackPreviewRef.current = stepBackPreview;
+ useEffect(() => {
+ if (!previewActive || railPeek || settingsOpen) return;
+ const onKey = (e: KeyboardEvent) => {
+ if (e.key !== "Escape" || e.defaultPrevented) return;
+ if (document.querySelector('[role="menu"][data-state="open"], [role="dialog"][data-state="open"]')) return;
+ stepBackPreviewRef.current();
+ };
+ window.addEventListener("keydown", onKey);
+ return () => window.removeEventListener("keydown", onKey);
+ }, [previewActive, railPeek, settingsOpen]);
+
+ const pinRailOpen = useCallback(() => {
+ setRailPeek(false);
+ setThreadsSidebarCollapsed(false);
+ writeRailPinned(true);
+ // Pinning the full rail from Focus steps back to Split so the rail has room
+ setPreviewView((v) => (v === "focus" ? "split" : v));
+ }, []);
+
+ const unpinRail = useCallback(() => {
+ clearRailTimers();
+ setRailPeek(false);
+ setThreadsSidebarCollapsed(true);
+ writeRailPinned(false);
+ }, []);
+ // The panel toggle on the strip opens and closes the overlay (Pin is what keeps it open)
+ const toggleRailPeek = useCallback(() => {
+ clearRailTimers();
+ setRailPeek((v) => !v);
+ }, []);
+
+ const focusRailSearch = useCallback(() => {
+ if (railCollapsed) setRailPeek(true);
+ requestAnimationFrame(() => {
+ railSearchRef.current?.focus();
+ railSearchRef.current?.select();
+ });
+ }, [railCollapsed]);
+
+ const handleNewThread = useCallback(() => {
+ closeFilePreviewRef.current();
+ setActiveThreadId(null);
+ setLiveThreadName(null);
+ setEditingThreadTitle(false);
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ setAiConversation([]);
+ setAiConversationTyping(false);
+ setInputValue("");
+ setThreadSearch("");
+ setRailPeek(false);
+ requestAnimationFrame(() => inputRef.current?.focus());
+ }, []);
+
+ const flyListRef = useRef<HTMLDivElement>(null);
+ const jumpToSection = (sec: "pinned" | "recents") => {
+ const wasOpen = railPeek;
+ openRailPeek();
+ // Scroll once the rail has finished opening, so the list has its final height
+ setTimeout(() => {
+ const list = flyListRef.current;
+ const el = list?.querySelector<HTMLElement>(`[data-sec="${sec}"]`);
+ if (!list || !el) return;
+ const top = el.getBoundingClientRect().top - list.getBoundingClientRect().top + list.scrollTop;
+ list.scrollTo({ top: Math.max(0, top), behavior: reduceMotion ? "auto" : "smooth" });
+ }, wasOpen || reduceMotion ? 0 : 230);
+ };
+
+ const renderThreadList = () => (() => {
+ const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase(); // LUKA_EXTRAS: no filter without search
+ // Frame: the engagement picker filters the list (threads with no engagement stay visible)
+ const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
+ const match = (t: ThreadItem) => (!q || t.name.toLowerCase().includes(q)) && (!engFilter || !t.eng || t.eng === engFilter);
+ const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const visibleRecents = q || showAllRecents ? recents : recents.slice(0, 8);
+ const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
  return (
- <motion.button
- key={tab.id}
- onClick={() => {
+ <>
+ {pinned.length > 0 && (
+ <>
+ <div className="la-sec" data-sec="pinned"><Pin size={14} strokeWidth={1.5} />Pinned</div>
+ {pinned.map(({ t, i }) => (
+ <ThreadRow
+ key={t.id}
+ thread={t}
+ icon={rowIcon}
+ isPinned
+ isActive={activeThreadId === t.id}
+ onOpen={() => openThread(t.id)}
+ onPinToggle={() => unpinThread(i)}
+ onRename={(name) => renameThread(t.id, name)}
+ />
+ ))}
+ </>
+ )}
+ <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents</div>
+ {visibleRecents.map(({ t, i }) => (
+ <ThreadRow
+ key={t.id}
+ thread={t}
+ icon={rowIcon}
+ isPinned={false}
+ isActive={activeThreadId === t.id}
+ onOpen={() => openThread(t.id)}
+ onPinToggle={() => pinThread(i)}
+ onRename={(name) => renameThread(t.id, name)}
+ />
+ ))}
+ {q && pinned.length === 0 && recents.length === 0 && (
+ <div className="la-empty-note">No threads match “{threadSearch.trim()}”</div>
+ )}
+ {!q && engFilter && pinned.length === 0 && recents.length === 0 && (
+ <div className="la-empty-note">No threads for this engagement yet</div>
+ )}
+ {!q && recents.length > 8 && (
+ <button type="button" className="la-show-more" onClick={() => setShowAllRecents((v) => !v)}>
+ <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
+ {showAllRecents ? "Show less" : "Show more"}
+ </button>
+ )}
+ </>
+ );
+ })();
+
+ /* ─── Threads / Workspace switch in the left menu. A: icons only, B: icon + short label ─── */
+ const switchVariant = useMemo(() => lukaSwitchVariant(), []);
+ const usageVariant = useMemo(() => lukaUsageVariant(), []);
+ /* Frame usage. A: thin meter + percentage, no sentence. B: gauge icon that opens a compact panel beside the menu. */
+ const [usageMiniOpen, setUsageMiniOpen] = useState(false);
+ // The usage panel opens beside the menu (never over it): offset from the icon to the menu's right edge
+ const usageTriggerRef = useRef<HTMLButtonElement>(null);
+ const [usageMiniOffset, setUsageMiniOffset] = useState(20);
+ const openUsageMini = (o: boolean) => {
+ if (o && usageTriggerRef.current) {
+ const t = usageTriggerRef.current.getBoundingClientRect();
+ // Collapsed menu: fold the strip back first, so the panel sits beside the strip
+ if (usageTriggerRef.current.closest(".la-fly")) setRailPeek(false);
+ const menu = usageTriggerRef.current.closest(".la-rail")?.getBoundingClientRect();
+ setUsageMiniOffset(menu ? Math.max(8, Math.round(menu.right - t.right + 8)) : 20);
+ }
+ setUsageMiniOpen(o);
+ };
+ const renderUsageMeterA = () => (
+ <div className="la-usage-a" role="meter" aria-label="Firm credits used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={usagePct} aria-valuetext={`${usagePct}%`}>
+ <span className="la-meter" aria-hidden="true"><span style={{ width: `${usagePct}%` }} /></span>
+ <span className="la-usage-a-pct" aria-hidden="true">{usagePct}%</span>
+ </div>
+ );
+ // Today's usage (demo 62%). Dev only: ?usagePct=30|70|95 sets both limits, to preview each colour level
+ const usagePreviewPct = (() => {
+ if (import.meta.env.DEV && typeof window !== "undefined") {
+ const q = Number(new URLSearchParams(window.location.search).get("usagePct"));
+ if (Number.isFinite(q) && q > 0) return Math.min(100, Math.round(q));
+ }
+ return null;
+ })();
+ const usageDailyPct = usagePreviewPct ?? 62;
+ // B: like Claude Code's usage limits: a small ring that opens a panel of limits, each with when it resets
+ const USAGE_LIMITS = [
+ { label: "Daily · you", reset: "Resets at 12:00 AM", pct: usageDailyPct },
+ { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePreviewPct ?? usagePct },
+ ];
+ const usageToday = USAGE_LIMITS[0].pct;
+ // One rule for the dial and the popover bars: Luka purple under 60%, amber 60–85%, red 85% and above
+ const usageLevelOf = (pct: number) => (pct >= 85 ? "is-high" : pct >= 60 ? "is-mid" : "is-low");
+ const usageLevel = usageLevelOf(usageToday);
+ const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
+ const renderUsageGaugeB = (className: string, tipSide: "top" | "right" = "top") => (
+ <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={openUsageMini}>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <PopoverPrimitive.Trigger asChild>
+ <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage: ${usageToday}% of today's limit`} aria-expanded={usageMiniOpen}>
+ {/* Dial at rail-icon size and stroke: neutral full-circle track; an arc clockwise from 12 o'clock to
+ today's %; a needle from the centre to the arc's end. Arc and needle take the level colour */}
+ <svg className={cn("la-usage-dial", usageLevel)} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+ <circle className="la-usage-dial-track" cx="8" cy="8" r="6.25" />
+ <circle className="la-usage-dial-arc" cx="8" cy="8" r="6.25" pathLength={100} strokeDasharray={`${usageToday} 100`} transform="rotate(-90 8 8)" />
+ <line className="la-usage-dial-needle" x1="8" y1="8" x2="8" y2="4.25" style={{ transform: `rotate(${usageToday * 3.6}deg)` }} />
+ </svg>
+ {/* Expanded menu: the % beside the dial */}
+ <span className="la-foot-txt" aria-hidden="true">{usageToday}%</span>
+ </button>
+ </PopoverPrimitive.Trigger>
+ </TooltipTrigger>
+ {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Usage: {usageToday}% of today's limit</p></TooltipContent>}
+ </Tooltip>
+ <PopoverPrimitive.Portal>
+ <PopoverPrimitive.Content side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
+ <div className="la-usage-mini-head">
+ <span className="la-usage-mini-title">Your usage limits · Firm</span>
+ <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }, usageTriggerRef.current); }}>
+ See all <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
+ </button>
+ </div>
+ {USAGE_LIMITS.map((l) => (
+ <div key={l.label} className={cn("la-usage-mini-row", usageLevelOf(l.pct))}>
+ <div className="la-usage-mini-line">
+ <span className="la-usage-mini-lbl">{l.label}</span>
+ <span className="la-usage-mini-meta">{l.reset}<span className="la-usage-mini-pct">{l.pct}%</span></span>
+ </div>
+ <span className="la-usage-mini-bar" role="meter" aria-label={`${l.label}, ${l.reset.toLowerCase()}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={l.pct}><span style={{ width: `${l.pct}%` }} /></span>
+ </div>
+ ))}
+ </PopoverPrimitive.Content>
+ </PopoverPrimitive.Portal>
+ </PopoverPrimitive.Root>
+ );
+ // Frame: Settings on the far left, Usage on the far right (the collapsed menu stacks them: Settings above Usage)
+ const renderFootIcons = (strip: boolean) => {
+ const tipSide = strip ? "right" : "top";
+ return (
+ <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Settings and usage">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-foot-btn has-label" aria-label="Settings" onClick={(e) => openSettings(undefined, e.currentTarget)}><Settings size={16} strokeWidth={1.5} /><span className="la-foot-txt" aria-hidden="true">Settings</span></button>
+ </TooltipTrigger>
+ <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Settings</p></TooltipContent>
+ </Tooltip>
+ {renderUsageGaugeB("la-foot-btn la-usage-b has-label", tipSide)}
+ </div>
+ );
+ };
+ const switchTab = (id: "threads" | "workspace") => {
  setActiveTab((prevTab) => {
- if (tab.id === "workspace" && prevTab !== "workspace") {
+ if (id === "workspace" && prevTab !== "workspace") {
  threadsFullscreenRef.current = isFullscreen;
  setIsFullscreen(true);
- setThreadsSidebarCollapsed(true);
- } else if (tab.id === "threads" && prevTab === "workspace") {
+ } else if (id === "threads" && prevTab === "workspace") {
  setIsFullscreen(threadsFullscreenRef.current);
  }
- return tab.id;
+ return id;
  });
- }}
- whileTap={{ scale: 0.96 }}
- className="relative z-10 pl-2.5 pr-5 py-1.5 rounded-full text-sm font-semibold transition-colors duration-200 flex items-center gap-2 whitespace-nowrap cursor-pointer"
- style={{
- color: isActive ? "hsl(0 0% 100%)" : "hsl(222 30% 18%)",
- }}
+ };
+ const MODE_TABS = [
+ { id: "threads", label: "Threads", icon: MessagesSquare },
+ { id: "workspace", label: "Workspace", icon: Zap },
+ ] as const;
+ // where: "rail" = the open menu's top row; "strip" = the 64px collapsed strip (stacked)
+ const renderModeSwitch = (where: "rail" | "strip") => (
+ <div className={cn("la-mode", `is-${where}`, `is-${switchVariant.toLowerCase()}`)} role="tablist" aria-label="Luka mode">
+ {MODE_TABS.map(({ id, label, icon: Icon }) => {
+ const on = activeTab === id;
+ const btn = (
+ <button
+ key={id}
+ type="button"
+ role="tab"
+ aria-selected={on}
+ aria-label={label}
+ className={cn("la-mode-btn", on && "is-on")}
+ onClick={() => switchTab(id)}
  >
- <motion.div
- className="absolute inset-0 rounded-full"
- initial={false}
- animate={{ opacity: isActive ? 1 : 0 }}
- transition={{ duration: 0.15 }}
- style={{
- background: "linear-gradient(135deg, #6C2FF2 0%, #8A5BFF 55%, #B084FF 100%)",
- boxShadow: "0 6px 16px -6px hsl(265 80% 55% / 0.55), inset 0 1px 0 hsl(0 0% 100% / 0.25)",
- }}
- />
- <Icon size={14} className="relative z-10" />
- <span className="relative z-10">{tab.label}</span>
- </motion.button>
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ {switchVariant === "B" && <span className="la-mode-txt">{label}</span>}
+ </button>
  );
+ // Frame: Threads / Workspace are nav rows (icon + label). Collapsed, only the icon shows (unchanged);
+ // hover-expanded and pinned, the label fades in once the width has settled
+ if (!LUKA_EXTRAS && !(where === "strip" && isWorkspace)) {
+ const row = (
+ <button key={id} type="button" role="tab" aria-selected={on} aria-label={label} className={cn("la-mode-btn la-nav-row", on && "is-on")} onClick={() => switchTab(id)}>
+ <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span>
+ <span className="la-mode-txt la-nav-label la-fly-label">{label}</span>
+ </button>
+ );
+ return where === "strip" ? (
+ <Tooltip key={id}>
+ <TooltipTrigger asChild>{row}</TooltipTrigger>
+ {!railPeek && <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>}
+ </Tooltip>
+ ) : row;
+ }
+ return switchVariant === "A" ? (
+ <Tooltip key={id}>
+ <TooltipTrigger asChild>{btn}</TooltipTrigger>
+ <TooltipContent side={where === "strip" ? "right" : "bottom"} sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
+ </Tooltip>
+ ) : btn;
  })}
  </div>
- </div>
+ );
 
- {/* Window controls */}
- <div className="flex items-center gap-1 shrink-0">
+ /* Thread name (click to rename). Frame: shown alone in the header row, with no client, ID or activity line */
+ // "Audit (AUD)" → "Audit"
+ const engagementTypeLabel = (id: string) => loadEngagements().find((e) => e.id === id)?.type?.replace(/\s*\(.*\)\s*$/, "") ?? "";
+ // Engagement picker and accounting connection. Frame: in Luka's top bar; LUKA_EXTRAS: in the context row under it
+ // Frame: the Client › Engagement breadcrumb is the selector.
+ // Client → that client's engagements, plus "Client only" (search reaches other clients).
+ // Engagement → switch to another engagement of the same client.
+ const renderEngagementCrumb = () => {
+ const sel = selectedEngagement;
+ const clientOnly = !!sel && !sel.id;
+ const engLabel = sel?.id ? [engagementTypeLabel(sel.id), sel.yearEnd].filter(Boolean).join(" · ") : "Client only";
+ const clientEngs = sel ? ENGAGEMENTS.filter((e) => e.client === sel.client) : [];
+ const isOpen = (k: "client" | "engagement") => showEngagementTray && engMenu === k;
+ const close = (refocus: boolean) => {
+ const k = engMenu;
+ setShowEngagementTray(false); setEngagementSearch("");
+ if (refocus) setTimeout(() => (k === "engagement" && crumbEngRef.current ? crumbEngRef.current : crumbClientRef.current)?.focus(), 0);
+ };
+ const toggle = (k: "client" | "engagement") => (ev: React.MouseEvent) => {
+ ev.stopPropagation();
+ if (isOpen(k)) { close(false); return; }
+ setEngMenu(k); setEngagementSearch(""); setShowEngagementTray(true);
+ };
+ const pick = (e: { client: string; id: string; yearEnd: string; status: string }) => { setSelectedEngagement(e); close(true); };
+ const pickClientOnly = (client: string) => pick({ client, id: "", yearEnd: "", status: "Client" });
+ const isCur = (id: string) => !!sel && sel.id === id;
+ const q = engagementSearch.toLowerCase().trim();
+ const searching = engMenu === "client" && (!!q || !sel);
+ const found = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q));
+ const opt = (key: string, current: boolean, icon: React.ReactNode, name: string, sub: string, onClick: () => void) => (
+ <button key={key} type="button" role="option" aria-selected={current} className={cn("la-eng-opt", current && "is-current")} onClick={onClick}>
+ <span className="la-eng-ic">{icon}</span>
+ <span className="la-eng-txt"><span className="la-eng-name">{name}</span>{sub && <span className="la-eng-id">{sub}</span>}</span>
+ {current && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ );
+ const engRow = (e: typeof ENGAGEMENTS[number], withClient: boolean, i: number) => opt(
+ `${e.id}-${i}`, isCur(e.id), <Briefcase size={14} strokeWidth={1.5} />,
+ withClient ? e.client : (engagementTypeLabel(e.id) || "Engagement"),
+ withClient ? [engagementTypeLabel(e.id), e.yearEnd].filter(Boolean).join(" · ") : `Year end ${e.yearEnd}`,
+ () => pick(e),
+ );
+ return (
+ <div className="la-eng la-crumb" ref={engagementTrayRef}>
+ <div className={cn("la-eng-pick la-crumb-pill", !sel && "is-empty")} role="group" aria-label="Client and engagement">
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={handleOpenNewWindow} className="action-icon" aria-label="Open in new window">
- <ExternalLink size={16} />
- </motion.button>
+ <button ref={crumbClientRef} type="button" className="la-crumb-seg is-client" onClick={toggle("client")}
+ aria-haspopup="dialog" aria-expanded={isOpen("client")}
+ aria-label={sel ? `Client: ${sel.client}, change client or engagement` : "Choose client"}
+ onKeyDown={(e) => { if (e.key === "Escape" && isOpen("client")) { e.stopPropagation(); close(true); } }}>
+ <span className="la-eng-pick-name">{sel?.client ?? "Choose client"}</span>
+ <ChevronDown size={14} strokeWidth={1.5} className={cn("la-crumb-chev", sel && "is-narrow-only")} />
+ </button>
  </TooltipTrigger>
- <TooltipContent side="bottom"><p>Open in new window</p></TooltipContent>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel?.client ?? "Choose client"}</p></TooltipContent>
  </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={activeTab === "workspace" ? undefined : { scale: 1.1 }}
- whileTap={activeTab === "workspace" ? undefined : { scale: 0.9 }}
- onClick={activeTab === "workspace" ? undefined : handleFullscreen}
- disabled={activeTab === "workspace"}
- className={`action-icon ${isFullscreen ? "action-icon-active" : ""} ${activeTab === "workspace" ? "action-icon-disabled" : ""}`}
- aria-label={activeTab === "workspace" ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}
- >
- {isFullscreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{activeTab === "workspace" ? "Fullscreen disabled in workspace" : isFullscreen ? "Exit fullscreen" : "Fullscreen"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={handleMinimize} className="action-icon" aria-label={isMinimized ? "Restore" : "Minimize"}>
- <Minus size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }} onClick={() => onOpenChange(false)} className="action-icon" aria-label="Close">
- <X size={16} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
- </div>
-
- {activeTab === "threads" ? (
+ {sel && (
  <>
- {/* Context bar */}
- <div className="flex items-center gap-3 px-4 py-2.5 border-b relative" style={{ borderColor: "hsl(var(--border))" }}>
- <motion.button
- whileHover={{ backgroundColor: "hsl(var(--muted) / 0.6)" }}
- whileTap={{ scale: 0.98 }}
- onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
- className="flex items-center gap-2 px-2 py-1 rounded-lg cursor-pointer transition-colors"
- >
- <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center shrink-0">
- <Inbox size={14} className="text-muted-foreground" />
+ <span className="la-eng-sep" aria-hidden="true">›</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button ref={crumbEngRef} type="button" className="la-crumb-seg is-eng" onClick={toggle("engagement")}
+ aria-haspopup="dialog" aria-expanded={isOpen("engagement")}
+ aria-label={clientOnly ? "Client only, choose an engagement" : `Engagement: ${engagementTypeLabel(sel.id)}, year end ${sel.yearEnd}, switch engagement`}
+ onKeyDown={(e) => { if (e.key === "Escape" && isOpen("engagement")) { e.stopPropagation(); close(true); } }}>
+ <span className="la-eng-pick-ye">{engLabel}</span>
+ <ChevronDown size={14} strokeWidth={1.5} className="la-crumb-chev" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{clientOnly ? "Client-level work, no engagement" : sel.id}</p></TooltipContent>
+ </Tooltip>
+ </>
+ )}
  </div>
- <span className="text-sm font-medium text-foreground">
- {selectedEngagement ? selectedEngagement.id : "Select Engagement"}
+ <AnimatePresence>
+ {showEngagementTray && (
+ <motion.div
+ key={`crumb-menu-${engMenu}`}
+ className="la-eng-menu la-crumb-menu"
+ role="dialog"
+ // The engagement menu has no search box: focus its current (or first) option so arrows, Enter and Esc work
+ ref={(el: HTMLDivElement | null) => { if (el && engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus(); }}
+ aria-label={engMenu === "client" ? "Choose client or engagement" : `Switch engagement for ${sel?.client ?? ""}`}
+ style={engMenu === "engagement" && crumbEngRef.current ? { left: crumbEngRef.current.offsetLeft } : undefined}
+ initial={{ opacity: 0, y: -4 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: -4 }}
+ transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
+ if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+ e.preventDefault();
+ const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
+ const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+ const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
+ const input = e.currentTarget.querySelector("input") as HTMLInputElement | null;
+ if (next < 0) (input ?? opts[0])?.focus();
+ else opts[next]?.focus();
+ }}
+ >
+ {engMenu === "client" && (
+ <label className="la-eng-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ autoFocus
+ value={engagementSearch}
+ onChange={(e) => setEngagementSearch(e.target.value)}
+ onKeyDown={(e) => { if (e.key === "Enter" && searching && found[0]) pick(found[0]); }}
+ placeholder="Search clients"
+ aria-label="Search clients"
+ />
+ </label>
+ )}
+ <div role="listbox" aria-label={engMenu === "client" && !searching ? `${sel?.client} engagements` : "Engagements"} className="la-eng-list">
+ {searching ? (
+ <>
+ {found.map((e, i) => engRow(e, true, i))}
+ {found.length === 0 && <div className="la-eng-empty">No clients match “{engagementSearch.trim()}”</div>}
+ </>
+ ) : sel ? (
+ <>
+ {engMenu === "client" && opt("client-only", clientOnly, <Building2 size={14} strokeWidth={1.5} />, "Client only", "Client-level work, no engagement", () => pickClientOnly(sel.client))}
+ {clientEngs.map((e, i) => engRow(e, false, i))}
+ {engMenu === "engagement" && clientEngs.length === 0 && <div className="la-eng-empty">No engagements for this client yet</div>}
+ </>
+ ) : null}
+ </div>
+ </motion.div>
+ )}
+ </AnimatePresence>
+ </div>
+ );
+ };
+ const renderEngagementPicker = () => {
+ if (!LUKA_EXTRAS) return renderEngagementCrumb();
+ const pickBtn = (
+ <button
+ type="button"
+ onClick={(e) => { e.stopPropagation(); setShowEngagementTray((v) => !v); }}
+ className={cn("la-eng-pick", !LUKA_EXTRAS && !selectedEngagement && "is-empty")}
+ aria-haspopup="listbox"
+ aria-expanded={showEngagementTray}
+ aria-label={selectedEngagement ? `Engagement: ${selectedEngagement.client}${!LUKA_EXTRAS && engagementTypeLabel(selectedEngagement.id) ? `, ${engagementTypeLabel(selectedEngagement.id)}` : ""}${selectedEngagement.yearEnd ? `, year end ${selectedEngagement.yearEnd}` : ""}` : "Choose engagement"}
+{...(LUKA_EXTRAS ? { title: selectedEngagement ? `${selectedEngagement.client}${selectedEngagement.yearEnd ? ` · ${selectedEngagement.yearEnd}` : ""}` : undefined } : {})}
+ >
+ {LUKA_EXTRAS && <Briefcase size={14} strokeWidth={1.5} />}
+ {!LUKA_EXTRAS ? (
+ /* Frame: client and year end on one line; no ID, no "All engagements" */
+ /* Frame: Client › Engagement (type · year end); the ID only in the tooltip */
+ selectedEngagement ? (
+ <span className="la-eng-pick-l">
+ <span className="la-eng-pick-name">{selectedEngagement.client}</span>
+ <span className="la-eng-sep" aria-hidden="true">›</span>
+ <span className="la-eng-pick-ye">{[engagementTypeLabel(selectedEngagement.id), selectedEngagement.yearEnd].filter(Boolean).join(" · ")}</span>
  </span>
- <ChevronDown size={14} className={`text-muted-foreground transition-transform ${showEngagementTray ? "rotate-180" : ""}`} />
- </motion.button>
- {(() => {
+ ) : <span className="la-eng-pick-l"><span className="la-eng-pick-name">Choose engagement</span></span>
+ ) : selectedEngagement ? (
+ <span className="la-eng-pick-l">
+ <span className="la-eng-pick-name">{selectedEngagement.client}</span>
+ <span className="la-eng-pick-id">{selectedEngagement.id}</span>
+ </span>
+ ) : (
+ <span className="la-eng-pick-l"><span className="la-eng-pick-name">All engagements</span></span>
+ )}
+ <ChevronDown size={14} strokeWidth={1.5} style={{ transition: "transform .2s", transform: showEngagementTray ? "rotate(180deg)" : undefined }} />
+ </button>
+ );
+ return (
+ <div className="la-eng" ref={engagementTrayRef}>
+ {LUKA_EXTRAS || !selectedEngagement ? pickBtn : (
+ <Tooltip>
+ <TooltipTrigger asChild>{pickBtn}</TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{selectedEngagement.client} · {selectedEngagement.id}</p></TooltipContent>
+ </Tooltip>
+ )}
+ <AnimatePresence>
+ {showEngagementTray && (() => {
+ const q = engagementSearch.toLowerCase().trim();
+ const list = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
+ const close = () => { setShowEngagementTray(false); setEngagementSearch(""); };
+ const pick = (e: typeof ENGAGEMENTS[number] | null) => { setSelectedEngagement(e); close(); };
+ const isCurrent = (e: typeof ENGAGEMENTS[number]) => !!selectedEngagement && selectedEngagement.id === e.id && selectedEngagement.client === e.client;
+ return (
+ <motion.div
+ key="eng-menu"
+ className="la-eng-menu"
+ role="dialog"
+ aria-label="Choose engagement"
+ initial={{ opacity: 0, y: -4 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: -4 }}
+ transition={{ duration: 0.14, ease: [0.2, 0, 0, 1] }}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.stopPropagation(); close(); return; }
+ if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+ e.preventDefault();
+ const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
+ const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+ const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
+ if (next < 0) (e.currentTarget.querySelector("input") as HTMLInputElement | null)?.focus();
+ else opts[next]?.focus();
+ }}
+ >
+ <label className="la-eng-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ autoFocus
+ value={engagementSearch}
+ onChange={(e) => setEngagementSearch(e.target.value)}
+ onKeyDown={(e) => { if (e.key === "Enter" && list[0]) pick(list[0]); }}
+ placeholder="Search engagements"
+ aria-label="Search engagements"
+ />
+ </label>
+ <div role="listbox" aria-label="Engagements">
+ {!q && (
+ <button type="button" role="option" aria-selected={!selectedEngagement} className={cn("la-eng-opt la-eng-all", !selectedEngagement && "is-current")} onClick={() => pick(null)}>
+ <span className="la-eng-ic"><Layers size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt"><span className="la-eng-name">All engagements</span></span>
+ {!selectedEngagement && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ )}
+ <div className="la-eng-list">
+ {list.map((e, i) => (
+ <button
+ key={`${e.id}-${i}`}
+ type="button"
+ role="option"
+ aria-selected={isCurrent(e)}
+ className={cn("la-eng-opt", isCurrent(e) && "is-current")}
+ onClick={() => pick(e)}
+ >
+ <span className="la-eng-ic"><Building2 size={14} strokeWidth={1.5} /></span>
+ <span className="la-eng-txt">
+ <span className="la-eng-name">{e.client}</span>
+ <span className="la-eng-id">{LUKA_EXTRAS ? e.id : e.yearEnd}</span>
+ </span>
+ {isCurrent(e) && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ ))}
+ {list.length === 0 && <div className="la-eng-empty">No engagements match “{engagementSearch.trim()}”</div>}
+ </div>
+ </div>
+ </motion.div>
+ );
+ })()}
+ </AnimatePresence>
+ </div>
+ );
+ };
+ const renderConnection = () => (() => {
  const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
  const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
  const connApps: string[] = connRaw ? JSON.parse(connRaw) : [];
  const connStr = connApps.join(" ").toLowerCase();
  const isXero = src.includes("xero") || connStr.includes("xero");
  const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
+ if (!LUKA_EXTRAS) {
+ // Frame: one small icon with a green "connected" dot; the name shows on hover only
+ const conn = selectedEngagement && !selectedEngagement.id ? null : isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
+ if (!conn) return null;
+ const name = conn === "xero" ? "Xero" : "QuickBooks";
+ return (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <span className={cn("la-conn", `is-${conn}`)} tabIndex={0} aria-label={`Connected to ${name}`}>
+ <img src={conn === "xero" ? xeroIcon : quickbooksIcon} alt="" />
+ <span className="la-conn-dot" aria-hidden="true" />
+ </span>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{name}</p></TooltipContent>
+ </Tooltip>
+ );
+ }
  if (isXero) return <img src={xeroLogo} alt="Xero" className="h-[18px] w-auto object-contain shrink-0" />;
  if (isQBO) return <img src={quickbooksLogo} alt="QuickBooks" className="h-[20px] w-auto object-contain shrink-0" />;
  return null;
- })()}
+ })();
+ const renderThreadTitle = () => !openThreadInfo ? null : (
+ <>
+ {editingThreadTitle ? (
+ <input
+ className="la-thread-title-input"
+ value={threadTitleDraft}
+ autoFocus
+ onFocus={(e) => e.currentTarget.select()}
+ onChange={(e) => setThreadTitleDraft(e.target.value)}
+ onBlur={commitThreadRename}
+ onKeyDown={(e) => {
+ if (e.key === "Enter") { e.preventDefault(); commitThreadRename(); }
+ if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setEditingThreadTitle(false); }
+ }}
+ aria-label="Thread name"
+ maxLength={120}
+ />
+ ) : (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-thread-title" onClick={startThreadRename} aria-label={`Rename thread: ${openThreadInfo.name}`}>
+ <span>{openThreadInfo.name}</span>
+ <Pencil size={12} strokeWidth={1.75} aria-hidden="true" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Rename</p></TooltipContent>
+ </Tooltip>
+ )}
+ </>
+ );
+
+ const renderRailBody = () => (
+ <div className="flex flex-col h-full" style={{ width: 291 }}>
+ <div className="la-rail-top">
+ {renderModeSwitch("rail")}
+ {/* LUKA_EXTRAS: thread search */}
+ {LUKA_EXTRAS && (
+ <label className="la-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ ref={railSearchRef}
+ type="text"
+ placeholder="Search threads"
+ aria-label="Search threads"
+ value={threadSearch}
+ onChange={(e) => setThreadSearch(e.target.value)}
+ />
+ <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
+ </label>
+ )}
+ {LUKA_EXTRAS ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
+ <Plus size={16} strokeWidth={2} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
+ </Tooltip>
+ ) : (
+ /* Frame: the pinned menu matches the hover-expanded one: full-width rows, then New thread */
+ <button type="button" className="la-fly-row is-new la-nav-new" aria-label="New thread" onClick={handleNewThread}>
+ <span className="la-fly-ico"><Plus size={18} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">New thread</span>
+ </button>
+ )}
+ </div>
+
+ <div className="la-reel">
+ {renderThreadList()}
+ </div>
+
+ <div className="la-rail-foot">
+ {/* LUKA_EXTRAS: usage row and popover */}
+ {LUKA_EXTRAS && renderUsagePopover(
+ <button type="button" className="la-usage-btn" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
+ <Gauge size={16} strokeWidth={1.5} />
+ <span className="la-usage-txt">
+ <span className="la-usage-lbl">Usage</span>
+ <span className="la-meter" aria-hidden="true"><span style={{ width: `${usagePct}%` }} /></span>
+ <span className="la-usage-cap">{usagePct}% of firm credits used, resets {CREDITS_RESET}</span>
+ </span>
+ </button>
+ )}
+ {!LUKA_EXTRAS ? renderFootIcons(false) : (<>
+ {false && usageVariant === "A" && renderUsageMeterA()}
+ {false && usageVariant === "B" ? (
+ <div className="la-settings-row">
+ <button type="button" onClick={() => openSettings()}>
+ <Settings size={16} strokeWidth={1.5} />Settings
+ </button>
+ {renderUsageGaugeB("la-usage-b")}
+ </div>
+ ) : (
+ <button type="button" onClick={() => openSettings()}>
+ <Settings size={16} strokeWidth={1.5} />Settings
+ </button>
+ )}
+ <button type="button">
+ <HelpCircle size={16} strokeWidth={1.5} />Help
+ </button>
+ </>)}
+ </div>
+ </div>
+ );
+
+ return (
+ <AnimatePresence>
+ {open && (
+ <>
+ {/* Backdrop tint — decorative only. Clicking outside never closes Luka; only Close (X) does. */}
+ {!standalone && <motion.div
+ initial={{ opacity: 0 }}
+ animate={{ opacity: isMinimized ? 0 : 1 }}
+ exit={{ opacity: 0 }}
+ transition={{ duration: 0.2 }}
+ className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)", pointerEvents: "none" }}
+ aria-hidden="true"
+ />}
+
+ {/* Frame: holder for the Settings modal, exactly over Luka (same place, width and corners), so the modal
+ and its backdrop cover Luka only and keep the platform modal's own look (outside Luka's styles) */}
+ {!LUKA_EXTRAS && !standalone && (
+ <motion.div
+ ref={setSettingsHost}
+ className="fixed z-[51] overflow-hidden"
+ initial={false}
+ animate={{ width: lukaWidth }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, borderRadius: "16px 0 0 16px", pointerEvents: settingsOpen ? undefined : "none" }}
+ />
+ )}
+
+ {/* Panel */}
+ <motion.div
+ initial={standalone ? false : { x: "100%", opacity: 0.6 }}
+ animate={
+ isMinimized
+ ? { x: 0, y: 24, opacity: 0, scale: 0.98, width: lukaWidth, transitionEnd: { visibility: "hidden" } }
+ : { x: 0, y: 0, opacity: 1, scale: 1, visibility: "visible", width: lukaWidth }
+ }
+ exit={{ x: "110%", opacity: 0.6 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
+ style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined }}
+ aria-hidden={isMinimized || undefined}
+ >
+ {/* Workspace: a slim left strip keeps the Threads / Workspace switch in the left menu */}
+ {isWorkspace && !isPostAutomation && (
+ <aside className="la-rail la-ws-strip" aria-label="Luka menu">
+ <div className="la-ws-strip-top" aria-hidden="true" />
+ {renderModeSwitch("strip")}
+ </aside>
+ )}
+ {/* LHS rail — only show in threads mode */}
+ {!isWorkspace && !isPostAutomation && (
+ <motion.aside
+ ref={railRef}
+ className={cn("la-rail", railCollapsed && "is-collapsed")}
+ aria-label="Thread history"
+ onPointerEnter={onRailPointerEnter}
+ onPointerLeave={onRailPointerLeave}
+ // Focus inside the strip opens it, except the footer icons and anything portalled out of it (the usage panel)
+ onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons, .la-fly-menu")) openRailPeek(); }}
+ onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
+ initial={false}
+ animate={{ width: railCollapsed ? 64 : 292 }}
+ transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0, 0, 1] }}
+ >
+ {railCollapsed ? (
+ /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
+ <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
+ <div className="la-fly-top">
+ <button type="button" className="la-strip-btn la-fly-menu" aria-label={railPeek ? "Close menu" : "Open menu"} aria-expanded={railPeek} onClick={toggleRailPeek}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
+ <span className="la-fly-label la-fly-title">Threads</span>
+ <button type="button" className="la-strip-btn la-fly-pin la-fly-fade" aria-label="Keep menu open" tabIndex={railPeek ? 0 : -1} onClick={pinRailOpen}>
+ <Pin size={16} strokeWidth={1.5} />
+ </button>
+ </div>
+ <div className="la-fly-mid">
+ {renderModeSwitch("strip")}
+ <button type="button" className="la-fly-row is-new" aria-label="New thread" onClick={handleNewThread}>
+ <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">New thread</span>
+ </button>
+ {/* LUKA_EXTRAS: thread search (collapsed rail flyout) */}
+ {LUKA_EXTRAS && (
+ <div className="la-fly-row is-search">
+ <button type="button" className="la-fly-ico" aria-label="Search" onClick={focusRailSearch}>
+ <Search size={16} strokeWidth={1.5} />
+ </button>
+ <input
+ ref={railSearchRef}
+ className="la-fly-label"
+ type="text"
+ placeholder="Search threads"
+ aria-label="Search threads"
+ tabIndex={railPeek ? 0 : -1}
+ value={threadSearch}
+ onChange={(e) => setThreadSearch(e.target.value)}
+ />
+ </div>
+ )}
+ {/* Strip-only jumps: they fold away as the rail opens, so the open rail goes search → Pinned → Recents */}
+ <div className="la-fly-jump">
+ <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
+ <span className="la-fly-ico"><Pin size={16} strokeWidth={1.5} /></span>
+ </button>
+ <button type="button" className="la-fly-row" aria-label="Recents" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("recents")}>
+ <span className="la-fly-ico"><Clock size={16} strokeWidth={1.5} /></span>
+ </button>
+ </div>
+ </div>
+ <div className="la-fly-list la-fly-fade" ref={flyListRef}>
+ <div className="la-fly-list-in">{renderThreadList()}</div>
+ </div>
+ <div className="la-fly-foot">
+ {/* Collapsed strip: B keeps its gauge icon; A's meter needs the full menu width */}
+ {!LUKA_EXTRAS && renderFootIcons(true)}
+ {LUKA_EXTRAS && renderUsagePopover(
+ <button type="button" className="la-fly-row" aria-label={`Usage: ${usagePct}% of firm credits used, resets ${CREDITS_RESET}`}>
+ <span className="la-fly-ico"><Gauge size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Usage</span>
+ </button>
+ )}
+ {LUKA_EXTRAS && (<>
+ <button type="button" className="la-fly-row" aria-label="Settings" onClick={() => openSettings()}>
+ <span className="la-fly-ico"><Settings size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Settings</span>
+ </button>
+ <button type="button" className="la-fly-row" aria-label="Help">
+ <span className="la-fly-ico"><HelpCircle size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">Help</span>
+ </button>
+ </>)}
+ </div>
+ </div>
+ ) : (
+ /* ─── Expanded rail ─── */
+ renderRailBody()
+ )}
+ </motion.aside>
+ )}
+
+ {/* Luka window controls — far top-right of the whole window, in every view state.
+ X only hides Luka; the thread and preview state stay as they are. */}
+ <div className="la-winctl">
+ {!standalone && <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}>
+ <Minus size={20} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}</p></TooltipContent>
+ </Tooltip>}
+ {!standalone && <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ onClick={activeTab === "workspace" ? undefined : handleFullscreen}
+ disabled={activeTab === "workspace"}
+ className={cn("la-icon-btn", isFullscreen && "is-on")}
+ aria-pressed={isFullscreen}
+ aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}
+ >
+ {isFullscreen ? <Minimize2 size={20} strokeWidth={1.5} /> : <Maximize2 size={20} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
+ </Tooltip>}
+ {(!standalone || previewActive) && <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ onClick={previewActive ? popOutFile : handleOpenNewWindow}
+ className="la-icon-btn"
+ aria-label={previewActive ? "Open file in new tab" : "Pop out"}
+ >
+ <SquareArrowOutUpRight size={20} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
+ </Tooltip>}
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label={standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}>
+ <X size={20} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}</p></TooltipContent>
+ </Tooltip>
+ </div>
+ {/* Main area */}
+ <div className="la-main relative flex flex-row flex-1" style={{ minWidth: 0 }}>
+ {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
+ <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
+ {/* Chat column — shrinks to 40% when doc viewer is open */}
+ <div
+ ref={chatColRef}
+ className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1 min-w-0", !pbcViewingDoc && (filePreview || detailsOpen) && previewView !== "focus" && "has-min")}
+ style={
+ pbcViewingDoc
+ ? { borderColor: "var(--la-line)" }
+ : filePreview
+ ? {
+ width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : detailsOpen ? "calc(100% - 320px)" : "100%",
+ transition: splitDragging || reduceMotion ? "none" : "width 200ms cubic-bezier(0.2, 0, 0, 1)",
+ }
+ : undefined
+ }
+ aria-hidden={(filePreview && previewView === "focus") || undefined}
+ {...(filePreview && previewView === "focus" ? { inert: "" } : {})}
+ >
+
+ {/* Header */}
+ <div className="la-bar">
+ {/* Left: menu toggle */}
+ <div className="la-bar-l">
+ {activeTab === "threads" && !threadsSidebarCollapsed ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Collapse menu" onClick={unpinRail}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse menu</p></TooltipContent>
+ </Tooltip>
+ ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Open workspace menu" onClick={() => setWorkspaceSidebarCollapsed(false)}>
+ <PanelLeft size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open Workspace</p></TooltipContent>
+ </Tooltip>
+ ) : null}
+ {/* Frame: Client › Engagement, then the accounting connection. Nothing else (the window controls float on the right) */}
+ {!LUKA_EXTRAS && activeTab === "threads" && (
+ <div className="la-bar-ctx">
+ {renderEngagementPicker()}
+ {renderConnection()}
+ </div>
+ )}
+ </div>
+
+ {/* Threads / Workspace toggle: moved to the left menu (renderModeSwitch); kept here, off */}
+ {false && (
+ <div className="la-seg" role="tablist" aria-label="Luka mode">
+ {([
+ { id: "threads", label: "Threads", icon: MessagesSquare, w: 101 },
+ { id: "workspace", label: "Workspace", icon: Zap, w: 118 },
+ ] as const).map((tab) => {
+ const isActive = activeTab === tab.id;
+ const Icon = tab.icon;
+ return (
+ <button
+ key={tab.id}
+ type="button"
+ role="tab"
+ aria-selected={isActive}
+ style={{ width: tab.w, justifyContent: "center" }}
+ onClick={() => {
+ setActiveTab((prevTab) => {
+ if (tab.id === "workspace" && prevTab !== "workspace") {
+ threadsFullscreenRef.current = isFullscreen;
+ setIsFullscreen(true);
+ } else if (tab.id === "threads" && prevTab === "workspace") {
+ setIsFullscreen(threadsFullscreenRef.current);
+ }
+ return tab.id;
+ });
+ }}
+ >
+ <Icon size={14} strokeWidth={1.5} />
+ {tab.label}
+ </button>
+ );
+ })}
+ </div>
+ )}
+ <span aria-hidden="true" />
+
+ {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
+ <div className="la-bar-r">
+ {!previewActive && activeTab === "threads" && threadFiles.length > 0 && (
+ threadFiles.length === 1 ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Show preview" onClick={() => reopenFile(threadFiles[0])}>
+ <PanelRight size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
+ </Tooltip>
+ ) : (
+ <DropdownMenu>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Show preview">
+ <PanelRight size={16} strokeWidth={1.5} />
+ </button>
+ </DropdownMenuTrigger>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
+ </Tooltip>
+ <DropdownMenuContent align="end" className="la-file-ver-menu la-file-pick-menu">
+ {threadFiles.map((file) => {
+ const ver = lastViewedFile?.name === file.name ? lastViewedFile.version : 0;
+ return (
+ <DropdownMenuItem key={file.name} onSelect={() => reopenFile(file)}>
+ {/\.xlsx?$/i.test(file.name) ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}
+ <span className="la-pick-name">{file.name}</span>
+ <span className="la-menu-hint">{versionsOf(file)[ver]}</span>
+ </DropdownMenuItem>
+ );
+ })}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ )
+ )}
+ {!previewActive && !detailsOpen && <span className="la-winctl-space" aria-hidden="true" />}
+ </div>
+ </div>
+
+ {activeTab === "threads" ? (
+ <>
+ {/* Context bar */}
+ <div className="la-sub">
+ {LUKA_EXTRAS && renderEngagementPicker()}
+ {/* Thread title and meta line (extras). Frame: the name sits alone in the header row above */}
+ {LUKA_EXTRAS && openThreadInfo && (
+ <div className="la-thread-head">
+ {renderThreadTitle()}
+ <div className="la-thread-meta">
+ {[
+ (railThread?.eng ? ENGAGEMENTS.find((e) => e.id === railThread.eng)?.client : selectedEngagement?.client),
+ railThread?.eng || selectedEngagement?.id,
+ `Last activity ${formatRelative(openThreadInfo.lastActivityAt)}`]
+ .filter(Boolean)
+ .join(" · ")}
+ </div>
+ </div>
+ )}
+ {LUKA_EXTRAS && renderConnection()}
  
  {/* Minimized activity badge */}
  {(activeFlow === "account-reconciliation" || activeFlow === "tax-payable") && activityMinimized && (
@@ -1664,6 +3787,24 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onToggleMinimize={() => setActivityMinimized(false)}
  />
  </div>
+ )}
+ {/* LUKA_EXTRAS: thread Details button */}
+ {LUKA_EXTRAS && openThreadInfo && (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className={cn("la-icon-btn la-details-btn", detailsOpen && "is-on")}
+ aria-label="Details"
+ aria-expanded={detailsOpen}
+ aria-controls="la-details-sheet"
+ onClick={() => (detailsOpen ? closeDetails() : openDetails())}
+ >
+ <Info size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Details</p></TooltipContent>
+ </Tooltip>
  )}
  </div>
 
@@ -1772,104 +3913,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Chat body */}
  <div className="relative flex-1 flex flex-col overflow-hidden">
- {/* Engagement Selection Tray */}
- <AnimatePresence>
- {showEngagementTray && (
- <motion.div
- ref={engagementTrayRef}
- initial={{ opacity: 0, y: 16, scale: 0.98 }}
- animate={{ opacity: 1, y: 0, scale: 1 }}
- exit={{ opacity: 0, y: 12, scale: 0.98 }}
- transition={{ type: "spring", damping: 28, stiffness: 320, mass: 0.7 }}
- className="absolute left-4 right-4 bottom-2 z-30"
- style={{ maxHeight: "60%" }}
- >
- <div className="prompt-window-shimmer-border rounded-2xl h-full">
- <div
- className="rounded-2xl overflow-hidden h-full flex flex-col"
- style={{
- background: "hsl(var(--card))",
- boxShadow: "0 8px 32px -8px hsla(260, 60%, 40%, 0.18), 0 2px 8px -2px hsla(210, 80%, 50%, 0.1)",
- }}
- >
- <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3">
- <h3 className="text-base font-semibold text-foreground">Select Engagement</h3>
- <div className="flex items-center gap-2">
- <div className="relative">
- <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
- <input
- value={engagementSearch}
- onChange={(e) => setEngagementSearch(e.target.value)}
- placeholder="Search"
- className="h-9 w-56 pl-8 pr-3 text-sm border bg-background focus:outline-none focus:ring-2 focus:ring-primary/30"
- style={{ borderColor: "hsl(var(--border))", borderRadius: "8px" }}
- />
- </div>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.05, backgroundColor: "hsl(var(--muted) / 0.8)" }}
- whileTap={{ scale: 0.95 }}
- onClick={() => { setShowEngagementTray(false); setEngagementSearch(""); }}
- className="h-9 w-9 inline-flex items-center justify-center border transition-colors"
- style={{ borderColor: "hsl(var(--border))", background: "hsl(var(--background))", borderRadius: "8px" }}
- aria-label="Close"
- >
- <X size={14} className="text-foreground" />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="bottom"><p>Close</p></TooltipContent>
- </Tooltip>
- </div>
- </div>
- <div className="overflow-x-auto overflow-y-auto flex-1" style={{ maxHeight: "calc(60vh - 70px)" }}>
- <table className="w-full text-sm" style={{ minWidth: 720 }}>
- <thead>
- <tr className="text-left" style={{ borderTop: "1px solid hsl(var(--border) / 0.6)", borderBottom: "1px solid hsl(var(--border) / 0.6)" }}>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">
- <span className="inline-flex items-center gap-1">Client Name</span>
- </th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Engagement ID</th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Year End</th>
- <th className="px-5 py-2.5 font-medium text-muted-foreground">Status</th>
- </tr>
- </thead>
- <tbody>
- {ENGAGEMENTS.filter((e) => {
- const q = engagementSearch.toLowerCase().trim();
- if (!q) return true;
- return e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q);
- }).map((e, i) => (
- <motion.tr
- key={`${e.client}-${i}`}
- whileHover={{ backgroundColor: "hsl(270, 80%, 65% / 0.06)" }}
- onClick={() => {
- setSelectedEngagement(e);
- setShowEngagementTray(false);
- setEngagementSearch("");
- }}
- className="cursor-pointer"
- style={{ borderBottom: "1px solid hsl(var(--border) / 0.4)" }}
- >
- <td className="px-5 py-3 font-semibold text-foreground whitespace-nowrap">{e.client}</td>
- <td className="px-5 py-3 text-foreground whitespace-nowrap">{e.id}</td>
- <td className="px-5 py-3 text-foreground whitespace-nowrap">{e.yearEnd}</td>
- <td className="px-5 py-3 whitespace-nowrap">
- <span className="inline-flex items-center px-2 py-0.5 text-xs font-medium" style={{ background: "hsl(142, 70%, 45% / 0.12)", color: "hsl(142, 70%, 35%)", border: "1px solid hsl(142, 70%, 45% / 0.3)", borderRadius: "6px" }}>
- {e.status}
- </span>
- </td>
- </motion.tr>
- ))}
- </tbody>
- </table>
- </div>
- </div>
- </div>
- </motion.div>
- )}
- </AnimatePresence>
-
  {activeFlow === "account-reconciliation" ? (
  <>
  <ReconciliationFlow onActivity={handleActivityUpdate} activityMinimized={activityMinimized} />
@@ -2222,7 +4265,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </p>
  <div className="mt-2 flex items-center gap-2.5 rounded-lg border px-3 py-2" style={{ borderColor: "hsl(220 20% 88%)", background: "hsl(220 20% 97%)" }}>
  <FileSpreadsheet className="h-4 w-4 text-green-600 shrink-0" />
- <span className="text-xs text-muted-foreground truncate">501 Worksheet — Preliminary Analytical Procedures.xlsm</span>
+ <span className="text-xs text-muted-foreground truncate">501 Worksheet - Preliminary Analytical Procedures.xlsm</span>
  </div>
  </div>
  </div>
@@ -2239,7 +4282,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  style={{ background: "hsl(265 65% 58%)" }}
  />
  <span className="text-sm font-medium" style={{ color: "hsl(222 30% 22%)" }}>
- Regenerate — check for updated figures
+ Regenerate: check for updated figures
  </span>
  </div>
  </motion.div>
@@ -2261,7 +4304,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  >
  {pap501Phase === 'artifact'
  ? (pap501IsRegenerate ? 'Updated PAP 501 ready for review' : 'PAP 501 worksheet ready for review')
- : (pap501IsRegenerate ? 'Checking for updated figures' : 'Analyzing sources for PAP 501 — Preliminary Analytical Procedures')}
+ : (pap501IsRegenerate ? 'Checking for updated figures' : 'Analyzing sources for PAP 501 - Preliminary Analytical Procedures')}
  </span>
  {pap501Phase !== 'artifact' && (
  <span className="flex items-center gap-1 shrink-0">
@@ -2280,7 +4323,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {pap501Phase === 'artifact' && (
  <p className="text-sm text-muted-foreground mt-0.5">
  {pap501IsRegenerate
- ? `Compared against ${(pap501Sources ?? ['Xero connection', 'Predecessor file']).join(' and ')} — figures updated.`
+ ? `Compared against ${(pap501Sources ?? ['Xero connection', 'Predecessor file']).join(' and ')}: figures updated.`
  : pap501SourceType === 'upload'
  ? `Analyzed ${[pap501Files.year1?.name, pap501Files.year2?.name, pap501Files.year3?.name].filter(Boolean).join(', ')}${engagementLabel ? ` for ${engagementLabel.split(' · ')[0]}` : ''}. 5 procedures · Income statement · Balance sheet · Ratios`
  : `Analyzed ${(pap501Sources ?? ['Xero connection', 'Predecessor file']).join(' and ')}${engagementLabel ? ` for ${engagementLabel.split(' · ')[0]}` : ''}. 5 procedures · Income statement · Balance sheet · Ratios`}
@@ -2303,8 +4346,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  'Recalculating analytical procedures & ratios',
  'Rebuilding PAP 501 with updated numbers',
  ] : pap501SourceType === 'upload' ? [
- `Parsing trial balance — ${pap501Files.year1?.name ?? 'Year 1'}`,
- `Parsing trial balance — ${pap501Files.year2?.name ?? 'Year 2'}${pap501Files.year3 ? `, ${pap501Files.year3.name}` : ''}`,
+ `Parsing trial balance: ${pap501Files.year1?.name ?? 'Year 1'}`,
+ `Parsing trial balance: ${pap501Files.year2?.name ?? 'Year 2'}${pap501Files.year3 ? `, ${pap501Files.year3.name}` : ''}`,
  'Extracting income statement & balance sheet',
  'Calculating analytical procedures & ratios',
  'Populating PAP 501 template',
@@ -2345,7 +4388,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <FileSpreadsheet className="h-5 w-5 text-green-600" />
  </div>
  <div className="flex-1 min-w-0">
- <p className="text-sm font-semibold text-foreground truncate">501 Worksheet — Preliminary Analytical Procedures.xlsm</p>
+ <p className="text-sm font-semibold text-foreground truncate">501 Worksheet - Preliminary Analytical Procedures.xlsm</p>
  <p className="text-xs text-muted-foreground">XLSX Document · 3 sheets · Part A, Part B, Part C</p>
  </div>
  </div>
@@ -2433,27 +4476,29 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ delay: i === 0 ? 0.15 : 0, duration: 0.3 }}
  className="flex items-start gap-3"
  >
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaHeaderIcon size={32} bare inverted animated />
- </div>
- <p className="flex-1 text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+ <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />
+ <div className="la-msg flex-1 min-w-0">
+ <p className="text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif", margin: 0 }}>
  {msg.text}
  </p>
+ <MsgActions text={msg.text} onEdit={editIntoComposer} />
+ </div>
  </motion.div>
  ) : (
  <motion.div
  initial={{ opacity: 0, x: 12 }}
  animate={{ opacity: 1, x: 0 }}
  transition={{ duration: 0.25 }}
- className="flex justify-end"
+ className="la-msg flex flex-col items-end"
  >
- <div className="max-w-[80%] rounded-2xl rounded-tr-sm bg-primary text-primary-foreground px-3.5 py-2 text-sm leading-relaxed" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+ <div className="la-msg-u">
  {msg.text}
  </div>
+ <MsgActions text={msg.text} onEdit={editIntoComposer} align="end" />
  </motion.div>
  )}
  {msg.role === "luka" && msg.chips?.length && i === lastChipsIdx && !aiConversationTyping && (
- <div className="flex flex-wrap gap-2 pl-11">
+ <div className="la-msg-chips flex flex-wrap gap-2 pl-11">
  {msg.chips.map((prompt) => (
  <motion.button
  key={prompt}
@@ -2465,7 +4510,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  className="luka-prompt-chip"
  onClick={() => handleInitialAiChip(prompt)}
  >
- <span style={{ color: "hsl(207 71% 38%)", fontWeight: 700 }}>/</span>{prompt.replace(/^\//, "")}
+ {prompt.replace(/^\//, "")}
  </motion.button>
  ))}
  </div>
@@ -2480,9 +4525,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  exit={{ opacity: 0 }}
  className="flex items-start gap-3"
  >
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaHeaderIcon size={32} bare inverted />
- </div>
+ <div className="la-avatar la-avatar-luka is-busy mt-0.5" aria-hidden="true" />
  <div className="flex items-center gap-1 pt-1">
  {[0, 1, 2].map(dot => (
  <motion.span
@@ -2498,63 +4541,270 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <div ref={aiConvBottomRef} />
  </div>
  ) : (
- <div className="flex-1 flex flex-col items-center justify-center luka-chat-body">
+ /* Empty thread ↔ conversation: the one leaving fades out in place while the composer glides */
+ <AnimatePresence initial={false} mode="popLayout">
+ {demoMsgs.length > 0 ? (
+ /* ── Demo conversation for the open thread ── */
  <motion.div
- initial={{ scale: 0.8, opacity: 0 }}
- animate={{ scale: 1, opacity: 1 }}
- transition={{ delay: 0.2, type: "spring", stiffness: 200 }}
- className="flex flex-col items-center gap-5"
+ key={`convo-${railThread?.id ?? ""}`}
+ className={cn("flex-1 flex flex-col luka-chat-body la-convo", convoEntering && "is-entering")}
+ aria-live="polite"
+ style={{ position: "relative" }}
+ exit={{ opacity: 0 }}
+ transition={homeFade}
  >
- <motion.div
- className="luka-bolt-icon"
- animate={{
- scale: [1, 1.06, 1],
- boxShadow: [
- "0 0 0px hsla(270, 65%, 64%, 0.15)",
- "0 0 24px hsla(270, 65%, 64%, 0.25)",
- "0 0 0px hsla(270, 65%, 64%, 0.15)",
- ],
- }}
- transition={{
- duration: 3,
- repeat: Infinity,
- ease: "easeInOut",
- }}
- >
- <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
- <defs>
- <linearGradient id="luka-grad" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#9747FF" />
- <stop offset="100%" stopColor="#115697" />
- </linearGradient>
- </defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-grad)" />
- </svg>
+ {demoMsgs.map((m, i) =>
+ m.role === "user" ? (
+ <div key={i} className="la-msg flex flex-col items-end gap-1.5">
+ {m.refs && m.refs.length > 0 && (
+ <div className="la-refs is-sent">
+ {m.refs.map((ref) => <span key={ref} className="la-ref"><FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}</span>)}
+ </div>
+ )}
+ <div className="la-msg-u">{m.text}</div>
+ <MsgActions text={m.text} onEdit={editIntoComposer} align="end" />
+ </div>
+ ) : m.role === "stopped" ? (
+ LUKA_EXTRAS ? <div key={i} className="la-run-note">Stopped after {m.after}s</div>
+ : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
+ ) : m.role === "tbmap" ? (
+ <div key={i} className="la-reply la-tb la-msg">
+ {tbStep < TB_STEPS.length ? (
+ <div className="la-steps" role="status" aria-label="Luka is working">
+ {TB_STEPS.map((label, si) => (
+ <div key={label} className={cn("la-step", si < tbStep && "is-done", si === tbStep && "is-active")}>
+ <span className="la-step-ic" aria-hidden="true">
+ {si < tbStep ? <Check size={14} strokeWidth={2} /> : si === tbStep ? <Loader2 size={14} strokeWidth={2} className="la-spin" /> : <span className="la-step-dot" />}
+ </span>
+ {label}
+ </div>
+ ))}
+ </div>
+ ) : (
+ <>
+ <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for 4s</div>
+ <div className="la-steps is-done la-done-steps" aria-label="Steps">
+ {TB_STEPS.map((label) => (
+ <div key={label} className="la-step is-done"><span className="la-step-ic" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>{label}</div>
+ ))}
+ </div>
+ <motion.div className="la-reply-card" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+ {(() => {
+ const open = TB_QUESTIONS.filter((q) => !tbAnswers[q.acct]).length;
+ return (
+ <p className="la-tb-status" aria-live="polite">
+ {open === 0
+ ? <>All {TB_TOTAL} accounts mapped. Debits equal credits.</>
+ : <>Mapped {TB_TOTAL - open} of {TB_TOTAL} accounts. {open} need{open === 1 ? "s" : ""} your call.</>}
+ </p>
+ );
+ })()}
+ <div className="la-reply-table-wrap">
+ <table className="la-reply-table la-tb-table">
+ <thead><tr><th>Account</th><th>Name</th><th className="is-num">Balance</th><th>Mapped to</th><th className="is-num">Confidence</th></tr></thead>
+ <tbody>{TB_ROWS.map((row) => {
+ const answer = tbAnswers[row.acct];
+ const pending = !row.to && !answer;
+ return (
+ <tr key={row.acct} className={cn(pending && "is-pending")}>
+ <td>{row.acct}</td>
+ <td>{row.name}</td>
+ <td className="is-num">{row.bal}</td>
+ <td>{row.to || answer || <span className="la-tb-ask"><span className="la-ri-dot" aria-hidden="true" />Needs your call</span>}</td>
+ <td className="is-num">{answer ? "Confirmed" : row.conf}</td>
+ </tr>
+ );
+ })}</tbody>
+ </table>
+ </div>
+ <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />Showing {TB_ROWS.length} of {TB_TOTAL} accounts · Source: Trial balance Dec 31, 2025 · AUD-NPM-Dec312025</div>
+ {/* LUKA_EXTRAS: TB mapping question cards */}
+ {LUKA_EXTRAS && (
+ <div className="la-tb-qs">
+ {TB_QUESTIONS.map((q) => {
+ const answer = tbAnswers[q.acct];
+ return (
+ <AnimatePresence key={q.acct} mode="wait" initial={false}>
+ {answer ? (
+ <motion.div key="done" className="la-tb-ok" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+ <CheckCircle2 size={16} strokeWidth={1.75} aria-hidden="true" />
+ <span><strong>{q.acct} {q.name}</strong> mapped to {answer}</span>
  </motion.div>
- <h3 className="text-xl font-semibold text-foreground">How can I help you today?</h3>
-
- {/* Quick prompts */}
- <div className="flex flex-wrap items-center justify-center gap-2 max-w-sm">
- {quickPrompts.map((prompt) => (
+ ) : (
+ <motion.div key="ask" className="la-tb-q" exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}>
+ <p className="la-tb-q-text"><strong>{q.acct} {q.name}:</strong> {q.options[0]} or {q.options[1]}?</p>
+ {tbOther?.acct === q.acct ? (
+ <form className="la-tb-other" onSubmit={(e) => { e.preventDefault(); answerTb(q.acct, tbOther.text); }}>
+ <input
+ autoFocus
+ value={tbOther.text}
+ onChange={(e) => setTbOther({ acct: q.acct, text: e.target.value })}
+ onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setTbOther(null); } }}
+ placeholder="Financial statement line"
+ aria-label={`Map ${q.acct} ${q.name} to`}
+ />
+ <button type="submit" className="la-opt-btn is-primary" disabled={!tbOther.text.trim()}>Map</button>
+ <button type="button" className="la-opt-btn is-ghost" onClick={() => setTbOther(null)}>Cancel</button>
+ </form>
+ ) : (
+ <div className="la-tb-opts">
+ {q.options.map((o) => (
+ <button key={o} type="button" className="la-opt-btn" onClick={() => answerTb(q.acct, o)}>{o}</button>
+ ))}
+ <button type="button" className="la-opt-btn is-ghost" onClick={() => setTbOther({ acct: q.acct, text: "" })}>Something else</button>
+ </div>
+ )}
+ </motion.div>
+ )}
+ </AnimatePresence>
+ );
+ })}
+ </div>
+ )}
+ {tbResolved && (
  <motion.button
- key={prompt}
- whileHover={{ scale: 1.04, y: -1 }}
- whileTap={{ scale: 0.97 }}
- className="luka-prompt-chip"
- onClick={() => handlePromptSelect({ kind: "generic", label: prompt.replace(/^\//, "") })}
+ type="button"
+ className={cn("la-file-card", previewActive && filePreview?.name === TB_FILE.name && "is-open")}
+ onClick={() => openFilePreview(TB_FILE)}
+ aria-label={`Open ${TB_FILE.name}`}
+ initial={{ opacity: 0, y: 4 }}
+ animate={{ opacity: 1, y: 0 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  >
- <span style={{ color: "hsl(207 71% 38%)", fontWeight: 700 }}>/</span>{prompt.replace(/^\//, "")}
+ <span className="la-file-ic" aria-hidden="true"><FileSpreadsheet size={18} strokeWidth={1.5} /></span>
+ <span className="la-file-txt">
+ <span className="la-file-name">{TB_FILE.name}</span>
+ <span className="la-file-meta">{versionsOf(TB_FILE)[0]} · {TB_FILE.type} · generated by Luka</span>
+ </span>
+ <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
  </motion.button>
+ )}
+ </motion.div>
+ {(() => {
+ const open = TB_QUESTIONS.filter((q) => !tbAnswers[q.acct]).length;
+ const status = open === 0 ? `All ${TB_TOTAL} accounts mapped. Debits equal credits.` : `Mapped ${TB_TOTAL - open} of ${TB_TOTAL} accounts. ${open} need${open === 1 ? "s" : ""} your call.`;
+ const rows = TB_ROWS.map((r) => [r.acct, r.name, r.bal, r.to || tbAnswers[r.acct] || "Needs your call", tbAnswers[r.acct] ? "Confirmed" : r.conf]);
+ return <MsgActions text={`${status}\n\n${tableText(["Account", "Name", "Balance", "Mapped to", "Confidence"], rows)}`} onEdit={editIntoComposer} />;
+ })()}
+ </>
+ )}
+ </div>
+ ) : (
+ <div key={i} className="la-reply la-msg">
+ {LUKA_EXTRAS ? <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
+ : <RunStatus state="done" seconds={m.workedFor} steps={runStepsFor(promptBefore(i))} done={5} />}
+ <div className="la-reply-card">
+ <p>{m.reply.intro}</p>
+ <div className="la-reply-table-wrap">
+ <table className="la-reply-table">
+ <thead><tr>{m.reply.cols.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+ <tbody>{m.reply.rows.map((row, ri) => (
+ <tr key={ri}>{row.map((cell, ci) => <td key={ci}>{cell}</td>)}</tr>
+ ))}</tbody>
+ </table>
+ </div>
+ <div className="la-reply-src"><FileText size={14} strokeWidth={1.5} aria-hidden="true" />{m.reply.source}</div>
+ {m.reply.file && (() => {
+ const file = m.reply.file;
+ const isOpen = previewActive && filePreview?.name === file.name;
+ return (
+ <button
+ type="button"
+ className={cn("la-file-card", isOpen && "is-open")}
+ onClick={() => openFilePreview(file)}
+ aria-label={`Open ${file.name}`}
+ >
+ <span className="la-file-ic" aria-hidden="true">{file.source === "luka" ? <FileSpreadsheet size={18} strokeWidth={1.5} /> : <FileText size={18} strokeWidth={1.5} />}</span>
+ <span className="la-file-txt">
+ <span className="la-file-name">{file.name}</span>
+ <span className="la-file-meta">{versionsOf(file)[0]} · {file.type} · {file.source === "luka" ? "generated by Luka" : `${file.pages} pages`}</span>
+ </span>
+ <ChevronRight size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ );
+ })()}
+ </div>
+ <MsgActions text={`${m.reply.intro}\n\n${tableText(m.reply.cols, m.reply.rows)}`} onEdit={editIntoComposer} />
+ </div>
+ ),
+ )}
+ {activeRunStart && (LUKA_EXTRAS ? (
+ <div className="la-run-note is-working" role="status">
+ <span className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ Working… {demoElapsed}s
+ </div>
+ ) : (
+ <RunStatus
+ key={`run-${activeRunStart}`}
+ state="working"
+ seconds={demoElapsed}
+ steps={runStepsFor(promptBefore(demoMsgs.length))}
+ done={Math.min(4, Math.floor(((demoNow - activeRunStart) / 3000) * 5))}
+ />
+ ))}
+ <div ref={aiConvBottomRef} />
+ </motion.div>
+ ) : (
+ <motion.div
+ key="la-home"
+ className={cn("flex-1 flex flex-col items-center luka-chat-body", LUKA_EXTRAS ? "justify-center" : "justify-end la-home")}
+ style={{ position: "relative" }}
+ initial={{ opacity: 0 }}
+ animate={{ opacity: 1 }}
+ exit={{ opacity: 0 }}
+ transition={{ ...homeFade, delay: reduceMotion ? 0 : 0.15 }}
+ >
+ <motion.div
+ initial={{ y: 8, opacity: 0 }}
+ animate={{ y: 0, opacity: 1 }}
+ transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
+ className="la-welcome relative flex flex-col items-center text-center px-6"
+ >
+ <div className={cn("la-hero", anyRun && "is-working")} aria-hidden="true">
+ <span className="la-hero-halo" />
+ <span className="la-hero-orb"><span className="la-hero-shine" /></span>
+ <span className="la-hero-p p1" />
+ <span className="la-hero-p p2" />
+ <span className="la-hero-p p3" />
+ <span className="la-hero-p p4" />
+ </div>
+ <h2>Welcome back, {DEMO_USER_FIRST_NAME}</h2>
+ <p>How can I help you today?</p>
+
+ {/* Quick prompts: one centred row */}
+ <div className="la-wchips">
+ {WELCOME_CHIPS.map(({ label, icon: Icon, text }) => (
+ <button
+ key={label}
+ type="button"
+ className="luka-prompt-chip la-wchip"
+ onClick={() => {
+ setInputValue(text);
+ setShowPromptWindow(false);
+ requestAnimationFrame(() => {
+ const el = inputRef.current;
+ if (!el) return;
+ el.focus();
+ el.setSelectionRange(text.length, text.length);
+ });
+ }}
+ >
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ {label}
+ </button>
  ))}
  </div>
  </motion.div>
- </div>
+ </motion.div>
+ )}
+ </AnimatePresence>
  )}
  </div>
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
  {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
- <div className="px-4 pb-4 pt-2 relative">
+ <div ref={glideRef} className="la-glide">
+ <div className="la-composer-wrap">
  {/* Prompt Window */}
  <AnimatePresence>
  {showPromptWindow && (
@@ -2626,25 +4876,37 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </AnimatePresence>
 
  <div className="luka-input-wrapper">
+ {composerRefs.length > 0 && (
+ <div className="la-refs" aria-label="Attached">
+ {composerRefs.map((ref) => (
+ <span key={ref} className="la-ref">
+ <FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}
+ <button type="button" className="la-ref-x" aria-label={`Remove ${ref}`} onClick={() => { setComposerRefs((r) => r.filter((x) => x !== ref)); inputRef.current?.focus(); }}>
+ <X size={12} strokeWidth={1.75} />
+ </button>
+ </span>
+ ))}
+ </div>
+ )}
  <textarea
  ref={inputRef}
  value={inputValue}
  onChange={handleInputChange}
  onKeyDown={handleInputKeyDown}
- placeholder="Type / for prompts or just ask anything..."
+ placeholder="Ask Luka anything"
  rows={1}
  className="luka-input luka-input-autoresize"
  />
- <div className="flex items-center justify-between pt-1 px-1">
+ <div className="la-c-row flex items-center justify-between">
  <div className="flex items-center gap-2">
  {/* + Button with Tray */}
  <div ref={plusTrayRef} style={{ position: "relative" }}>
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
- whileTap={{ scale: 0.9 }}
  onClick={() => setShowPlusTray(prev => !prev)}
+ className={cn("la-chip", showPlusTray && "is-open")}
+ aria-label="Add files and connectors"
  style={{
  width: 30, height: 30, borderRadius: 8,
  display: "flex", alignItems: "center", justifyContent: "center",
@@ -2660,7 +4922,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </motion.div>
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Add files & connectors
  </TooltipContent>
  </Tooltip>
@@ -2792,38 +5054,20 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </AnimatePresence>
  </div>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }}
- whileTap={{ scale: 0.9 }}
- onClick={() => setShowEngagementTray((v) => !v)}
- style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}
- >
- <Inbox size={15} strokeWidth={2.2} />
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
- Select Engagement
- </TooltipContent>
- </Tooltip>
  <div ref={modelDropdownRef} style={{ position: "relative" }}>
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={{ scale: 1.03 }}
- whileTap={{ scale: 0.97 }}
  className="luka-model-badge"
  onClick={() => setShowModelDropdown(prev => !prev)}
  style={{ cursor: "pointer" }}
  >
- <Sparkles size={12} style={{ color: "hsl(40 90% 50%)" }} />
  <span>{selectedModel}</span>
- <ChevronDown size={14} strokeWidth={2.2} className="ml-0.5 opacity-60" style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
+ <ChevronDown size={16} style={{ transition: "transform 0.2s ease", transform: showModelDropdown ? "rotate(180deg)" : "rotate(0deg)" }} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
- Change AI model
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
+ {LUKA_EXTRAS ? "Change AI model" : "Change mode"}
  </TooltipContent>
  </Tooltip>
 
@@ -2848,20 +5092,20 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }}
  >
  <div style={{ padding: "10px 12px 6px", fontSize: 11, fontWeight: 600, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.05em" }}>
- Select Model
+ {LUKA_EXTRAS ? "Select Model" : "Mode"}
  </div>
  <div style={{ padding: "0 0 6px", maxHeight: 380, overflowY: "auto", scrollbarWidth: "none" }}>
- {modelGroups.map((group, gi) => (
- <div key={group.ecosystem}>
+ {pickerGroups.map((group, gi) => (
+ <div key={group.ecosystem || gi}>
  {gi > 0 && <div style={{ height: 1, background: "hsl(var(--border) / 0.5)", margin: "4px 12px" }} />}
- <div
+ {group.ecosystem && <div
  style={{ padding: "6px 12px", margin: "2px 6px", borderRadius: 6, fontSize: 10, fontWeight: 600, color: "hsl(var(--muted-foreground) / 0.7)", letterSpacing: "0.04em", display: "flex", alignItems: "center", gap: 5, transition: "background 0.15s ease, color 0.15s ease", cursor: "default" }}
  onMouseEnter={(e) => { e.currentTarget.style.background = "hsl(var(--muted) / 0.5)"; e.currentTarget.style.color = "hsl(var(--muted-foreground))"; }}
  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "hsl(var(--muted-foreground) / 0.7)"; }}
  >
  {group.icon}
  {group.ecosystem}
- </div>
+ </div>}
  {group.models.map((model) => {
  const isSelected = selectedModel === model.name;
  return (
@@ -2886,7 +5130,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onMouseLeave={(e) => { if (!isSelected) e.currentTarget.style.background = "transparent"; }}
  >
  <span style={{ flex: 1, textAlign: "left", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{model.name}</span>
- <span style={{
+ {!model.badge && <span style={{ fontSize: 12, color: "#6b7280", whiteSpace: "nowrap" }}>{model.desc}</span>}
+ {model.badge && <span style={{
  fontSize: 10,
  fontWeight: 500,
  padding: "2px 6px",
@@ -2898,7 +5143,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  flexShrink: 0,
  }}>
  {model.badge}
- </span>
+ </span>}
  <div style={{ width: 18, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
  {isSelected && <Check size={14} strokeWidth={2.5} style={{ color: "#0C2D55" }} />}
  </div>
@@ -2956,10 +5201,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <Tooltip>
  <TooltipTrigger asChild>
  <motion.button
- whileHover={inputValue.trim() && !isEnhancing ? { scale: 1.1, boxShadow: "0 2px 8px hsla(270,65%,55%,0.18)" } : {}}
- whileTap={inputValue.trim() && !isEnhancing ? { scale: 0.9 } : {}}
  onClick={handleEnhancePrompt}
  disabled={!inputValue.trim() || isEnhancing}
+ className="la-chip"
+ aria-label="Improve prompt"
  style={{
  position: "relative",
  width: 30,
@@ -2971,10 +5216,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  background: "hsl(var(--background))",
  border: "1px solid hsl(var(--border) / 0.6)",
  boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)",
- color: "hsl(270 65% 55%)",
- cursor: !inputValue.trim() || isEnhancing ? "not-allowed" : "pointer",
- opacity: !inputValue.trim() ? 0.4 : 1,
- transition: "opacity 0.2s ease",
+ cursor: !inputValue.trim() || isEnhancing ? "default" : "pointer",
  }}
  >
  <AnimatePresence mode="wait">
@@ -3032,38 +5274,48 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </AnimatePresence>
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" className="text-xs">Enhance your prompt with Luka</TooltipContent>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">Enhance your prompt with Luka</TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <motion.button whileHover={{ scale: 1.1, boxShadow: "0 2px 8px hsla(0,0%,0%,0.10)" }} whileTap={{ scale: 0.9 }} style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "hsl(var(--background))", border: "1px solid hsl(var(--border) / 0.6)", boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)", color: "hsl(0 0% 0%)", cursor: "pointer" }}>
+ <motion.button className="la-chip" aria-label="Dictate" style={{ width: 30, height: 30, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>
  <Mic size={15} strokeWidth={2.2} />
  </motion.button>
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
  Voice input
  </TooltipContent>
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
+ {activeRunStart ? (
+ <motion.button className="luka-send-btn enabled is-stop" onClick={stopDemo} aria-label="Stop">
+ <Square size={12} strokeWidth={0} fill="currentColor" />
+ </motion.button>
+ ) : (
  <motion.button
- whileHover={inputValue.trim() ? { scale: 1.1 } : {}}
- whileTap={inputValue.trim() ? { scale: 0.9 } : {}}
  className={`luka-send-btn ${inputValue.trim() ? "enabled" : ""}`}
  disabled={!inputValue.trim()}
+ onClick={sendDemo}
+ aria-label="Send"
  >
- <Send size={15} strokeWidth={2.2} />
+ <ArrowUp size={16} strokeWidth={1.75} />
  </motion.button>
+ )}
  </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6}>
- Send message
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
+ {activeRunStart ? "Stop" : "Send message"}
  </TooltipContent>
  </Tooltip>
  </div>
  </div>
  </div>
+ <div className="la-hint">{LUKA_EXTRAS ? "Type / for prompts" : "Luka can make mistakes. Always review what I present."}</div>
+ </div>
  </div>
  )}
+ {/* Empty thread: space below the composer matches the space above the orb, centring the pair */}
+ {lukaHome && <div className="la-home-spacer" aria-hidden="true" />}
  </>
  ) : activeTab === "workspace" ? (
  !hasWorkspaceEngagement ? (
@@ -3091,16 +5343,361 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <WorkspaceView postAutomationActive={true} />
  )}
  <LukaSettingsOverlay
+ variant={LUKA_EXTRAS ? "panel" : "dialog"}
+ returnFocusRef={settingsOpenerRef}
  open={settingsOpen}
- onClose={() => setSettingsOpen(false)}
+ onClose={() => {
+ setSettingsOpen(false);
+ }}
+ container={LUKA_EXTRAS ? null : settingsHost}
  activeTab={activeTab}
  onOpenNewWindow={handleOpenNewWindow}
  onFullscreen={handleFullscreen}
  onMinimize={handleMinimize}
  isFullscreen={isFullscreen}
  isMinimized={isMinimized}
+ focus={settingsFocus}
  />
  </div>
+ {/* File preview pane (demo) — slides in beside the chat */}
+ {filePreview && !pbcViewingDoc && (
+ <>
+ {/* Draggable divider (split only) */}
+ <div
+ className={cn("la-split-div", previewView === "split" && "is-on", splitDragging && "is-dragging")}
+ role="separator"
+ aria-orientation="vertical"
+ aria-label="Resize chat and preview"
+ aria-valuemin={0}
+ aria-valuemax={100}
+ aria-valuenow={Math.round(splitChatPct)}
+ tabIndex={previewView === "split" ? 0 : -1}
+ onPointerDown={previewView === "split" ? startSplitDrag : undefined}
+ onKeyDown={nudgeSplit}
+ onDoubleClick={() => setSplitChatPct(40)}
+ />
+ <section
+ className={cn("la-file-pane", `is-${previewView}`)}
+ aria-label={`Preview: ${filePreview.name}`}
+ aria-hidden={previewView === "chat" || undefined}
+ {...(previewView === "chat" ? { inert: "" } : {})}
+ >
+ <div className="la-file-in">
+ {/* Row 1 — toolbar: view controls left; Luka's window controls float in on the right (.la-winctl) */}
+ <div className="la-file-bar">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className="la-icon-btn"
+ aria-label={previewView === "focus" ? "Split view" : "Expand"}
+ onClick={() => setPreviewView(previewView === "focus" ? "split" : "focus")}
+ >
+ {previewView === "focus" ? <Columns2 size={16} strokeWidth={1.5} /> : <PanelLeftClose size={16} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Split view" : "Expand"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" onClick={closeFilePreview} aria-label="Close preview">
+ <PanelRightClose size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close preview</p></TooltipContent>
+ </Tooltip>
+ </div>
+
+ {/* Row 2 — file header */}
+ <div className="la-file-head">
+ <span className="la-file-ic" aria-hidden="true">{fpEditable ? <FileSpreadsheet size={18} strokeWidth={1.5} /> : <FileText size={18} strokeWidth={1.5} />}</span>
+ <div className="la-file-id">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <h3 className="la-file-title" tabIndex={0}>{filePreview.name}</h3>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{filePreview.name}</p></TooltipContent>
+ </Tooltip>
+ <div className="la-file-sub">
+ <DropdownMenu>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-file-ver" aria-label={`Version: ${versionText(filePreview, filePreview.version)}. Choose version`}>
+ {versionText(filePreview, filePreview.version)}
+ <ChevronDown size={14} strokeWidth={1.5} />
+ </button>
+ </DropdownMenuTrigger>
+ <DropdownMenuContent align="start" className="la-file-ver-menu">
+ {fpVersions.map((v, vi) => (
+ <DropdownMenuItem key={v} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))}>
+ <span className="flex-1">{versionText(filePreview, vi)}</span>
+ {vi === filePreview.version && <Check size={16} strokeWidth={1.75} />}
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ {fpEditable ? (
+ wpDirty && (
+ <span className="la-file-dirty">
+ <span className="la-dirty-dot" aria-hidden="true" />Unsaved changes
+ <button type="button" className="la-file-save" onClick={wpSave}>Save</button>
+ </span>
+ )
+ ) : (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <span className="la-file-ro" tabIndex={0} aria-label="Source document, read only">
+ <Lock size={12} strokeWidth={1.75} aria-hidden="true" />
+ <span className="la-ro-long" aria-hidden="true">Source document, read only</span>
+ <span className="la-ro-short" aria-hidden="true">Read only</span>
+ </span>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Source document, read only</p></TooltipContent>
+ </Tooltip>
+ )}
+ <span className="la-file-facts">{filePreview.type} · {fpEditable ? `generated by Luka ${filePreview.uploaded}` : `${filePreview.pages} pages · uploaded ${filePreview.uploaded}`}</span>
+ </div>
+ </div>
+ <div className="la-file-actions">
+ <DropdownMenu>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-btn-sec" aria-label={LUKA_EXTRAS ? "Download" : "Download as PDF or Excel"}>
+ <Download size={16} strokeWidth={1.5} /><span className="la-btn-txt">Download</span>
+ <ChevronDown size={14} strokeWidth={1.5} className="la-btn-caret" />
+ </button>
+ </DropdownMenuTrigger>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Download</p></TooltipContent>
+ </Tooltip>
+ <DropdownMenuContent align="end" className="la-file-ver-menu">
+ {([
+ { label: "PDF", ext: "pdf", icon: FileText },
+ { label: "Excel", ext: "xlsx", icon: FileSpreadsheet },
+ ] as const).map(({ label, ext, icon: Icon }) => (
+ <DropdownMenuItem
+ key={ext}
+ onSelect={() => toast("Download started", { description: `${filePreview.name.replace(/\.(pdf|xlsx)$/i, "")}.${ext} · ${fpVersions[filePreview.version]}` })}
+ >
+ <Icon size={16} strokeWidth={1.5} />
+ <span className="flex-1">{label}</span>
+ <span className="la-menu-hint">.{ext}</span>
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ {(() => {
+ const saveKey = `${filePreview.name}|${fpVersions[filePreview.version]}`;
+ const saved = !!savedFiles[saveKey];
+ return (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className={cn("la-btn-pri", saved && "is-saved")}
+ aria-label={saved ? `Saved to ${filePreview.engagement}` : "Save to engagement"}
+ aria-disabled={saved || undefined}
+ onClick={() => {
+ if (saved) return;
+ setSavedFiles((m) => ({ ...m, [saveKey]: true }));
+ toast.success("Saved to engagement", { description: `${filePreview.name} · ${fpVersions[filePreview.version]} → ${filePreview.engagement}` });
+ }}
+ >
+ {saved ? <Check size={16} strokeWidth={2} /> : <SaveIcon size={16} strokeWidth={1.5} />}
+ <span className="la-btn-txt">{saved ? "Saved" : "Save to engagement"}</span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{saved ? `Saved to ${filePreview.engagement}` : "Save to engagement"}</p></TooltipContent>
+ </Tooltip>
+ );
+ })()}
+ </div>
+ </div>
+ {fpEditable && wpGrid ? (
+ <>
+ <div className="la-file-body la-wp-body">
+ <div className="la-file-page la-wp-page">
+ <div className="la-file-page-head">
+ <div>
+ <div className="la-file-page-title">{fpSheet.title}</div>
+ <div className="la-file-page-sub">{LUKA_EXTRAS ? "Sheet 1 · click a cell to edit, drag or Shift-click to select a range" : "Sheet 1"}</div>
+ </div>
+ </div>
+ {/* LUKA_EXTRAS: Excel editing. Off, the grid is display only (inert) */}
+ <div style={{ display: "contents" }} {...(!LUKA_EXTRAS ? { inert: "" } : {})}>
+ <WorkpaperGrid
+ key={wpKey}
+ grid={wpGrid}
+ colW={fpSheet.colW}
+ sel={wpSel}
+ setSel={setWpSel}
+ onCommit={wpCommit}
+ onClear={() => wpFormat((c) => ({ ...c, v: null }))}
+ />
+ </div>
+ </div>
+ </div>
+ {/* Quick edit bar: floats at the bottom centre of the preview. LUKA_EXTRAS: hidden when off */}
+ {LUKA_EXTRAS && (
+ <div className="la-qe-bar" role="toolbar" aria-label="Quick edit" onPointerDown={(e) => { if ((e.target as HTMLElement).closest("button")) e.preventDefault(); }}>
+ {([
+ { label: "Bold", icon: Bold, on: wpAllBold, run: () => wpFormat((c) => ({ ...c, b: !wpAllBold })) },
+ { label: "Italic", icon: Italic, on: wpAllItalic, run: () => wpFormat((c) => ({ ...c, i: !wpAllItalic })) },
+ ] as const).map(({ label, icon: Icon, on, run }) => (
+ <Tooltip key={label}>
+ <TooltipTrigger asChild>
+ <button type="button" className={cn("la-qe-btn", on && "is-on")} aria-label={label} aria-pressed={on} disabled={!wpSel} onClick={run}>
+ <Icon size={16} strokeWidth={1.75} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={8} className="la-tooltip"><p>{label}</p></TooltipContent>
+ </Tooltip>
+ ))}
+ {([
+ {
+ label: "Align", icon: AlignLeft,
+ items: [
+ { label: "Align left", icon: AlignLeft, run: () => wpFormat((c) => ({ ...c, align: "left" })) },
+ { label: "Align centre", icon: AlignCenter, run: () => wpFormat((c) => ({ ...c, align: "center" })) },
+ { label: "Align right", icon: AlignRight, run: () => wpFormat((c) => ({ ...c, align: "right" })) },
+ ],
+ },
+ {
+ label: "Number format", icon: Hash,
+ items: [
+ { label: "General", hint: "1234.5", run: () => wpFormat((c) => ({ ...c, fmt: "general" })) },
+ { label: "Number", hint: "1,234.50", run: () => wpFormat((c) => ({ ...c, fmt: "number" })) },
+ { label: "Currency", hint: "$1,234.50", run: () => wpFormat((c) => ({ ...c, fmt: "currency" })) },
+ { label: "Percent", hint: "12.5%", run: () => wpFormat((c) => ({ ...c, fmt: "percent" })) },
+ ],
+ },
+ {
+ label: "Fill colour", icon: PaintBucket,
+ items: [
+ { label: "No fill", swatch: "transparent", run: () => wpFormat((c) => ({ ...c, fill: undefined })) },
+ { label: "Yellow", swatch: "#fff4c2", run: () => wpFormat((c) => ({ ...c, fill: "#fff4c2" })) },
+ { label: "Green", swatch: "#dcf3e4", run: () => wpFormat((c) => ({ ...c, fill: "#dcf3e4" })) },
+ { label: "Blue", swatch: "#e2e9fb", run: () => wpFormat((c) => ({ ...c, fill: "#e2e9fb" })) },
+ { label: "Grey", swatch: "#f1f1f4", run: () => wpFormat((c) => ({ ...c, fill: "#f1f1f4" })) },
+ ],
+ },
+ {
+ label: "Borders", icon: Grid2x2,
+ items: [
+ { label: "All borders", icon: Grid2x2, run: () => wpFormat((c) => ({ ...c, border: true })) },
+ { label: "No borders", icon: SquareDashed, run: () => wpFormat((c) => ({ ...c, border: false })) },
+ ],
+ },
+ ] as { label: string; icon: typeof Bold; items: { label: string; icon?: typeof Bold; hint?: string; swatch?: string; run: () => void }[] }[]).map((group) => (
+ <DropdownMenu key={group.label}>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <DropdownMenuTrigger asChild disabled={!wpSel}>
+ <button type="button" className="la-qe-btn" aria-label={group.label} disabled={!wpSel}>
+ <group.icon size={16} strokeWidth={1.75} />
+ </button>
+ </DropdownMenuTrigger>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={8} className="la-tooltip"><p>{group.label}</p></TooltipContent>
+ </Tooltip>
+ <DropdownMenuContent side="top" align="center" sideOffset={8} className="la-file-ver-menu" onCloseAutoFocus={(e) => e.preventDefault()}>
+ {group.items.map((it) => (
+ <DropdownMenuItem key={it.label} onSelect={it.run}>
+ {it.icon ? <it.icon size={16} strokeWidth={1.5} /> : it.swatch ? <span className="la-swatch" style={{ background: it.swatch }} aria-hidden="true" /> : null}
+ <span className="flex-1">{it.label}</span>
+ {it.hint && <span className="la-menu-hint">{it.hint}</span>}
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ ))}
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-qe-btn" aria-label="Undo" disabled={!wpHistory[wpKey]?.length} onClick={wpUndo}>
+ <Undo2 size={16} strokeWidth={1.75} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={8} className="la-tooltip"><p>Undo</p></TooltipContent>
+ </Tooltip>
+ <span className="la-qe-div" aria-hidden="true" />
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-qe-ask" aria-label="Ask Luka" onClick={askLukaFromPreview}>
+ <Sparkles size={16} strokeWidth={1.75} /><span className="la-qe-ask-txt">Ask Luka</span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={8} className="la-tooltip"><p>{wpSel ? `Ask about ${wpRangeLabel(wpSel)}` : "Ask about this file"}</p></TooltipContent>
+ </Tooltip>
+ </div>
+ )}
+ </>
+ ) : (
+ <StatementBody key={`${filePreview.name}-${filePreview.version}`} file={filePreview} version={filePreview.version} />
+ )}
+ </div>
+ </section>
+ </>
+ )}
+ {/* Thread Details: the same side slot as the preview; its width animates 0 ↔ 320px (200ms) */}
+ {/* LUKA_EXTRAS: Details side panel */}
+ {LUKA_EXTRAS && openThreadInfo && !pbcViewingDoc && (
+ <aside
+ id="la-details-sheet"
+ className={cn("la-details", detailsOpen && "is-open")}
+ aria-label="Thread details"
+ aria-hidden={!detailsOpen || undefined}
+ {...(!detailsOpen ? { inert: "" } : {})}
+ >
+ <div className="la-details-in">
+ <div className="la-details-head">
+ <span className="la-details-title">Details</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Close details" onClick={closeDetails}>
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ </Tooltip>
+ </div>
+ <div className="la-details-body">
+ <p className="la-details-name">{openThreadInfo.name}</p>
+ <dl className="la-details-list">
+ <dt>Client</dt><dd>{detailsEng?.client ?? selectedEngagement?.client ?? "Not set"}</dd>
+ <dt>Engagement</dt><dd>{detailsEngId ?? "Not set"}</dd>
+ <dt>Year end</dt><dd>{detailsEng?.yearEnd || selectedEngagement?.yearEnd || "Not set"}</dd>
+ </dl>
+ <div className="la-details-sec">
+ <span className="la-details-label">Files in this thread</span>
+ {threadFiles.length ? (
+ <ul className="la-details-files">
+ {threadFiles.map((file) => (
+ <li key={file.name}>
+ <button type="button" className="la-details-file" onClick={() => reopenFile(file)}>
+ <span className="la-details-file-ic" aria-hidden="true">{file.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}</span>
+ <span className="la-details-file-txt">
+ <span className="la-details-file-name">{file.name}</span>
+ <span className="la-details-file-meta">{versionsOf(file)[0]} · {file.source === "luka" ? "generated by Luka" : "source document"}</span>
+ </span>
+ </button>
+ </li>
+ ))}
+ </ul>
+ ) : (
+ <p className="la-details-empty">No files yet</p>
+ )}
+ </div>
+ <dl className="la-details-list">
+ <dt>Created by</dt><dd>{DEMO_USER_FIRST_NAME} (you)</dd>
+ <dt>Created</dt><dd>{fmtDateTime(railThread?.createdAt ?? openThreadInfo.lastActivityAt)}</dd>
+ <dt>Last activity</dt><dd>{formatRelative(openThreadInfo.lastActivityAt)}</dd>
+ <dt>Model</dt><dd>{selectedModel}</dd>
+ <dt>Credits used</dt><dd>{fmtCredits(thisThreadCredits ?? 0)}</dd>
+ </dl>
+ </div>
+ </div>
+ </aside>
+ )}
  {/* Document viewer panel — workspace FinancialStatementPreview style */}
  {pbcViewingDoc && (
  <div className="flex-1 flex flex-col overflow-hidden" style={{ background: "hsl(220 30% 97%)", borderLeft: "1px solid hsl(220 20% 90%)" }}>
@@ -3232,6 +5829,54 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </div>
  </motion.div>
+
+ {/* Minimized tile: orb + "Luka", live thread counts; a line opens that thread */}
+ <AnimatePresence>
+ {/* LUKA_EXTRAS: bottom-right minimised tile. Frame: minimising shows a count on the header Luka button instead */}
+ {LUKA_EXTRAS && isMinimized && !tileDismissed && (
+ <motion.div
+ key="la-mini"
+ role="region"
+ aria-label="Luka, minimized"
+ className="luka-alive la-mini"
+ initial={{ opacity: 0, y: 12 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: 12 }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ >
+ <div className="la-mini-head">
+ <button type="button" className="la-mini-restore" onClick={() => setIsMinimized(false)} aria-label="Restore Luka">
+ <span className={cn("la-mini-orb", tileWorking.length > 0 && "is-busy")} aria-hidden="true" />
+ <span className="la-mini-name">Luka</span>
+ </button>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-mini-x" onClick={() => setTileDismissed(true)} aria-label="Dismiss">
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip"><p>Dismiss</p></TooltipContent>
+ </Tooltip>
+ </div>
+ {(tileWorking.length > 0 || tileAttention.length > 0) && (
+ <div className="la-mini-lines">
+ {tileWorking.length > 0 && (
+ <button type="button" className="la-mini-line is-working" onClick={() => openFromTile(tileWorking[0].id)} title={tileWorking[0].name}>
+ <span className="la-mini-slot" aria-hidden="true"><span className="la-mini-ring" /></span>
+ <span className="la-mini-lt">{tileWorking.length} in progress</span>
+ </button>
+ )}
+ {tileAttention.length > 0 && (
+ <button type="button" className="la-mini-line" onClick={() => openFromTile(tileAttention[0].id)} title={tileAttention[0].name}>
+ <span className="la-mini-slot" aria-hidden="true"><span className="la-ri-dot" /></span>
+ <span className="la-mini-lt">{tileAttention.length} need{tileAttention.length === 1 ? "s" : ""} attention</span>
+ </button>
+ )}
+ </div>
+ )}
+ </motion.div>
+ )}
+ </AnimatePresence>
  </>
  )}
  </AnimatePresence>

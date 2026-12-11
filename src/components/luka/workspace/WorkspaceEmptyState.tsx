@@ -177,7 +177,7 @@ const WorkspaceEmptyState = ({ onAddEngagement }: WorkspaceEmptyStateProps) => {
  transition={{ delay: 0.22, duration: 0.45 }}
  className="text-sm text-muted-foreground text-center mt-2 max-w-sm leading-relaxed"
  >
- Add your first engagement to the workspace and start automation
+ Add an engagement to begin.
  </motion.p>
 
  {/* CTA */}

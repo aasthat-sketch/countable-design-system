@@ -1,0 +1,2509 @@
+/* ==========================================================================
+   Ask Luka panel · "Alive" v3 UI lift
+   Everything here is scoped to .luka-alive (the panel root) so the rest of
+   the Countable platform keeps its existing styles.
+   ========================================================================== */
+
+/* Luka's accent, shared with the usage popover (it renders outside the panel root) */
+.luka-alive,
+.la-usage-mini { --la-accent: #5b5fdb; }
+
+.luka-alive {
+  --la-accent-hi: #6569de;
+  --la-text: #181b1f;
+  --la-text-2: #4f545a;
+  --la-muted: #7d8288;
+  --la-line: #ececec;
+  --la-field-line: #e6e7e9;
+  --la-pill: #f1f2f3;
+  --la-white: #ffffff;
+  /* Neutral fills (lavender is reserved for accents) */
+  --la-tint-5: rgba(24, 27, 31, 0.04);
+  --la-tint-9: rgba(24, 27, 31, 0.06);
+  --la-tint-10: rgba(24, 27, 31, 0.06);
+  --la-panel-bg: #fcfcfd;
+  --la-rail-bg: #f8f8fa;
+  --la-border-accent: rgba(91, 95, 219, 0.28);
+  --la-ease: cubic-bezier(0.2, 0, 0, 1);
+  --la-focus: 0 0 0 3px rgba(91, 95, 219, 0.14);
+  --la-orb: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #5b5fdb 100%);
+  --la-orb-user: radial-gradient(circle at 34% 30%, #ffffff 0%, #f1f2f4 26%, #d3d6dc 62%, #9ea3ab 100%);
+  /* One icon gray + one hover for every icon and icon button */
+  --la-icon: #4f545a;
+  --la-icon-hover: #181b1f;
+  --la-hover-bg: rgba(24, 27, 31, 0.05);
+  /* Luka card */
+  --la-card-border: rgba(24, 27, 31, 0.08);
+  --la-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.05);
+  --la-card-radius: 12px;
+
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--la-text);
+  letter-spacing: 0.005em;
+  -webkit-font-smoothing: antialiased;
+  background: var(--la-panel-bg);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 24px 64px rgba(20, 16, 40, 0.18), 0 4px 12px rgba(20, 16, 40, 0.08);
+  overflow: hidden;
+  isolation: isolate;
+}
+.luka-alive :focus-visible { outline: none; box-shadow: var(--la-focus); }
+
+/* ---------- Rail (threads history) ---------- */
+.luka-alive .la-rail {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  flex: none;
+  background: var(--la-rail-bg);
+  border-right: 1px solid var(--la-line);
+  box-shadow: none;
+  overflow: hidden;
+  position: relative;
+  z-index: 10;
+}
+.luka-alive .la-rail-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border-bottom: 1px solid var(--la-line);
+}
+.luka-alive .la-search {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 6px 0 12px;
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
+  border-radius: 10px;
+  color: var(--la-text-2);
+  transition: border-color 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
+}
+.luka-alive .la-search:focus-within { border-color: var(--la-accent); box-shadow: var(--la-focus); }
+.luka-alive .la-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--la-text);
+}
+.luka-alive .la-search input::placeholder { color: var(--la-text-2); }
+.luka-alive .la-keys { display: flex; gap: 3px; flex: none; }
+.luka-alive .la-key {
+  display: grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--la-text);
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
+  border-radius: 5px;
+  box-shadow: 0 1px 0 var(--la-field-line);
+}
+.luka-alive .la-btn-new {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--la-accent);
+  border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18);
+  transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
+}
+.luka-alive .la-btn-new:hover { transform: translateY(-1px); }
+
+.luka-alive .la-reel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 10px 32px;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.luka-alive .la-reel::-webkit-scrollbar { display: none; }
+.luka-alive .la-sec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 12px 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--la-text);
+}
+.luka-alive .la-show-more {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+  border-radius: 8px;
+  color: var(--la-text-2);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-show-more:hover { background: var(--la-tint-5); color: var(--la-text); }
+.luka-alive .la-empty-note { padding: 12px; color: var(--la-text-2); font-size: 13px; }
+
+.luka-alive .la-rail-foot { border-top: 1px solid var(--la-line); padding: 8px 10px 12px; }
+.luka-alive .la-rail-foot button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+  border-radius: 8px;
+  color: var(--la-text);
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-rail-foot button:hover { background: var(--la-tint-5); }
+
+/* Thread rows (shared .luka-thread-item, restyled inside the panel only) */
+.luka-alive .luka-thread-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 400;
+  border-radius: 8px;
+  color: var(--la-text);
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .luka-thread-item:hover { background: var(--la-tint-5); }
+.luka-alive .luka-thread-item.is-active,
+.luka-alive .luka-thread-item.is-active:hover {
+  background: rgba(91, 95, 219, 0.12);
+  font-weight: 500;
+  color: var(--la-accent);
+}
+.luka-alive .luka-thread-item svg { color: var(--la-text); }
+.luka-alive .luka-thread-item:not(.is-active):hover { background: rgba(24, 27, 31, 0.04); }
+
+/* Status sits left of the name, in the icon slot */
+.luka-alive .la-ri { position: relative; display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.luka-alive .la-ri-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--la-accent); }
+/* Needs attention: the dot sits on the chat icon's top right, ringed in the rail colour */
+.luka-alive .la-ri > .la-ri-dot { position: absolute; top: -2px; right: -3px; box-shadow: 0 0 0 2px var(--la-rail-bg); }
+
+/* Working: no fill, a faint lavender shimmer moving across the row */
+.luka-alive .luka-thread-item.st-p { overflow: hidden; }
+.luka-alive .luka-thread-item.st-fade { overflow: hidden; }
+.luka-alive .luka-thread-item.st-p::after,
+.luka-alive .luka-thread-item.st-fade::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 130%;
+  background: linear-gradient(100deg, rgba(91, 95, 219, 0) 0%, rgba(91, 95, 219, 0.132) 50%, rgba(91, 95, 219, 0) 100%);
+  transform: translateX(-100%);
+  animation: la-glaze-x 2.4s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 1;
+  transition: opacity 0.3s var(--la-ease);
+}
+.luka-alive .luka-thread-item.st-fade:not(.st-p)::after { opacity: 0; }
+.luka-alive .la-ri-dot.is-pulse { box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.16); animation: la-pulse 1.2s ease-in-out infinite; }
+.luka-alive .la-ri-dot.is-in { animation: la-dot-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes la-dot-in { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+.luka-alive .luka-thread-item > * { position: relative; z-index: 1; }
+@keyframes la-glaze-x { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .luka-thread-item.st-p::after,
+  .luka-alive .luka-thread-item.st-fade::after { display: none; }
+  .luka-alive .la-ri-dot.is-pulse,
+  .luka-alive .la-ri-dot.is-in { animation: none; }
+}
+
+/* Hover actions: pin + rename only */
+.luka-alive .la-acts { display: none; align-items: center; gap: 2px; margin-left: auto; flex: none; }
+.luka-alive .luka-thread-item:hover .la-acts,
+.luka-alive .luka-thread-item:focus-within .la-acts { display: flex; }
+.luka-alive .la-act {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: var(--la-text-2);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-act:hover { color: var(--la-text); background: var(--la-white); }
+.luka-alive .luka-thread-item .la-act svg.lucide { width: 14px; height: 14px; color: currentColor; }
+
+/* Inline rename */
+.luka-alive .luka-thread-item.is-editing { background: transparent; }
+.luka-alive .la-rename {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--la-text);
+  background: var(--la-white);
+  border: 1px solid var(--la-accent);
+  border-radius: 6px;
+  box-shadow: var(--la-focus);
+  outline: none;
+}
+
+/* Round icon button used in the collapsed strip */
+.luka-alive .la-strip-btn {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 999px;
+  color: var(--la-text);
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-strip-btn:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+
+/* Collapsed rail: the 64px slot never changes. The strip itself (.la-fly) grows
+   from 64px to 292px over the chat on hover/focus; icons stay put and labels
+   plus the thread list fade in over the last 120ms of the 220ms open. */
+.luka-alive .la-rail.is-collapsed { overflow: visible; z-index: 20; }
+.luka-alive .la-fly {
+  --la-fly-open: cubic-bezier(0.2, 0, 0, 1);
+  --la-fly-close: cubic-bezier(0.4, 0, 0.2, 1);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--la-rail-bg);
+  border-right: 1px solid var(--la-line);
+  border-radius: 16px 0 0 16px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0), 0 1px 2px rgba(0, 0, 0, 0);
+  z-index: 2;
+  /* close: 180ms total, labels gone in the first 60ms */
+  transition: width 180ms var(--la-fly-close), box-shadow 180ms var(--la-fly-close);
+}
+.luka-alive .la-fly.is-open {
+  width: 292px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: width 220ms var(--la-fly-open), box-shadow 220ms var(--la-fly-open);
+}
+.luka-alive .la-fly :is(.la-fly-label, .la-fly-fade) {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 60ms linear, visibility 0s linear 60ms;
+}
+.luka-alive .la-fly.is-open :is(.la-fly-label, .la-fly-fade) {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 120ms var(--la-fly-open) 100ms, visibility 0s;
+}
+.luka-alive .la-fly.no-motion,
+.luka-alive .la-fly.no-motion :is(.la-fly-label, .la-fly-fade, .la-fly-row, .la-fly-jump) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-fly,
+  .luka-alive .la-fly :is(.la-fly-label, .la-fly-fade, .la-fly-row, .la-fly-jump) { transition: none !important; }
+}
+
+.luka-alive .la-fly-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  border-bottom: 1px solid var(--la-line);
+  white-space: nowrap;
+}
+.luka-alive .la-fly-title { font-size: 15px; font-weight: 500; color: #1f2328; }
+.luka-alive .la-fly-pin { position: absolute; top: 14px; left: 242px; }
+.luka-alive .la-fly-mid { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; }
+/* Pinned / Recents jump icons live only in the collapsed strip. Opening folds
+   them away in step with the width, so the list rises to sit under search. */
+.luka-alive .la-fly-jump {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  height: 78px;
+  overflow: hidden;
+  transition: height 180ms var(--la-fly-close), margin-top 180ms var(--la-fly-close), opacity 120ms linear 60ms;
+}
+.luka-alive .la-fly.is-open .la-fly-jump {
+  height: 0;
+  margin-top: -6px;
+  opacity: 0;
+  pointer-events: none;
+  transition: height 220ms var(--la-fly-open), margin-top 220ms var(--la-fly-open), opacity 80ms linear;
+}
+.luka-alive .la-fly-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0 12px;
+  border-top: 1px solid var(--la-line);
+}
+.luka-alive .la-fly-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  width: calc(100% - 28px);
+  height: 36px;
+  margin: 0 14px;
+  border-radius: 999px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: left;
+  color: #1f2328;
+  font-size: 15px;
+  transition: background 0.12s var(--la-ease), box-shadow 120ms var(--la-fly-open);
+}
+.luka-alive .la-fly-row:hover { background: var(--la-hover-bg); }
+.luka-alive .la-fly-ico { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 999px; }
+.luka-alive .la-fly :is(.la-fly-row, .la-fly-menu, .la-fly-pin) svg.lucide { width: 18px; height: 18px; color: var(--la-icon); }
+.luka-alive .la-fly-row.is-new {
+  color: #fff;
+  background: var(--la-accent);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18);
+}
+.luka-alive .la-fly-row.is-new:hover { background: var(--la-accent); filter: brightness(1.06); }
+.luka-alive .la-fly .la-fly-row.is-new svg.lucide { color: #fff; }
+.luka-alive .la-fly-row.is-search:hover { background: var(--la-hover-bg); }
+.luka-alive .la-fly.is-open .la-fly-row.is-search {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--la-line);
+  transition: background 120ms var(--la-fly-open) 100ms, box-shadow 120ms var(--la-fly-open) 100ms;
+}
+.luka-alive .la-fly.is-open .la-fly-row.is-search:focus-within { box-shadow: inset 0 0 0 1px var(--la-accent), var(--la-focus); }
+.luka-alive .la-fly-row.is-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font-size: 14px;
+  color: var(--la-text);
+}
+.luka-alive .la-fly-row.is-search input::placeholder { color: var(--la-text-2); }
+.luka-alive .la-fly-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  border-top: 1px solid var(--la-line);
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
+}
+.luka-alive .la-fly-list::-webkit-scrollbar { display: none; }
+.luka-alive .la-fly-list-in { width: 291px; padding: 0 10px 32px; }
+.luka-alive .la-fly-list-in > .la-sec:first-child { padding-top: 12px; }
+
+/* ---------- Main column ---------- */
+.luka-alive .la-main { position: relative; background: transparent; }
+.luka-alive .la-bar {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  /* 64px row + 1px divider: the line sits at the same y as the rail's and the preview's */
+  height: 65px;
+  padding: 0 16px;
+  flex: none;
+  background: rgba(252, 252, 253, 0.8);
+  box-shadow: inset 0 -1px 0 var(--la-line);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.luka-alive .la-bar-l { display: flex; gap: 6px; }
+.luka-alive .la-bar-r { display: flex; justify-content: flex-end; gap: 6px; }
+.luka-alive .la-icon-btn {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--la-icon);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-icon-btn:hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .la-icon-btn.is-on { background: rgba(24, 27, 31, 0.07); color: var(--la-text); }
+.luka-alive .la-icon-btn:disabled { cursor: default; }
+
+/* Threads / Workspace toggle with sliding thumb */
+.luka-alive .la-seg {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.luka-alive .la-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 999px;
+  background: #e9e9fa; /* lavender pill: accent ~12% on white */
+  box-shadow: inset 0 0 0 1px rgba(91, 95, 219, 0.14);
+  transition: transform 0.2s var(--la-ease), width 0.2s var(--la-ease);
+}
+.luka-alive .la-seg button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  color: var(--la-text-2);
+  white-space: nowrap;
+  transition: color 0.15s var(--la-ease);
+}
+.luka-alive .la-seg button { border-radius: 0; box-shadow: inset 0 -2px 0 transparent; transition: color 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease); }
+.luka-alive .la-seg button[aria-selected="true"] { color: var(--la-accent); font-weight: 500; box-shadow: inset 0 -2px 0 var(--la-accent); }
+
+/* Sub bar: engagement picker */
+.luka-alive .la-sub {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  padding: 0 20px;
+  flex: none;
+}
+.luka-alive .la-eng-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px 0 9px;
+  border-radius: 999px;
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
+  color: var(--la-text);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease);
+}
+.luka-alive .la-eng-pick:hover { background: var(--la-white); border-color: rgba(24, 27, 31, 0.2); }
+.luka-alive .la-eng { position: relative; flex: none; }
+.luka-alive .la-eng-pick-l { display: inline-flex; align-items: baseline; gap: 6px; min-width: 0; max-width: 300px; }
+.luka-alive .la-eng-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.luka-alive .la-eng-pick-id { flex: none; font-size: 11.5px; font-weight: 400; color: var(--la-muted); }
+
+/* Open-thread header (right of the engagement pill) */
+.luka-alive .la-sub:has(.la-thread-head) { padding-top: 6px; padding-bottom: 6px; }
+.luka-alive .la-thread-head {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding-left: 12px;
+  border-left: 1px solid var(--la-line);
+}
+.luka-alive .la-thread-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 -6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--la-text);
+  text-align: left;
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-thread-title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.luka-alive .la-thread-title svg { flex: none; color: var(--la-muted); opacity: 0; transition: opacity 0.12s var(--la-ease); }
+.luka-alive .la-thread-title:hover { background: var(--la-tint-5); }
+.luka-alive .la-thread-title:hover svg,
+.luka-alive .la-thread-title:focus-visible svg { opacity: 1; }
+.luka-alive .la-thread-title-input {
+  width: 320px;
+  max-width: 100%;
+  margin: 0 -6px;
+  padding: 1px 6px;
+  border: 1px solid var(--la-accent);
+  border-radius: 6px;
+  outline: 0;
+  box-shadow: var(--la-focus);
+  background: var(--la-white);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: normal;
+  line-height: 1.35;
+  color: var(--la-text);
+}
+.luka-alive .la-thread-meta {
+  max-width: 100%;
+  font-size: 12px;
+  color: var(--la-muted);
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Engagement dropdown (under the pill) */
+.luka-alive .la-eng-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 40;
+  width: 320px;
+  padding: 6px;
+  background: var(--la-white);
+  border: 1px solid var(--la-line);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
+}
+.luka-alive .la-eng-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--la-field-line);
+  border-radius: 8px;
+  color: var(--la-text-2);
+  transition: border-color 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
+}
+.luka-alive .la-eng-search:focus-within { border-color: var(--la-accent); box-shadow: var(--la-focus); }
+.luka-alive .la-eng-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: normal;
+  color: var(--la-text);
+}
+.luka-alive .la-eng-search input::placeholder { color: var(--la-text-2); }
+/* 6 rows × 48px, then scroll */
+.luka-alive .la-eng-list { max-height: 288px; overflow-y: auto; scrollbar-width: thin; }
+.luka-alive .la-eng-all { border-bottom: 1px solid var(--la-line); border-radius: 8px 8px 0 0; margin-bottom: 2px; }
+.luka-alive .la-eng-opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  text-align: left;
+  color: var(--la-text);
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-eng-all { min-height: 40px; }
+.luka-alive .la-eng-opt:hover,
+.luka-alive .la-eng-opt:focus-visible { background: var(--la-tint-5); }
+.luka-alive .la-eng-opt.is-current { background: var(--la-tint-9); }
+.luka-alive .la-eng-ic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--la-tint-10);
+  color: var(--la-text);
+}
+.luka-alive .la-eng-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; }
+.luka-alive .la-eng-name { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.luka-alive .la-eng-id { font-size: 11.5px; color: var(--la-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.luka-alive .la-eng-check { flex: none; color: var(--la-text); }
+.luka-alive .la-eng-empty { padding: 14px 10px; font-size: 13px; color: var(--la-text-2); }
+
+/* Aurora behind the welcome state */
+.luka-alive .la-aurora {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  transition: opacity 0.6s var(--la-ease);
+}
+.luka-alive .la-aurora span { position: absolute; border-radius: 50%; will-change: transform; }
+.luka-alive .la-aurora span:nth-child(1) {
+  width: 380px; height: 260px; left: 8%; top: 24%;
+  background: radial-gradient(closest-side, rgba(91, 95, 219, 0.06), rgba(91, 95, 219, 0));
+  animation: la-drift-a 44s ease-in-out infinite alternate;
+}
+.luka-alive .la-aurora span:nth-child(2) {
+  width: 320px; height: 240px; right: 4%; top: 40%;
+  background: radial-gradient(closest-side, rgba(199, 200, 244, 0.28), rgba(199, 200, 244, 0));
+  animation: la-drift-b 50s ease-in-out infinite alternate;
+}
+.luka-alive .la-aurora span:nth-child(3) {
+  width: 340px; height: 150px; left: 30%; top: -50px;
+  background: radial-gradient(closest-side, rgba(91, 95, 219, 0.05), rgba(91, 95, 219, 0));
+  animation: la-drift-c 40s ease-in-out infinite alternate;
+}
+.luka-alive .la-aurora.is-hidden { opacity: 0; }
+.luka-alive .la-main > .la-aurora { opacity: 0; }
+.luka-alive .la-main:has(.la-welcome, .la-convo) > .la-aurora { opacity: 1; }
+.luka-alive .la-main > .la-aurora ~ * { position: relative; z-index: 1; }
+@keyframes la-drift-a { to { transform: translate(56px, 28px) scale(1.06); } }
+@keyframes la-drift-b { to { transform: translate(-48px, -22px) scale(0.95); } }
+@keyframes la-drift-c { to { transform: translate(-40px, 10px); } }
+
+/* Content layers sit above the aurora */
+.luka-alive .luka-chat-body,
+.luka-alive .la-composer-wrap { position: relative; z-index: 1; }
+
+/* Welcome */
+.luka-alive .la-orb {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--la-orb);
+  box-shadow: inset 0 -4px 10px rgba(91, 95, 219, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.7),
+    0 6px 16px rgba(91, 95, 219, 0.1);
+  animation: la-breathe 4s ease-in-out infinite;
+  will-change: transform;
+}
+.luka-alive .la-orb.sm { width: 28px; height: 28px; box-shadow: inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 2px 6px rgba(91, 95, 219, 0.1); animation-duration: 5s; }
+@keyframes la-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+.luka-alive .la-welcome h2 { font-size: 24px; font-weight: 400; letter-spacing: -0.015em; color: var(--la-text); }
+.luka-alive .la-welcome p { font-size: 15px; color: #6b7076; margin-top: 6px; }
+/* Welcome group sits centred in the space above the composer, nudged up slightly
+   so it reads as optically centred rather than sinking toward the input. */
+.luka-alive .la-welcome { padding-bottom: 4vh; }
+.luka-alive .la-wchips {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 28px;
+}
+
+/* Quick prompt chips */
+.luka-alive .luka-prompt-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #fff;
+  border: 1px solid var(--la-field-line);
+  color: var(--la-text);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease), box-shadow 0.15s var(--la-ease);
+}
+.luka-alive .luka-prompt-chip:hover {
+  background: var(--la-white);
+  border-color: rgba(24, 27, 31, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+.luka-alive .la-sugg {
+  display: inline-grid;
+  place-items: center;
+  height: 18px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--la-text-2);
+  background: #fff;
+  border: 1px solid var(--la-field-line);
+}
+
+/* Messages */
+.luka-alive .la-msg-u {
+  max-width: 80%;
+  background: var(--la-pill);
+  color: var(--la-text);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.luka-alive .la-msg-u { white-space: pre-wrap; word-break: break-word; }
+
+/* Demo conversation */
+.luka-alive .la-convo { gap: 16px; padding: 20px 24px; overflow-y: auto; }
+/* Messages share the composer's 720px column and edges, centred */
+.luka-alive .la-convo.la-convo { padding-left: max(20px, calc((100% - 720px) / 2)); padding-right: max(20px, calc((100% - 720px) / 2)); }
+.luka-alive .la-run-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--la-text-2);
+}
+.luka-alive .la-run-note .la-avatar { width: 20px; height: 20px; flex: none; }
+.luka-alive .la-run-note.is-working { color: var(--la-text); font-variant-numeric: tabular-nums; }
+.luka-alive .la-reply { display: flex; flex-direction: column; gap: 8px; max-width: 92%; }
+.luka-alive .la-reply-card {
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: var(--la-card-shadow);
+  padding: 14px 16px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--la-text);
+}
+.luka-alive .la-reply-card > p { margin: 0 0 10px; }
+.luka-alive .la-reply-table-wrap { overflow-x: auto; border: 1px solid var(--la-line); border-radius: 8px; }
+.luka-alive .la-reply-table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.luka-alive .la-reply-table th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--la-text-2);
+  background: #fafafb;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--la-line);
+  white-space: nowrap;
+}
+.luka-alive .la-reply-table td { padding: 7px 10px; border-bottom: 1px solid var(--la-line); white-space: nowrap; }
+.luka-alive .la-reply-table tr:last-child td { border-bottom: 0; }
+.luka-alive .la-reply-src { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: var(--la-text-2); }
+.luka-alive .la-reply-src svg.lucide { width: 14px; height: 14px; color: var(--la-text-2); }
+
+/* Welcome chips with icons */
+.luka-alive .la-wchip { display: inline-flex; align-items: center; gap: 6px; flex: none; white-space: nowrap; height: 32px; }
+.luka-alive .la-wchip svg.lucide { width: 16px; height: 16px; color: var(--la-icon); }
+
+/* Send turns into Stop while Luka works */
+.luka-alive .luka-send-btn.is-stop { background: var(--la-text); }
+
+/* ---------- Composer ---------- */
+/* Composer: centred, input box at most 720px wide (wrap adds 20px each side) */
+.luka-alive .la-composer-wrap {
+  padding: 12px 20px 18px;
+  width: 100%;
+  max-width: calc(720px + 40px);
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
+}
+.luka-alive .luka-input-wrapper {
+  padding: 0;
+  border: 1px solid var(--la-field-line);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 32px rgba(91, 95, 219, 0.1);
+  transition: box-shadow 0.15s var(--la-ease), border-color 0.15s var(--la-ease);
+}
+.luka-alive .luka-input-wrapper:focus-within {
+  border-width: 1px;
+  padding: 0;
+  border-color: var(--la-accent);
+  background: #fff;
+  box-shadow: var(--la-focus), 0 10px 32px rgba(91, 95, 219, 0.1);
+}
+.luka-alive .luka-input {
+  display: block;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 1.5;
+  padding: 14px 16px 4px;
+  min-height: 48px;
+  color: var(--la-text);
+}
+.luka-alive .luka-input::placeholder { color: var(--la-text-2); }
+.luka-alive .la-c-row { padding: 6px 10px 10px !important; }
+
+/* Composer tool chips: round, borderless, quiet */
+.luka-alive .la-chip {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--la-icon) !important;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease) !important;
+}
+.luka-alive .la-chip:hover:not(:disabled) { background: var(--la-hover-bg) !important; color: var(--la-icon-hover) !important; }
+.luka-alive .la-chip.is-open { background: var(--la-tint-9) !important; }
+
+.luka-alive .luka-model-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border-radius: 999px;
+  border: 0;
+  background: transparent;
+  color: var(--la-text-2);
+  font-size: 12px;
+  font-weight: 400;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .luka-model-badge:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .luka-model-badge svg { color: var(--la-icon); }
+
+.luka-alive .luka-send-btn,
+.luka-alive .luka-send-btn.enabled {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--la-accent);
+  opacity: 1;
+  box-shadow: none;
+  transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease);
+}
+.luka-alive .luka-send-btn.enabled { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18); }
+.luka-alive .luka-send-btn.enabled:hover { transform: translateY(-1px); }
+
+.luka-alive .la-hint { font-size: 12px; color: var(--la-text-2); text-align: center; margin-top: 8px; }
+
+/* Engagement tray + menus opened from the panel */
+.luka-alive .luka-tray {
+  border-color: var(--la-card-border);
+  box-shadow: var(--la-card-shadow);
+}
+
+/* Tooltips opened from the panel. Radix portals them to <body>, so they sit
+   outside .luka-alive; only elements given .la-tooltip are affected. */
+.la-tooltip.la-tooltip { /* doubled: beats the platform's .text-sm !important */
+  padding: 4px 8px !important;
+  border-radius: 6px !important;
+  background: #181b1f !important;
+  color: #fff !important;
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  box-shadow: none !important;
+}
+.la-tooltip.la-tooltip > span:last-child { display: none; } /* no arrow */
+
+/* Tooltips used by the collapsed strip */
+.luka-alive .la-tip { position: relative; }
+.luka-alive .la-tip[data-tip]:hover::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  background: var(--la-text);
+  color: #fff;
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 30;
+}
+
+/* ---------- Icons: one set (lucide), one stroke, one gray ----------
+   16px next to text (rows, menus, pills, chips); 18px in icon-only toolbar buttons. */
+.luka-alive svg.lucide { stroke-width: 1.5; flex-shrink: 0; }
+.luka-alive :is(.luka-thread-item, .la-sec, .la-show-more, .la-rail-foot button, .la-search, .la-eng-search,
+  .la-eng-opt, .la-eng-pick, .la-seg button, .la-thread-title, .luka-model-badge, .la-act-chip, .la-act-row,
+  .la-recon-card, .la-mini-open) svg.lucide { width: 16px; height: 16px; }
+.luka-alive :is(.la-icon-btn, .la-strip-btn, .la-chip, .luka-send-btn, .la-btn-new) svg.lucide { width: 18px; height: 18px; }
+.luka-alive :is(.luka-thread-item, .la-sec, .la-rail-foot button, .la-search, .la-eng-search, .la-eng-pick,
+  .la-seg button, .la-strip-btn) svg.lucide { color: var(--la-icon); }
+.luka-alive .la-seg button[aria-selected="true"] svg.lucide { color: var(--la-accent); }
+/* Inactive tab: dark gray at full opacity, light gray fill on hover */
+.luka-alive .la-seg button:not([aria-selected="true"]),
+.luka-alive .la-seg button:not([aria-selected="true"]) svg.lucide { color: #4b5563; opacity: 1; }
+.luka-alive .la-seg button:not([aria-selected="true"]):hover { box-shadow: inset 0 -2px 0 rgba(75, 85, 99, 0.45); }
+.luka-alive .luka-thread-item.is-active svg.lucide { color: var(--la-accent); }
+/* Rail text: thread names dark and regular; section labels and footer links medium gray */
+/* Doubled .luka-alive raises specificity so no platform rule (e.g. .luka-thread-item,
+   button { color: inherit }) can win; platform CSS is untouched. */
+.luka-alive.luka-alive .luka-thread-item:not(.is-active),
+.luka-alive.luka-alive .luka-thread-item:not(.is-active) > span.truncate { color: #1f2328; font-weight: 400; opacity: 1; }
+.luka-alive.luka-alive .la-sec,
+.luka-alive.luka-alive .la-sec svg.lucide,
+.luka-alive.luka-alive .la-rail-foot button,
+.luka-alive.luka-alive .la-rail-foot button svg.lucide { color: #6b7076; opacity: 1; }
+.luka-alive.luka-alive .la-seg button:not([aria-selected="true"]),
+.luka-alive.luka-alive .la-seg button:not([aria-selected="true"]) svg.lucide { color: #4b5563; opacity: 1; }
+.luka-alive .la-spin { animation: la-spin 0.9s linear infinite; }
+@keyframes la-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Avatars: Luka is the orb, the user is their initial in the same style ---------- */
+.luka-alive .la-avatar {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+}
+.luka-alive .la-avatar-luka {
+  background: var(--la-orb);
+  box-shadow: inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 2px 6px rgba(91, 95, 219, 0.1);
+  animation: la-breathe 5s ease-in-out infinite;
+}
+.luka-alive .la-avatar-luka.is-busy { animation: la-orb-pulse 1.8s ease-in-out infinite; }
+@keyframes la-orb-pulse {
+  0%, 100% { transform: scale(1); box-shadow: inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 0 0 0 rgba(91, 95, 219, 0.18); }
+  50% { transform: scale(1.06); box-shadow: inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 0 0 4px rgba(91, 95, 219, 0); }
+}
+.luka-alive .la-reply .la-avatar-luka { animation: none; }
+.luka-alive .la-avatar-user {
+  background: var(--la-orb-user);
+  box-shadow: inset 0 -2px 5px rgba(24, 27, 31, 0.14), 0 2px 6px rgba(24, 27, 31, 0.06);
+  color: var(--la-text);
+}
+
+/* ---------- Activity: chip in the context bar + Luka card panel ---------- */
+.luka-alive .la-act-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--la-field-line);
+  background: var(--la-white);
+  color: var(--la-text);
+  font-size: 13px;
+  font-weight: 500;
+  transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease);
+}
+.luka-alive .la-act-chip svg.lucide { color: var(--la-icon); }
+.luka-alive .la-act-chip:hover { background: var(--la-hover-bg); border-color: rgba(24, 27, 31, 0.16); }
+.luka-alive .la-act-live { width: 7px; height: 7px; border-radius: 50%; background: var(--la-accent); box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.16); animation: la-pulse 1.2s ease-in-out infinite; }
+.luka-alive .la-act-panel {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 40;
+  width: 280px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: var(--la-card-shadow);
+}
+.luka-alive .la-act-head { display: flex; align-items: center; gap: 10px; padding: 12px 10px 12px 14px; border-bottom: 1px solid var(--la-line); }
+.luka-alive .la-act-head-txt { flex: 1; min-width: 0; }
+.luka-alive .la-act-head-txt h4 { font-size: 14px; font-weight: 500; color: var(--la-text); line-height: 1.3; }
+.luka-alive .la-act-head-txt p { font-size: 12px; color: var(--la-muted); line-height: 1.3; }
+.luka-alive .la-act-list { flex: 1; overflow-y: auto; padding: 8px 8px 12px; scrollbar-width: none; }
+.luka-alive .la-act-empty { padding: 16px; text-align: center; font-size: 12px; color: var(--la-muted); }
+.luka-alive .la-act-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 8px; }
+.luka-alive .la-act-ic { display: grid; place-items: center; width: 16px; height: 20px; flex: none; color: var(--la-icon); }
+.luka-alive .la-act-row.st-processing .la-act-ic { color: var(--la-text); }
+.luka-alive .la-act-row.st-pending .la-act-ic { color: #c3c6cc; }
+.luka-alive .la-act-row.is-key.st-done .la-act-ic { color: var(--la-text); }
+.luka-alive .la-act-txt { flex: 1; min-width: 0; }
+.luka-alive .la-act-txt p { font-size: 13px; line-height: 1.45; color: var(--la-text); }
+.luka-alive .la-act-row.st-pending .la-act-txt p { color: var(--la-text-2); }
+.luka-alive .la-act-row.is-key .la-act-txt p { font-weight: 500; }
+.luka-alive .la-act-txt time { display: block; margin-top: 1px; font-size: 11.5px; color: var(--la-muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Reconciliation type cards: Luka cards with chip-style states ---------- */
+.luka-alive .la-recon-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px;
+  text-align: left;
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  color: var(--la-text);
+  cursor: pointer;
+  transition: transform 0.15s var(--la-ease), box-shadow 0.15s var(--la-ease), border-color 0.12s var(--la-ease), background 0.12s var(--la-ease);
+}
+.luka-alive .la-recon-card:hover:not(:disabled):not(.is-selected) {
+  transform: translateY(-1px);
+  border-color: rgba(24, 27, 31, 0.16);
+  box-shadow: var(--la-card-shadow);
+}
+.luka-alive .la-recon-card:disabled { cursor: default; }
+.luka-alive .la-recon-card.is-selected { background: var(--la-white); border-color: rgba(24, 27, 31, 0.32); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06); cursor: default; }
+.luka-alive .la-recon-ic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 6px;
+  border-radius: 8px;
+  background: var(--la-tint-10);
+  color: var(--la-text);
+}
+.luka-alive .la-recon-title { font-size: 14px; font-weight: 500; line-height: 1.3; }
+.luka-alive .la-recon-desc { font-size: 12px; line-height: 1.4; color: var(--la-text-2); }
+.luka-alive .la-recon-check { position: absolute; top: 10px; right: 10px; color: var(--la-text); }
+
+/* ---------- Minimized tile (280px, bottom right) ---------- */
+.luka-alive.la-mini {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  width: 280px;
+  padding: 8px;
+  border: 1px solid var(--la-line);
+  border-radius: 16px;
+  background: var(--la-white);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 10px 28px rgba(0, 0, 0, 0.08);
+  text-align: left;
+}
+.luka-alive .la-mini-head { display: flex; align-items: center; gap: 4px; }
+.luka-alive .la-mini-restore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 6px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background 0.2s var(--la-ease);
+}
+.luka-alive .la-mini-restore:hover { background: rgba(24, 27, 31, 0.04); }
+.luka-alive .la-mini-restore:focus-visible,
+.luka-alive .la-mini-x:focus-visible,
+.luka-alive .la-mini-line:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-mini-orb {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--la-orb);
+  box-shadow: inset 0 -3px 7px rgba(91, 95, 219, 0.3), 0 2px 8px rgba(91, 95, 219, 0.12);
+  animation: la-breathe 5s ease-in-out infinite;
+}
+.luka-alive .la-mini-orb.is-busy { animation-duration: 1.6s; }
+.luka-alive .la-mini-name { font-size: 14px; font-weight: 500; color: var(--la-text); }
+.luka-alive .la-mini-x {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--la-text-2);
+  transition: background 0.2s var(--la-ease), color 0.2s var(--la-ease);
+}
+.luka-alive .la-mini-x:hover { background: rgba(24, 27, 31, 0.06); color: var(--la-text); }
+.luka-alive .la-mini-x svg.lucide { width: 16px; height: 16px; }
+.luka-alive .la-mini-lines { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding-top: 6px; border-top: 1px solid var(--la-line); }
+.luka-alive .la-mini-line {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--la-text);
+  text-align: left;
+  overflow: hidden;
+  transition: background 0.2s var(--la-ease);
+}
+.luka-alive .la-mini-line:hover { background: rgba(24, 27, 31, 0.04); }
+.luka-alive .la-mini-slot { display: grid; place-items: center; width: 28px; flex: none; }
+.luka-alive .la-mini-lt { position: relative; z-index: 1; }
+.luka-alive .la-mini-ring { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid var(--la-accent); box-sizing: border-box; }
+/* In progress: the same lavender sweep as a working thread row */
+.luka-alive .la-mini-line.is-working::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 130%;
+  background: linear-gradient(100deg, rgba(91, 95, 219, 0) 0%, rgba(91, 95, 219, 0.132) 50%, rgba(91, 95, 219, 0) 100%);
+  transform: translateX(-100%);
+  animation: la-glaze-x 2.4s linear infinite;
+  pointer-events: none;
+}
+@keyframes la-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+
+/* Status badge on the platform header's Luka button (rendered outside .luka-alive) */
+.luka-hdr-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #5b5fdb;
+  border: 2px solid #fff;
+  pointer-events: none;
+}
+.luka-hdr-badge.is-working { animation: la-pulse 1.2s ease-in-out infinite; }
+
+/* Platform header Luka button: filled AI pill (stands apart from status chips).
+   White text on #4F46E5 = 6.3:1 and on #7C3AED = 5.7:1, so it passes 4.5:1 everywhere. */
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn {
+  height: 32px;
+  padding: 0 14px;
+  color: #fff;
+  font-weight: 500;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 0 1px rgba(167, 139, 250, 0.22), 0 0 16px rgba(139, 92, 246, 0.45);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn:hover {
+  color: #fff;
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  transform: translateY(-1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(167, 139, 250, 0.32), 0 0 24px rgba(139, 92, 246, 0.7);
+}
+/* Open: pressed in, like a selected app in a dock */
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open,
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open:hover {
+  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+  transform: none;
+  box-shadow: inset 0 2px 5px rgba(20, 12, 60, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(167, 139, 250, 0.2), 0 0 12px rgba(139, 92, 246, 0.35);
+}
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open:hover {
+  box-shadow: inset 0 2px 5px rgba(20, 12, 60, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px rgba(167, 139, 250, 0.3), 0 0 20px rgba(139, 92, 246, 0.6);
+}
+.luka-hdr-btn.is-open::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -10px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #c4b5fd;
+  box-shadow: 0 0 6px rgba(196, 181, 253, 0.7);
+  pointer-events: none;
+}
+/* Slow light sweep every 6s, clipped to the pill */
+.luka-hdr-sweep {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+}
+.luka-hdr-sweep::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 60%;
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: translateX(-120%);
+  animation: la-hdr-sweep 6s ease-in-out infinite;
+}
+/* Working: only the orb animates */
+.luka-hdr-btn.is-working .luka-hdr-sweep::before { animation: none; opacity: 0; }
+@keyframes la-hdr-sweep {
+  0% { transform: translateX(-120%); }
+  30%, 100% { transform: translateX(220%); }
+}
+.luka-hdr-orb {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #f1f0fe 30%, #d4d5f8 64%, #b2b4f1 100%);
+  box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.28), 0 0 6px rgba(255, 255, 255, 0.55), 0 0 12px rgba(196, 181, 253, 0.5);
+}
+.luka-hdr-btn.is-working .luka-hdr-orb { animation: la-hdr-orb 1.6s ease-in-out infinite; }
+@keyframes la-hdr-orb {
+  0%, 100% { transform: scale(1); box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.28), 0 0 6px rgba(255, 255, 255, 0.55), 0 0 0 0 rgba(255, 255, 255, 0.45); }
+  50% { transform: scale(1.12); box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.28), 0 0 8px rgba(255, 255, 255, 0.7), 0 0 0 5px rgba(255, 255, 255, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luka-hdr-btn .luka-hdr-orb,
+  .luka-hdr-sweep::before { animation: none !important; }
+  .luka-hdr-sweep::before { display: none; }
+  .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn:hover { transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-aurora span,
+  .luka-alive .la-orb,
+  .luka-alive .la-avatar-luka,
+  .luka-alive .la-spin,
+  .luka-alive .la-act-live,
+  .luka-alive .la-mini-orb,
+  .luka-alive .la-mini-line.is-working::after,
+  .luka-hdr-badge { animation: none !important; }
+}
+
+/* Thread row tooltip: engagement ID · start date */
+.la-tooltip.la-tooltip.la-row-tip { padding: 5px 9px !important; max-width: 240px; }
+
+/* ---------- Welcome hero orb (CSS only) ---------- */
+.luka-alive .la-hero { position: relative; width: 72px; height: 72px; margin-bottom: 22px; flex: none; }
+.luka-alive .la-hero-halo {
+  position: absolute;
+  inset: -30px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(91, 95, 219, 0.2), rgba(236, 170, 214, 0.1) 58%, rgba(236, 170, 214, 0) 100%);
+  filter: blur(6px);
+  animation: la-hero-glow 7s ease-in-out infinite;
+}
+.luka-alive .la-hero-orb {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  /* Same light palette as the small orb: white, soft lavender, gentle indigo tint */
+  background: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #7c80e2 100%);
+  box-shadow:
+    inset 0 -8px 16px rgba(91, 95, 219, 0.3),
+    inset 0 5px 12px rgba(255, 255, 255, 0.7),
+    0 0 0 1px rgba(255, 255, 255, 0.5),
+    0 12px 30px rgba(91, 95, 219, 0.16);
+  animation: la-hero-breathe 7s ease-in-out infinite;
+}
+/* Slow rotating highlight for the glass feel */
+.luka-alive .la-hero-shine {
+  position: absolute;
+  inset: -25%;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(255, 255, 255, 0) 0deg, rgba(255, 255, 255, 0) 200deg,
+    rgba(255, 255, 255, 0.5) 240deg, rgba(255, 255, 255, 0) 290deg, rgba(255, 255, 255, 0) 360deg);
+  filter: blur(4px);
+  mix-blend-mode: screen;
+  animation: la-spin 16s linear infinite;
+}
+/* Fixed specular spot */
+.luka-alive .la-hero-orb::after {
+  content: "";
+  position: absolute;
+  top: 12%;
+  left: 20%;
+  width: 34%;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  transform: rotate(-24deg);
+}
+/* Tiny faint particles drifting around */
+.luka-alive .la-hero-p {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(91, 95, 219, 0.35);
+  animation: la-hero-orbit var(--d, 22s) linear infinite;
+  animation-delay: var(--delay, 0s);
+}
+.luka-alive .la-hero-p.p1 { --r: 52px; --d: 24s; }
+.luka-alive .la-hero-p.p2 { --r: 60px; --d: 31s; --delay: -9s; width: 3px; height: 3px; background: rgba(236, 160, 206, 0.45); }
+.luka-alive .la-hero-p.p3 { --r: 46px; --d: 19s; --delay: -14s; width: 3px; height: 3px; }
+.luka-alive .la-hero-p.p4 { --r: 66px; --d: 37s; --delay: -4s; background: rgba(165, 168, 240, 0.4); }
+@keyframes la-hero-orbit {
+  from { transform: rotate(0deg) translateX(var(--r)) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(var(--r)) rotate(-360deg); }
+}
+@keyframes la-hero-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes la-hero-glow { 0%, 100% { opacity: 0.7; transform: scale(1); } 50% { opacity: 1; transform: scale(1.08); } }
+/* Working: faster pulse; settles back to the calm loop when done */
+.luka-alive .la-hero.is-working .la-hero-orb { animation-duration: 1.6s; }
+.luka-alive .la-hero.is-working .la-hero-halo { animation-duration: 1.6s; }
+.luka-alive .la-hero.is-working .la-hero-shine { animation-duration: 6s; }
+.luka-alive .la-hero.is-working .la-hero-p { animation-duration: calc(var(--d, 22s) / 2.5); }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-hero-halo,
+  .luka-alive .la-hero-orb,
+  .luka-alive .la-hero-shine,
+  .luka-alive .la-hero-p { animation: none !important; }
+  .luka-alive .la-hero-p { display: none; }
+}
+
+/* ---------- File card in a reply (demo) ---------- */
+.luka-alive .la-file-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
+  border-radius: 10px;
+  color: var(--la-text);
+  cursor: pointer;
+  transition: border-color 0.12s var(--la-ease), box-shadow 0.12s var(--la-ease);
+}
+.luka-alive .la-file-card:hover { border-color: rgba(24, 27, 31, 0.2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05); }
+.luka-alive .la-file-card.is-open { border-color: var(--la-accent); }
+.luka-alive .la-file-card > svg.lucide { color: var(--la-text-2); }
+.luka-alive .la-file-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 8px;
+  background: var(--la-pill);
+  color: var(--la-text);
+}
+.luka-alive .la-file-ic.sm { width: 28px; height: 28px; border-radius: 7px; }
+.luka-alive .la-file-ic svg.lucide { width: 18px; height: 18px; color: var(--la-text); }
+.luka-alive .la-file-ic.sm svg.lucide { width: 16px; height: 16px; }
+.luka-alive .la-file-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.35; }
+.luka-alive .la-file-name { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.luka-alive .la-file-meta { font-size: 12px; color: var(--la-text-2); }
+
+/* ---------- File preview pane ---------- */
+/* Three view states. The chat column's width animates (200ms) between 100% (chat
+   only), the split % and 0 (focus); the preview takes the rest. */
+.luka-alive .la-file-pane {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--la-rail-bg);
+  container-type: inline-size;
+}
+.luka-alive .la-file-in { display: flex; flex-direction: column; height: 100%; min-width: 320px; }
+.luka-alive .la-chat-col { position: relative; min-width: 0; overflow: hidden; }
+.luka-alive .la-split-div {
+  position: relative;
+  z-index: 3;
+  flex: none;
+  width: 0;
+  background: var(--la-line);
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-split-div.is-on { width: 1px; cursor: col-resize; touch-action: none; }
+.luka-alive .la-split-div.is-on::before { content: ""; position: absolute; inset: 0 -5px; }
+.luka-alive .la-split-div.is-on:hover,
+.luka-alive .la-split-div.is-dragging,
+.luka-alive .la-split-div:focus-visible { background: var(--la-accent); box-shadow: 0 0 0 1px var(--la-accent); outline: none; }
+/* Narrow preview (split): Download and Save collapse to icons, names in tooltips */
+@container (max-width: 520px) {
+  .luka-alive .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 32px; padding: 0; justify-content: center; }
+  .luka-alive .la-file-actions :is(.la-btn-txt, .la-btn-caret) { display: none; }
+}
+/* Luka window controls: pinned to the top-right of the whole window in every state */
+.luka-alive .la-winctl {
+  position: absolute;
+  top: 18px;
+  transition: top 200ms cubic-bezier(0.2, 0, 0, 1);
+  right: 16px;
+  z-index: 40;
+  display: flex;
+  gap: 2px;
+}
+.luka-alive .la-winctl-space { display: block; width: 118px; height: 28px; }
+.luka-alive.has-preview .la-winctl { top: 18px; }
+@media (prefers-reduced-motion: reduce) { .luka-alive .la-winctl { transition: none; } }
+/* Preview header, row 1: 64px toolbar + 1px divider, level with the rail and middle header. View controls left; the window controls
+   (.la-winctl) sit in its right end, so it reserves their width. */
+.luka-alive .la-file-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 65px;
+  padding: 0 174px 0 12px;
+  flex: none;
+  background: var(--la-white);
+  /* Inset line instead of a border keeps the full height for centring, so these
+     controls share one centre line with the window controls */
+  box-shadow: inset 0 -1px 0 var(--la-line);
+}
+/* Row 2: file header */
+.luka-alive .la-file-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  flex: none;
+  background: var(--la-white);
+  border-bottom: 1px solid var(--la-line);
+}
+.luka-alive .la-file-id { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.luka-alive .la-file-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--la-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+  outline: none;
+}
+.luka-alive .la-file-title:focus-visible { border-radius: 4px; box-shadow: var(--la-focus); }
+.luka-alive .la-file-sub { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; line-height: 18px; }
+.luka-alive .la-file-facts { color: var(--la-text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.luka-alive .la-file-ver {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px 0 8px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--la-text);
+  background: var(--la-white);
+  border: 1px solid var(--la-field-line);
+  border-radius: 999px;
+  transition: border-color 0.12s var(--la-ease);
+}
+.luka-alive .la-file-ver:hover { border-color: rgba(24, 27, 31, 0.2); }
+.luka-alive .la-file-ver svg.lucide { width: 14px; height: 14px; color: var(--la-text-2); }
+.luka-alive .la-file-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; flex: none; }
+.luka-alive .la-btn-sec,
+.luka-alive .la-btn-pri {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  border-radius: 999px;
+  transition: background 0.12s var(--la-ease), border-color 0.12s var(--la-ease), transform 0.15s var(--la-ease);
+}
+.luka-alive .la-btn-sec { color: var(--la-text); background: var(--la-white); border: 1px solid var(--la-field-line); }
+.luka-alive .la-btn-sec:hover { border-color: rgba(24, 27, 31, 0.2); }
+.luka-alive .la-btn-sec svg.lucide { width: 16px; height: 16px; color: var(--la-text); }
+.luka-alive .la-btn-pri { color: #fff; background: var(--la-accent); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18); }
+.luka-alive .la-btn-pri:hover { transform: translateY(-1px); }
+/* 16px all round: card edges line up with the header icon (left) and buttons (right) */
+.luka-alive .la-file-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.luka-alive .la-file-page {
+  width: 100%;
+  padding: 24px 24px 16px;
+  background: var(--la-white);
+  border: 1px solid var(--la-card-border);
+  border-radius: var(--la-card-radius);
+  box-shadow: var(--la-card-shadow);
+  color: var(--la-text);
+}
+.luka-alive .la-file-page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.luka-alive .la-file-page-title { font-size: 16px; font-weight: 600; }
+.luka-alive .la-file-page-sub { font-size: 12.5px; color: var(--la-text-2); margin-top: 2px; }
+.luka-alive .la-file-pager { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--la-text-2); font-variant-numeric: tabular-nums; }
+.luka-alive .la-file-pager .la-icon-btn:disabled { opacity: 0.4; }
+
+/* Statement table: header sticks to the top of the scrolling body while rows scroll under it.
+   The platform Table wraps itself in an overflow box, which would trap the sticky header. */
+.luka-alive .la-file-page > div:has(> table.la-stmt) { overflow: visible; }
+.luka-alive .la-stmt thead th {
+  position: sticky;
+  top: -16px; /* body padding: stick flush to the visible top edge */
+  z-index: 1;
+  background: #f6f6f8;
+  box-shadow: inset 0 -1px 0 var(--la-line);
+}
+.luka-alive .la-stmt .la-amt { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.luka-alive .la-stmt tr.is-balance td { font-weight: 600; }
+
+/* Loading skeleton */
+.luka-alive .la-skel { display: flex; flex-direction: column; }
+.luka-alive .la-skel-row { display: grid; grid-template-columns: 110px 1fr 110px; gap: 16px; align-items: center; height: 45px; padding: 0 12px; border-top: 1px solid var(--la-line); }
+.luka-alive .la-skel-row.is-head { height: 40px; border-top: 0; background: #f6f6f8; }
+.luka-alive .la-skel-row span {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(24, 27, 31, 0.06) 0%, rgba(24, 27, 31, 0.1) 50%, rgba(24, 27, 31, 0.06) 100%);
+  background-size: 200% 100%;
+  animation: la-skel 1.4s ease-in-out infinite;
+}
+.luka-alive .la-skel-row span:last-child { justify-self: end; width: 72px; }
+.luka-alive .la-skel-row.is-head span { height: 8px; width: 56px; }
+@keyframes la-skel { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .luka-alive .la-skel-row span { animation: none; } }
+
+/* Empty / error states */
+.luka-alive .la-file-state { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; padding: 48px 16px 40px; }
+.luka-alive .la-file-state-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 999px; background: var(--la-pill); color: var(--la-text-2); }
+.luka-alive .la-file-state.is-error .la-file-state-ic { background: rgba(180, 35, 24, 0.08); color: #b42318; }
+.luka-alive .la-file-state-title { margin: 0; font-size: 14px; font-weight: 500; color: var(--la-text); }
+.luka-alive .la-file-state-sub { margin: 0 0 10px; font-size: 13px; color: var(--la-text-2); }
+
+/* Download caret, menu hints, Saved state */
+.luka-alive .la-btn-sec .la-btn-caret { width: 14px; height: 14px; margin-left: -2px; color: var(--la-text-2); }
+.la-file-ver-menu.la-file-ver-menu .la-menu-hint { font-size: 12px; font-weight: 400; color: #6b7076; }
+.luka-alive .la-btn-pri.is-saved,
+.luka-alive .la-btn-pri.is-saved:hover { color: var(--la-accent); background: rgba(91, 95, 219, 0.12); box-shadow: none; transform: none; cursor: default; }
+.luka-alive .la-btn-pri.is-saved svg.lucide { color: var(--la-accent); }
+
+/* Platform table inside the light panel: keep its structure, use panel colours */
+.luka-alive .la-file-page thead { background: #f6f6f8; }
+.luka-alive .la-file-page th { color: var(--la-text-2); height: 40px; padding: 0 12px; }
+.luka-alive .la-file-page td { color: var(--la-text); padding: 12px; font-size: 13.5px; }
+.luka-alive .la-file-page tr { border-color: var(--la-line); }
+.luka-alive .la-file-page tbody tr:hover { background: rgba(24, 27, 31, 0.03); box-shadow: none; }
+
+/* Version menu is portalled outside the panel; keep it light like the panel */
+.la-file-ver-menu.la-file-ver-menu {
+  min-width: 168px;
+  padding: 4px;
+  background: #fff;
+  color: #181b1f;
+  border: 1px solid #e6e7e9;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"] { gap: 8px; height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px !important; /* beats the platform's .text-sm { 1rem !important } */ font-weight: 400; line-height: 18px; color: #181b1f; border-radius: 6px; cursor: pointer; }
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"] svg.lucide { width: 16px; height: 16px; flex: none; }
+/* Show preview picker: one row per thread file (icon, name, version) */
+.la-file-pick-menu.la-file-pick-menu { max-width: 340px; }
+.la-file-pick-menu.la-file-pick-menu .la-pick-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-file-pick-menu.la-file-pick-menu .la-menu-hint { flex: none; }
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"]:hover,
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"][data-highlighted] { background: rgba(24, 27, 31, 0.05); color: #181b1f; }
+.la-file-ver-menu.la-file-ver-menu svg.lucide { color: #5b5fdb; }
+
+/* ---------- Quick edit (Luka-generated files) ---------- */
+.luka-alive .la-file-in { position: relative; }
+/* Room under the sheet so the floating bar never covers the last rows */
+.luka-alive .la-wp-body { padding-bottom: 72px; }
+.luka-alive .la-wp-page { padding-bottom: 24px; }
+.luka-alive .la-wp-grid { overflow-x: auto; border: 1px solid var(--la-line); border-radius: 8px; outline: none; }
+.luka-alive .la-wp-grid:focus-visible { box-shadow: var(--la-focus); }
+.luka-alive .la-wp-grid table { border-collapse: separate; border-spacing: 0; table-layout: fixed; min-width: 100%; font-size: 13px; line-height: 18px; color: var(--la-text); font-variant-numeric: tabular-nums; }
+.luka-alive .la-wp-grid thead th,
+.luka-alive .la-wp-grid tbody th {
+  height: 28px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--la-text-2);
+  background: #f8f8fa;
+  text-align: center;
+  border-right: 1px solid var(--la-line);
+  border-bottom: 1px solid var(--la-line);
+  user-select: none;
+}
+.luka-alive .la-wp-grid tbody th { height: 32px; }
+.luka-alive .la-wp-grid th.is-hl { color: var(--la-accent); background: rgba(91, 95, 219, 0.08); }
+.luka-alive .la-wp-grid td {
+  position: relative;
+  height: 32px;
+  padding: 0 10px;
+  border-right: 1px solid #f0f0f2;
+  border-bottom: 1px solid #f0f0f2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: cell;
+  user-select: none;
+}
+.luka-alive .la-wp-grid td.has-border { box-shadow: inset 0 0 0 0.5px #b9bdc3; }
+.luka-alive .la-wp-grid td.is-sel::after { content: ""; position: absolute; inset: 0; background: rgba(91, 95, 219, 0.1); pointer-events: none; }
+.luka-alive .la-wp-grid td.is-active::after { box-shadow: inset 0 0 0 2px var(--la-accent); }
+.luka-alive .la-wp-grid td.is-edit { padding: 0; cursor: text; }
+.luka-alive .la-wp-grid td.is-edit::after { background: none; }
+.luka-alive .la-wp-input { width: 100%; height: 32px; padding: 0 10px; font: inherit; color: inherit; background: #fff; border: 0; outline: none; }
+
+/* Floating bar: bottom centre of the preview, 40px, white, soft shadow */
+.luka-alive .la-qe-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 40px;
+  padding: 0 4px;
+  background: #fff;
+  border: 1px solid var(--la-card-border);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(24, 27, 31, 0.1);
+  white-space: nowrap;
+}
+.luka-alive .la-qe-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: 8px;
+  color: var(--la-icon);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-qe-btn svg.lucide,
+.luka-alive .la-qe-ask svg.lucide { width: 16px; height: 16px; }
+.luka-alive .la-qe-btn:hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .la-qe-btn.is-on { background: rgba(91, 95, 219, 0.12); color: var(--la-accent); }
+.luka-alive .la-qe-btn:disabled { opacity: 0.38; cursor: default; }
+.luka-alive .la-qe-btn:focus-visible,
+.luka-alive .la-qe-ask:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-qe-div { width: 1px; height: 20px; margin: 0 6px; flex: none; background: var(--la-line); }
+.luka-alive .la-qe-ask {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px 0 10px;
+  flex: none;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--la-accent);
+  border-radius: 8px;
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive .la-qe-ask:hover { background: rgba(91, 95, 219, 0.1); }
+.la-file-ver-menu.la-file-ver-menu .la-swatch { width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1px solid rgba(24, 27, 31, 0.14); }
+
+/* File header: read-only label (source documents) and unsaved state (Luka files) */
+.luka-alive .la-file-ro,
+.luka-alive .la-file-dirty { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; white-space: nowrap; }
+.luka-alive .la-file-ro { color: var(--la-text-2); }
+.luka-alive .la-file-ro svg.lucide { width: 12px; height: 12px; }
+.luka-alive .la-file-dirty { gap: 6px; color: #9a5b00; }
+.luka-alive .la-dirty-dot { width: 6px; height: 6px; border-radius: 999px; background: #e08a00; }
+.luka-alive .la-file-save {
+  height: 22px;
+  padding: 0 10px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--la-accent);
+  border-radius: 999px;
+}
+.luka-alive .la-file-save:hover { background: #4d51c9; }
+.luka-alive .la-file-save:focus-visible { outline: none; box-shadow: var(--la-focus); }
+
+/* Attached references: chips in the composer and on sent messages */
+.luka-alive .la-refs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px 0; }
+.luka-alive .la-refs.is-sent { padding: 0; justify-content: flex-end; }
+.luka-alive .la-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  max-width: 100%;
+  font-size: 12.5px;
+  color: var(--la-text);
+  background: rgba(91, 95, 219, 0.08);
+  border: 1px solid rgba(91, 95, 219, 0.2);
+  border-radius: 8px;
+}
+.luka-alive .la-refs.is-sent .la-ref { padding-right: 8px; }
+.luka-alive .la-ref svg.lucide { width: 14px; height: 14px; flex: none; color: var(--la-accent); }
+.luka-alive .la-ref-x { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; color: var(--la-text-2); }
+.luka-alive .la-ref-x svg.lucide { width: 12px; height: 12px; color: currentColor; }
+.luka-alive .la-ref-x:hover { background: rgba(24, 27, 31, 0.08); color: var(--la-text); }
+@container (max-width: 400px) {
+  .luka-alive .la-qe-ask { width: 32px; padding: 0; justify-content: center; }
+  .luka-alive .la-qe-ask-txt { display: none; }
+}
+/* Read-only label: full text when there's room, "Read only" in a narrow preview */
+.luka-alive .la-ro-short { display: none; }
+.luka-alive .la-file-ro { outline: none; border-radius: 4px; }
+.luka-alive .la-file-ro:focus-visible { box-shadow: var(--la-focus); }
+@container (max-width: 680px) {
+  .luka-alive .la-ro-long { display: none; }
+  .luka-alive .la-ro-short { display: inline; }
+}
+/* File header sub row: wraps when the unsaved state doesn't fit beside the version
+   (narrow split); facts take whatever room is left and never force a wrap */
+.luka-alive .la-file-sub { flex-wrap: wrap; row-gap: 4px; }
+.luka-alive .la-file-facts { flex: 1 1 0; }
+
+/* ---------- Usage (rail footer) ---------- */
+.luka-alive .la-meter { display: block; position: relative; width: 100%; height: 4px; border-radius: 999px; background: rgba(24, 27, 31, 0.08); overflow: hidden; }
+.luka-alive .la-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--la-accent); transition: width 0.2s var(--la-ease); }
+.luka-alive .la-rail-foot button.la-usage-btn { align-items: flex-start; height: auto; padding: 8px 12px; }
+.luka-alive .la-usage-btn > svg { margin-top: 2px; flex: none; }
+.luka-alive .la-usage-txt { display: flex; flex-direction: column; gap: 6px; flex: 1; min-width: 0; text-align: left; }
+.luka-alive .la-usage-lbl { font-size: 15px; line-height: 20px; }
+.luka-alive .la-usage-cap { font-size: 12px; line-height: 16px; color: var(--la-text-2); }
+
+/* Usage popover: portalled outside the panel, so colours are literal */
+.la-usage-pop.la-usage-pop {
+  z-index: 70;
+  width: 300px;
+  padding: 12px;
+  background: #fff;
+  color: #181b1f;
+  border: 1px solid #e6e7e9;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  outline: none;
+}
+.la-usage-pop .la-usage-pop-head { display: flex; flex-direction: column; gap: 2px; padding-bottom: 10px; margin-bottom: 4px; border-bottom: 1px solid #e6e7e9; }
+.la-usage-pop .la-usage-pop-title { font-size: 13px; font-weight: 500; line-height: 18px; }
+.la-usage-pop .la-usage-pop-sub { font-size: 12px; line-height: 16px; color: #6b7076; }
+.la-usage-pop .la-usage-pop-row { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.la-usage-pop .la-usage-pop-row + .la-usage-pop-row { border-top: 1px solid #f0f1f2; }
+.la-usage-pop .la-usage-pop-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; white-space: nowrap; }
+.la-usage-pop .la-usage-pop-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.la-usage-pop .la-usage-pop-num { flex: none; }
+.la-usage-pop .la-usage-pop-foot { display: flex; justify-content: flex-end; padding-top: 8px; margin-top: 4px; border-top: 1px solid #f0f1f2; }
+.la-usage-pop .la-usage-pop-link { padding: 2px 4px; margin-right: -4px; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 18px; color: #5b5fdb; background: none; }
+.la-usage-pop .la-usage-pop-link:hover { color: #4a4ec9; text-decoration: underline; text-underline-offset: 2px; }
+.la-usage-pop .la-usage-pop-link:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+.la-usage-pop .la-usage-pop-num { font-variant-numeric: tabular-nums; color: #181b1f; }
+.la-usage-pop .la-usage-pop-num.is-empty { font-size: 12px; color: #6b7076; }
+.la-usage-pop .la-meter { display: block; position: relative; width: 100%; height: 4px; border-radius: 999px; background: rgba(24, 27, 31, 0.08); overflow: hidden; }
+.la-usage-pop .la-meter > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #5b5fdb; }
+
+/* ---------- Thread details ---------- */
+.luka-alive .la-details-btn { flex: none; margin-left: auto; }
+.luka-alive .la-details-btn.is-on { background: var(--la-tint-9); color: var(--la-text); }
+.luka-alive .la-details {
+  /* Side slot beside the chat, shared with the file preview: width animates 0 <-> 320px */
+  position: relative;
+  z-index: 1;
+  flex: 0 1 0px;
+  width: 0;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--la-white);
+  transition: flex-basis 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.luka-alive .la-details.is-open { flex-basis: 320px; box-shadow: inset 1px 0 0 var(--la-line); }
+.luka-alive .la-details-in {
+  display: flex;
+  flex-direction: column;
+  /* Fills the slot; a 260px floor stops the text reflowing while the slot opens */
+  width: 100%;
+  min-width: 260px;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.luka-alive .la-details.is-open .la-details-in { opacity: 1; }
+/* Header row: collapsed-rail background, 64px + the 1px divider, level with the other headers.
+   The right end stays clear for Luka's window controls (.la-winctl). */
+.luka-alive .la-details-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 65px;
+  flex: none;
+  padding: 0 174px 0 16px;
+  background: var(--la-rail-bg);
+  box-shadow: inset 0 -1px 0 var(--la-line), inset 1px 0 0 var(--la-line);
+}
+.luka-alive .la-details-head .la-details-title { flex: 1; min-width: 0; }
+/* The preview fades as it hands the slot to Details, so the swap reads as one panel */
+.luka-alive .la-file-pane .la-file-in { transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1); }
+.luka-alive .la-file-pane.is-chat .la-file-in { opacity: 0; }
+/* With a side panel open the chat column keeps at least 420px */
+.luka-alive .la-chat-col.has-min, .luka-alive .has-min { min-width: 420px; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-details, .luka-alive .la-details-in, .luka-alive .la-file-pane .la-file-in { transition: none; }
+}
+.luka-alive .la-details-title { font-size: 14px; font-weight: 500; color: var(--la-text); }
+.luka-alive .la-details-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
+.luka-alive .la-details-name { margin: 0; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--la-text); }
+.luka-alive .la-details-list { display: grid; grid-template-columns: 104px 1fr; gap: 10px 12px; margin: 0; font-size: 13px; line-height: 18px; }
+.luka-alive .la-details-list dt { color: var(--la-text-2); }
+.luka-alive .la-details-list dd { margin: 0; color: var(--la-text); min-width: 0; overflow-wrap: anywhere; }
+.luka-alive .la-details-sec { display: flex; flex-direction: column; gap: 6px; padding: 12px 0; border-top: 1px solid var(--la-line); border-bottom: 1px solid var(--la-line); }
+.luka-alive .la-details-label { font-size: 12px; color: var(--la-text-2); }
+.luka-alive .la-details-files { list-style: none; margin: 0 -8px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.luka-alive .la-details-file { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 6px 8px; border-radius: 8px; text-align: left; transition: background 0.2s var(--la-ease); }
+.luka-alive .la-details-file:hover { background: var(--la-tint-5); }
+.luka-alive .la-details-file:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-details-file-ic { display: grid; place-items: center; width: 16px; height: 18px; flex: none; color: var(--la-text-2); }
+.luka-alive .la-details-file-txt { display: flex; flex-direction: column; min-width: 0; }
+.luka-alive .la-details-file-name { font-size: 13px; line-height: 18px; color: var(--la-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.luka-alive .la-details-file-meta { font-size: 12px; line-height: 16px; color: var(--la-text-2); }
+.luka-alive .la-details-empty { margin: 0; font-size: 13px; color: var(--la-text-2); }
+
+/* ---------- TB mapping thread: steps, mapping table, question cards ---------- */
+.luka-alive .la-steps { display: flex; flex-direction: column; gap: 6px; padding: 2px 0; }
+.luka-alive .la-steps.is-done { gap: 2px; padding-left: 28px; }
+.luka-alive .la-step { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 20px; color: var(--la-muted); transition: color 0.2s var(--la-ease); }
+.luka-alive .la-step.is-active { color: var(--la-text); }
+.luka-alive .la-step.is-done { color: var(--la-text-2); }
+.luka-alive .la-steps.is-done .la-step { font-size: 12px; line-height: 18px; }
+.luka-alive .la-step-ic { display: grid; place-items: center; width: 20px; height: 20px; flex: none; }
+.luka-alive .la-step.is-done .la-step-ic { color: var(--la-accent); }
+.luka-alive .la-step.is-active .la-step-ic { color: var(--la-accent); }
+.luka-alive .la-step-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--la-line); }
+.luka-alive .la-tb .la-reply-card { width: 100%; }
+.luka-alive .la-reply-card > p.la-tb-status { font-weight: 500; }
+.luka-alive .la-tb-table th.is-num,
+.luka-alive .la-tb-table td.is-num { text-align: right; }
+.luka-alive .la-tb-table tr.is-pending td { background: rgba(91, 95, 219, 0.04); }
+.luka-alive .la-tb-ask { display: inline-flex; align-items: center; gap: 6px; color: var(--la-text); font-weight: 500; }
+.luka-alive .la-tb-qs { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.luka-alive .la-tb-q { padding: 12px; border: 1px solid var(--la-line); border-radius: 10px; background: #fcfcfd; overflow: hidden; }
+.luka-alive .la-tb-q-text { margin: 0 0 10px; font-size: 13px; line-height: 18px; }
+.luka-alive .la-tb-q-text strong, .luka-alive .la-tb-ok strong { font-weight: 500; }
+.luka-alive .la-tb-opts, .luka-alive .la-tb-other { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.luka-alive .la-opt-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--la-line);
+  border-radius: 8px;
+  background: var(--la-white);
+  font-size: 13px;
+  color: var(--la-text);
+  transition: background 0.2s var(--la-ease), border-color 0.2s var(--la-ease);
+}
+.luka-alive .la-opt-btn:hover { background: var(--la-tint-5); border-color: #d5d7db; }
+.luka-alive .la-opt-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-opt-btn.is-ghost { border-color: transparent; background: transparent; color: var(--la-text-2); }
+.luka-alive .la-opt-btn.is-ghost:hover { background: var(--la-tint-5); color: var(--la-text); }
+.luka-alive .la-opt-btn.is-primary { border-color: var(--la-accent); background: var(--la-accent); color: #fff; }
+.luka-alive .la-opt-btn.is-primary:hover { background: var(--la-accent-hi); }
+.luka-alive .la-opt-btn:disabled { opacity: 0.5; cursor: default; }
+.luka-alive .la-tb-other input {
+  flex: 1 1 180px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--la-line);
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--la-text);
+  background: var(--la-white);
+  outline: none;
+}
+.luka-alive .la-tb-other input:focus { border-color: var(--la-accent); box-shadow: var(--la-focus); }
+.luka-alive .la-tb-ok { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; font-size: 13px; line-height: 18px; color: var(--la-text-2); }
+.luka-alive .la-tb-ok svg.lucide { flex: none; color: var(--la-accent); }
+.luka-alive .la-tb .la-file-card { margin-top: 12px; }
+.luka-alive .la-tb-table td { white-space: normal; }
+.luka-alive .la-tb-table td:first-child,
+.luka-alive .la-tb-table td.is-num,
+.luka-alive .la-tb-ask { white-space: nowrap; }
+.luka-alive .la-reply.la-tb { max-width: 100%; }
+.luka-alive .la-tb-table th, .luka-alive .la-tb-table td { padding-left: 8px; padding-right: 8px; }
+.luka-alive .la-wp-grid td.is-spill { overflow: visible; text-overflow: clip; z-index: 1; }
+
+/* ---------- Icon sizes: window controls, close buttons, rail footer ---------- */
+.luka-alive .la-icon-btn.la-x-btn { width: 32px; height: 32px; color: var(--la-icon); }
+.luka-alive .la-icon-btn.la-x-btn svg.lucide { width: 20px; height: 20px; stroke-width: 1.5; }
+/* Luka's window controls: compact, like desktop app title-bar icons (28px targets, 16px icons, 2px apart) */
+.luka-alive .la-winctl .la-icon-btn { width: 28px; height: 28px; color: var(--la-icon); }
+.luka-alive .la-winctl .la-icon-btn svg.lucide { width: 16px; height: 16px; stroke-width: 1.5; }
+.luka-alive .la-rail-foot button svg.lucide { width: 16px; height: 16px; flex: none; color: var(--la-icon); stroke-width: 1.5; }
+
+/* ---------- Settings: below Luka's header row, title row like a thread's ---------- */
+.luka-alive .la-settings { top: 65px; background: var(--la-panel-bg); }
+.luka-alive .la-sub.la-set-head { flex: none; padding-top: 6px; padding-bottom: 6px; }
+.luka-alive .la-set-head .la-thread-head { border-left: 0; padding-left: 0; }
+.luka-alive .la-thread-title.is-static, .luka-alive .la-thread-title.is-static:hover { background: none; cursor: default; }
+
+/* ---------- Middle header: tabs run to the divider so the active underline sits on it ---------- */
+.luka-alive .la-bar > .la-seg { align-self: stretch; }
+.luka-alive .la-bar > .la-seg button { height: 100%; }
+
+/* ---------- Message hover actions: Copy, Edit ---------- */
+.luka-alive .la-msg-acts {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+  align-items: center;
+  margin-top: 2px;
+  opacity: 0;
+  transition: opacity 150ms var(--la-ease);
+}
+.luka-alive .la-msg-acts.is-end { justify-content: flex-end; }
+.luka-alive .la-msg:hover .la-msg-acts,
+.luka-alive .la-msg:focus-within .la-msg-acts { opacity: 1; }
+@media (hover: none) { .luka-alive .la-msg-acts { opacity: 1; } }
+.luka-alive .la-msg-act {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--la-icon);
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-msg-act:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .la-msg-act:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-msg-act svg.lucide { width: 14px; height: 14px; }
+/* The actions row sits under the message, so tighten the gap it adds */
+.luka-alive .la-convo .la-msg { gap: 0; }
+.luka-alive .la-convo .la-reply.la-msg > .la-reply-card + .la-msg-acts { margin-top: 2px; }
+
+/* ---------- Frame build (LUKA_EXTRAS off): messages are plain text and tables ---------- */
+/* Info lines, tags and detail chips are hidden; the code stays */
+.luka-alive.la-frame .la-run-note:not(.is-working):has(.la-avatar),
+.luka-alive.la-frame .la-done-steps,
+.luka-alive.la-frame .la-reply-src,
+.luka-alive.la-frame .la-refs,
+.luka-alive.la-frame .la-convo .la-file-card,
+.luka-alive.la-frame .la-msg-chips,
+.luka-alive.la-frame .la-wchips,
+.luka-alive.la-frame .la-tb-ask .la-ri-dot { display: none; }
+.luka-alive.la-frame .la-tb-ask { font-weight: 400; color: var(--la-text-2); }
+.luka-alive.la-frame .la-tb-table tr.is-pending td { background: none; }
+/* Replies drop the card: text and table sit on the page */
+.luka-alive.la-frame .la-reply-card { background: none; border: 0; box-shadow: none; padding: 0; }
+.luka-alive.la-frame .la-reply { gap: 0; }
+
+/* ---------- Threads / Workspace switch in the left menu (A: icons, B: icon + label) ---------- */
+.luka-alive .la-mode { display: flex; gap: 4px; flex: none; }
+.luka-alive .la-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--la-text-2);
+  font-size: 14px;
+  white-space: nowrap;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive .la-mode-btn:hover { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive .la-mode-btn.is-on { background: rgba(91, 95, 219, 0.1); color: var(--la-accent); font-weight: 500; }
+.luka-alive .la-mode-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-mode .la-mode-btn svg.lucide { width: 18px; height: 18px; color: currentColor; }
+.luka-alive .la-mode.is-a .la-mode-btn { width: 36px; padding: 0; }
+.luka-alive .la-mode.is-rail.is-b .la-mode-btn { padding: 0 12px 0 10px; }
+/* The open menu's top row: switch left, New thread right */
+.luka-alive .la-rail-top > .la-btn-new { margin-left: auto; }
+/* Collapsed strip: stacked; B puts a short label under the icon */
+.luka-alive .la-mode.is-strip {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 0 14px 12px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--la-line);
+}
+.luka-alive .la-mode.is-strip.is-b { padding: 0 4px 12px; }
+.luka-alive .la-mode.is-strip.is-b .la-mode-btn {
+  flex-direction: column;
+  gap: 2px;
+  width: 56px;
+  height: 48px;
+  border-radius: 12px;
+  font-size: 10.5px;
+  line-height: 12px;
+}
+/* Workspace: a slim strip holding the switch, level with the other headers */
+.luka-alive .la-ws-strip {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 64px;
+  background: var(--la-rail-bg);
+  border-right: 1px solid var(--la-line);
+  border-radius: 16px 0 0 16px;
+}
+.luka-alive .la-ws-strip-top { height: 65px; flex: none; box-shadow: inset 0 -1px 0 var(--la-line); margin-bottom: 12px; }
+.luka-alive .la-ws-strip .la-mode.is-strip { border-bottom: 0; }
+/* The switch names the mode, so the flyout's "Threads" title is not shown next to it */
+.luka-alive.la-frame .la-fly-title { display: none; }
+
+/* ---------- Frame top bar: the engagement picker only ---------- */
+.luka-alive.la-frame .la-eng-pick-l { display: flex; align-items: baseline; gap: 0; min-width: 0; max-width: 340px; white-space: nowrap; }
+.luka-alive.la-frame .la-eng-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.luka-alive.la-frame .la-eng-pick-ye { flex: none; color: var(--la-text-2); font-weight: 400; white-space: pre; }
+.luka-alive.la-frame .la-eng-pick.is-empty { padding: 0 8px; gap: 4px; }
+/* Accounting connection: one small icon, green dot, name on hover */
+.luka-alive .la-conn { position: relative; display: inline-grid; place-items: center; width: 24px; height: 24px; flex: none; border-radius: 999px; }
+.luka-alive .la-conn img { width: 18px; height: 18px; display: block; }
+.luka-alive .la-conn-dot { position: absolute; right: 1px; bottom: 1px; width: 7px; height: 7px; border-radius: 999px; background: #16a34a; box-shadow: 0 0 0 2px var(--la-panel-bg); }
+.luka-alive .la-conn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* The picker gives way (client name ellipsizes) so the connection icon always fits */
+.luka-alive.la-frame .la-sub .la-eng { flex: 0 1 auto; min-width: 0; }
+.luka-alive.la-frame .la-sub .la-eng-pick { max-width: 100%; }
+
+/* Minimised Luka: count badge on the platform header's Luka button (outside .luka-alive) */
+.luka-hdr-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fff;
+  color: #4f46e5;
+  border: 1.5px solid #4f46e5;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  animation: la-count-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.luka-hdr-count.is-dot { min-width: 10px; width: 10px; height: 10px; padding: 0; top: -2px; right: -2px; }
+@keyframes la-count-in { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .luka-hdr-count { animation: none; } }
+
+/* Popped out: Luka is the whole browser window, so no floating-card frame */
+.luka-alive.la-standalone { border-radius: 0 !important; box-shadow: none !important; border: 0 !important; }
+
+/* ── Usage, option A: thin meter above Settings with only the percentage ── */
+.luka-alive .la-usage-a { display: flex; align-items: center; gap: 10px; padding: 6px 12px 10px; }
+.luka-alive .la-usage-a .la-meter { flex: 1; height: 3px; }
+.luka-alive .la-usage-a-pct { flex: none; font-size: 12px; line-height: 16px; color: #6b7076; font-variant-numeric: tabular-nums; }
+
+/* ── Usage, option B: a small ring beside Settings opens a usage-limits panel (like Claude Code's) ── */
+.luka-alive .la-settings-row { display: flex; align-items: center; gap: 4px; }
+.luka-alive .la-settings-row > button:first-child { flex: 1; min-width: 0; }
+.luka-alive.luka-alive .la-rail-foot button.la-usage-b { flex: none; width: 32px; height: 32px; padding: 0; justify-content: center; border-radius: 8px; }
+.luka-alive.luka-alive .la-rail-foot button.la-usage-b[aria-expanded="true"] { background: var(--la-tint-5); }
+.luka-alive .la-usage-ring-bg { stroke: rgba(24, 27, 31, 0.14); }
+.luka-alive .la-usage-ring-fg { stroke: #6b7076; transition: stroke-dasharray 0.2s ease; }
+.luka-alive .is-warn .la-usage-ring-fg { stroke: #b45309; }
+.luka-alive .is-high .la-usage-ring-fg { stroke: #c53030; }
+.la-usage-mini.la-usage-mini {
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  padding: 14px 16px 12px;
+  border-radius: 14px;
+  border: 1px solid #e6e7e9;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(24, 27, 31, 0.12);
+  font-family: inherit;
+  color: #181b1f;
+  animation: la-usage-mini-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.la-usage-mini .la-usage-mini-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 6px; }
+.la-usage-mini .la-usage-mini-title { font-size: 13px; line-height: 18px; color: #6b7076; }
+.la-usage-mini .la-usage-mini-all { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; margin-right: -4px; border-radius: 6px; font-size: 13px; font-weight: 500; line-height: 18px; color: #181b1f; background: none; }
+.la-usage-mini .la-usage-mini-all:hover { background: rgba(24, 27, 31, 0.05); }
+.la-usage-mini .la-usage-mini-all:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.2); }
+.la-usage-mini .la-usage-mini-row { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 4px; }
+.la-usage-mini .la-usage-mini-row + .la-usage-mini-row { border-top: 1px solid #f0f1f2; }
+.la-usage-mini .la-usage-mini-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13px; line-height: 18px; white-space: nowrap; }
+.la-usage-mini .la-usage-mini-lbl { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.la-usage-mini .la-usage-mini-meta { flex: none; display: inline-flex; gap: 10px; color: #6b7076; font-variant-numeric: tabular-nums; }
+.la-usage-mini .la-usage-mini-pct { min-width: 30px; text-align: right; }
+.la-usage-mini .la-usage-mini-bar { display: block; position: relative; height: 4px; border-radius: 999px; background: rgba(24, 27, 31, 0.08); overflow: hidden; }
+.la-usage-mini .la-usage-mini-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: #6b7076; }
+.la-usage-mini .is-warn .la-usage-mini-bar > span { background: #b45309; }
+.la-usage-mini .is-high .la-usage-mini-bar > span { background: #c53030; }
+@keyframes la-usage-mini-in { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .la-usage-mini.la-usage-mini { animation: none; } }
+
+/* Frame: thread name alone in the header row (no client, ID or last activity) */
+.luka-alive.la-frame .la-bar { grid-template-columns: minmax(0, 1fr) auto auto; }
+.luka-alive.la-frame .la-bar-l { align-items: center; min-width: 0; }
+.luka-alive .la-bar-thread { display: flex; align-items: center; min-width: 0; padding-left: 6px; }
+.luka-alive .la-bar-thread .la-thread-title { margin: 0; font-size: 15px; }
+.luka-alive .la-bar-thread .la-thread-title-input { max-width: 420px; }
+
+/* ── Message box (refined): no divider, 1px border, ~96px at rest, grows to 6 lines ── */
+.luka-alive.luka-alive .luka-input-wrapper {
+  border: 1px solid #e3e5e8;
+  box-shadow: none;
+  transition: border-color 0.15s var(--la-ease);
+}
+.luka-alive.luka-alive .luka-input-wrapper:focus-within {
+  border-color: rgba(91, 95, 219, 0.4);
+  box-shadow: none;
+}
+/* 22px line + 14px/10px padding = 46px; controls row 48px; borders 2px → 96px at rest */
+.luka-alive.luka-alive .luka-input {
+  line-height: 22px;
+  padding: 14px 16px 10px;
+  min-height: 46px;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+.luka-alive.luka-alive .la-c-row {
+  height: 48px;
+  padding: 6px 10px 10px !important;
+  border: 0 !important;
+  box-shadow: none;
+  align-items: center;
+}
+.luka-alive.luka-alive .la-c-row > div { align-items: center; }
+.luka-alive.luka-alive .la-c-row :is(.la-chip, .luka-model-badge) svg.lucide { width: 18px; height: 18px; color: #6b7076; }
+.luka-alive.luka-alive .la-c-row .luka-model-badge { height: 32px; }
+.luka-alive.luka-alive .la-c-row .luka-send-btn { width: 32px; height: 32px; }
+.luka-alive.luka-alive .la-c-row .luka-send-btn svg.lucide { width: 18px; height: 18px; color: #fff; }
+.luka-alive.luka-alive .la-hint { margin-top: 8px; font-size: 12px; line-height: 16px; color: #6b7076; }
+
+/* ---------- Top bar: Client › Engagement + accounting connection (frame build) ---------- */
+/* The row under the top bar no longer holds the picker; it hides when it has nothing left */
+.luka-alive.la-frame .la-sub:not(:has(*)) { display: none; }
+.luka-alive .la-bar-ctx {
+  container: la-ctx / inline-size;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding-left: 2px;
+}
+.luka-alive.la-frame .la-bar-l { flex: 1; }
+.luka-alive .la-bar-ctx .la-eng { flex: 0 1 auto; min-width: 0; }
+.luka-alive .la-bar-ctx .la-eng-pick { max-width: 100%; padding: 0 8px 0 12px; }
+.luka-alive .la-bar-ctx .la-eng-pick-l { max-width: none; align-items: center; gap: 6px; }
+.luka-alive .la-bar-ctx .la-eng-pick-name { flex: 0 1 auto; }
+.luka-alive .la-bar-ctx .la-eng-sep { flex: none; color: var(--la-muted); font-weight: 400; }
+.luka-alive .la-bar-ctx .la-eng-pick-ye { flex: none; font-weight: 400; color: var(--la-text-2); }
+.luka-alive .la-bar-ctx .la-eng-pick > svg.lucide { flex: none; color: var(--la-text-2); }
+/* Official logos, unaltered, at their brand guidelines' smallest on-screen size (one value per brand):
+   Xero logo 40px; QuickBooks symbol 26px. A small green dot shows the connection; the name is in the tooltip. */
+.luka-alive .la-bar-ctx .la-conn { --la-conn-size: 26px; width: var(--la-conn-size); height: var(--la-conn-size); border-radius: 999px; }
+.luka-alive .la-bar-ctx .la-conn.is-xero { --la-conn-size: 40px; }
+.luka-alive .la-bar-ctx .la-conn.is-quickbooks { --la-conn-size: 26px; }
+.luka-alive .la-bar-ctx .la-conn img { width: var(--la-conn-size); height: var(--la-conn-size); object-fit: contain; }
+.luka-alive .la-bar-ctx .la-conn-dot { right: 0; bottom: 0; width: 8px; height: 8px; box-shadow: 0 0 0 2px var(--la-panel-bg); }
+/* Narrow: the selector only (client name, truncated); the window controls keep their place */
+@container la-ctx (max-width: 360px) {
+  .luka-alive .la-bar-ctx :is(.la-conn, .la-eng-sep, .la-eng-pick-ye) { display: none; }
+}
+
+/* ---------- Top bar: the Client › Engagement breadcrumb is the selector (frame build) ---------- */
+/* One pill, two clickable segments; each opens the existing engagement dropdown */
+.luka-alive .la-bar-ctx .la-crumb-pill { display: inline-flex; align-items: center; gap: 0; min-width: 0; max-width: 100%; padding: 0 3px; }
+.luka-alive .la-crumb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  background: transparent;
+  transition: background 0.15s var(--la-ease);
+}
+.luka-alive .la-crumb-seg.is-client { flex: 0 1 auto; }
+.luka-alive .la-crumb-seg.is-eng { flex: none; }
+.luka-alive .la-crumb-seg:hover,
+.luka-alive .la-crumb-seg[aria-expanded="true"] { background: var(--la-hover-bg); }
+.luka-alive .la-crumb-seg:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-crumb-seg .la-crumb-chev { flex: none; color: var(--la-text-2); transition: transform 0.15s var(--la-ease); }
+.luka-alive .la-crumb-seg[aria-expanded="true"] .la-crumb-chev { transform: rotate(180deg); }
+.luka-alive .la-crumb-seg .la-crumb-chev.is-narrow-only { display: none; }
+.luka-alive .la-bar-ctx .la-crumb .la-eng-sep { margin: 0 -2px; }
+/* While a breadcrumb menu is open the bar sits above the chat area (its menu drops over it) */
+.luka-alive.la-frame .la-bar:has(.la-crumb-menu) { z-index: 5; }
+/* The search field's ring is on its label; no second ring on the input */
+.luka-alive .la-crumb-menu .la-eng-search input:focus,
+.luka-alive .la-crumb-menu .la-eng-search input:focus-visible { outline: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-crumb-seg, .luka-alive .la-crumb-seg .la-crumb-chev { transition: none; }
+}
+/* Narrow: client segment only (its own chevron appears); the client menu still lists the engagements */
+@container la-ctx (max-width: 360px) {
+  .luka-alive .la-bar-ctx .la-crumb-seg.is-eng { display: none; }
+  .luka-alive .la-bar-ctx .la-crumb-seg .la-crumb-chev.is-narrow-only { display: inline-block; }
+}
+
+/* ---------- Document panel header: Download and Save to engagement are icon-only (frame build) ---------- */
+/* Save stays the primary action (filled accent, save icon); Download is a quiet outlined icon (menu: PDF or Excel) */
+.luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 28px; height: 28px; padding: 0; gap: 0; justify-content: center; border-radius: 6px; }
+.luka-alive.la-frame .la-file-actions :is(.la-btn-txt, .la-btn-caret) { display: none; }
+.luka-alive.la-frame .la-file-actions .la-btn-sec svg.lucide { color: var(--la-icon); }
+.luka-alive.la-frame .la-file-actions .la-btn-sec:hover { background: var(--la-hover-bg); }
+.luka-alive.la-frame .la-file-actions .la-btn-sec:hover svg.lucide,
+.luka-alive.la-frame .la-file-actions .la-btn-sec[data-state="open"] svg.lucide { color: var(--la-icon-hover); }
+.luka-alive.la-frame .la-file-actions .la-btn-sec[data-state="open"] { background: var(--la-pill); }
+.luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri):focus-visible { outline: 2px solid var(--la-accent); outline-offset: 1px; }
+
+/* ---------- Left menu footer: Usage, Settings, Help as compact icons in one line (frame build) ---------- */
+.luka-alive .la-rail-foot:has(> .la-foot-icons) { padding: 8px 10px 10px; }
+.luka-alive .la-foot-icons { display: flex; align-items: center; gap: 2px; }
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  gap: 0;
+  border-radius: 8px;
+  color: var(--la-icon);
+  background: transparent;
+  transition: background 0.15s var(--la-ease), color 0.15s var(--la-ease);
+}
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn svg.lucide { width: 16px; height: 16px; color: inherit; }
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn:hover,
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn[aria-expanded="true"] { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* Collapsed menu (64px strip): the same three icons, stacked and centred */
+.luka-alive .la-fly-foot:has(> .la-foot-icons) { padding: 8px 0 10px; }
+.luka-alive .la-foot-icons.is-strip { flex-direction: column; gap: 4px; width: 64px; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive.luka-alive .la-foot-icons button.la-foot-btn { transition: none; }
+}
+
+/* ---------- Docked: Luka sits flush on the right, under the platform top bar, over the page (frame build) ---------- */
+.luka-alive.la-frame:not(.la-standalone) { border-width: 0 0 0 1px; border-radius: 16px 0 0 16px; }
+
+/* ---------- Left menu footer: Settings far left, Usage far right (frame build) ---------- */
+.luka-alive .la-foot-icons:not(.is-strip) { justify-content: space-between; }
+
+
+/* ---------- Empty thread ↔ conversation (frame build) ---------- */
+/* Empty: the orb sits on the composer and the pair is centred in the chat area */
+.luka-alive .la-glide { flex-shrink: 0; position: relative; z-index: 1; }
+/* The chat body starts at its content height and shares the free space equally with the spacer below the
+   composer. Its top edge never moves, so the orb fades out in place while the composer glides */
+.luka-alive .la-home-spacer { flex: 1 1 0; min-height: 0; }
+.luka-alive .la-main div:has(> .la-home-spacer) > div:has(> .la-home) { flex: 1 1 auto; }
+/* Messages fade in with a 6px rise; on the first send they start as the composer settles */
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive .la-convo > :is(.la-msg, .la-run-note) { animation: la-msg-rise 0.25s cubic-bezier(0.22, 1, 0.36, 1) var(--la-rise-delay, 0s) both; }
+  .luka-alive .la-convo.is-entering { --la-rise-delay: 0.3s; }
+}
+@keyframes la-msg-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ---------- Usage dial (frame build) and popover bars: colour by level ---------- */
+/* Under 60% Luka purple, 60–85% amber, 85%+ red. Colour is never alone: tooltip, aria-label and % say it */
+.luka-alive .la-usage-dial { overflow: visible; }
+.luka-alive .la-usage-dial .la-usage-dial-track { fill: none; stroke: hsl(var(--border)); stroke-width: 1.5; }
+.luka-alive .la-usage-dial .la-usage-dial-arc { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.luka-alive .la-usage-dial .la-usage-dial-needle { stroke-width: 1.5; stroke-linecap: round; transform-origin: 8px 8px; }
+.luka-alive .la-usage-dial.is-low { --la-usage-c: var(--la-accent); }
+.luka-alive .la-usage-dial.is-mid { --la-usage-c: hsl(var(--connection-warning)); }
+.luka-alive .la-usage-dial.is-high { --la-usage-c: hsl(var(--destructive)); }
+.luka-alive .la-usage-dial :is(.la-usage-dial-arc, .la-usage-dial-needle) { stroke: var(--la-usage-c); }
+.la-usage-mini .la-usage-mini-row.is-low .la-usage-mini-bar > span { background: var(--la-accent); }
+.la-usage-mini .la-usage-mini-row.is-mid .la-usage-mini-bar > span { background: hsl(var(--connection-warning)); }
+.la-usage-mini .la-usage-mini-row.is-high .la-usage-mini-bar > span { background: hsl(var(--destructive)); }
+/* Changes animate: arc length, needle turn, colour, bar width (300ms ease-out); instant under reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive .la-usage-dial .la-usage-dial-arc { transition: stroke-dasharray 300ms ease-out, stroke 300ms ease-out; }
+  .luka-alive .la-usage-dial .la-usage-dial-needle { transition: transform 300ms ease-out, stroke 300ms ease-out; }
+  .la-usage-mini .la-usage-mini-bar > span { transition: width 300ms ease-out, background-color 300ms ease-out; }
+}
+
+/* ---------- One icon-button style across Luka (frame build) ----------
+   Every icon-only button: a 32×32 rounded square (radius 8), no border, 18px lucide icon at 1.5 stroke.
+   Neutral: secondary text icon, neutral hover, light accent background when selected or pressed,
+   primary text icon on hover/selected. Primary actions (New thread, Send, Save to engagement) keep their
+   indigo fill in the same square. Focus: the existing ring, which follows the radius. */
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn,
+  .la-btn-new, .luka-send-btn, .la-file-pane .la-btn-pri[aria-label]
+) {
+  width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+/* Rows in the collapsed menu flyout keep their width (they grow into labelled rows); same height and corners */
+.luka-alive.luka-alive .la-fly-row { height: 32px; border-radius: 8px; }
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn
+) {
+  color: var(--la-text-2); background: transparent; box-shadow: none;
+}
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn
+):hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn
+):is(.is-on, [aria-expanded="true"], :active:not(:disabled)) { background: rgba(91, 95, 219, 0.1); color: var(--la-text); }
+.luka-alive.luka-alive :is(
+  .la-mode-btn, .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act, .la-fly-row,
+  .lc .lc-icon, .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn,
+  .la-btn-new, .luka-send-btn, .la-file-pane .la-btn-pri[aria-label]
+):focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* Icons: 18px, 1.5 stroke, outline only */
+.luka-alive.luka-alive :is(
+  .la-mode-btn, .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act, .la-fly-row,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn,
+  .la-btn-new, .luka-send-btn, .la-file-pane .la-btn-pri[aria-label]
+) > svg { width: 18px; height: 18px; stroke-width: 1.5; }
+/* The usage dial keeps a 1.5px line at 18px */
+.luka-alive.luka-alive .la-usage-dial :is(circle, line) { vector-effect: non-scaling-stroke; }
+/* The rail footer's older rules are more specific: match them (expanded menu and icon strip) */
+.luka-alive.luka-alive.luka-alive .la-foot-icons button.la-foot-btn > svg.lucide { width: 18px; height: 18px; }
+.luka-alive.luka-alive.luka-alive .la-foot-icons button.la-foot-btn:is([aria-expanded="true"], :active) { background: rgba(91, 95, 219, 0.1); color: var(--la-text); }
+/* The earlier composer's icon chips set their shape inline and their hover with !important: match them */
+.luka-alive.luka-alive .la-c-row .la-chip[aria-label] { width: 32px !important; height: 32px !important; border-radius: 8px !important; border: 0 !important; }
+.luka-alive.luka-alive .la-c-row .la-chip[aria-label]:is(.is-open, :active:not(:disabled)) { background: rgba(91, 95, 219, 0.1) !important; color: var(--la-text) !important; }
+
+/* ---------- Run status (frame build): "Working 2s ›", step list under it ----------
+   Grayscale and no box: the list is indented under the line with no border or background.
+   Only the orb carries colour. Animations are transform/opacity only; none under reduced motion. */
+.luka-alive .la-status { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.luka-alive .la-status-line {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px 0 2px; margin-left: -2px;
+  border-radius: 8px; color: var(--la-text-2); font-size: 14px; font-variant-numeric: tabular-nums; background: none;
+}
+.luka-alive .la-status-line:hover { color: var(--la-text); }
+.luka-alive .la-status-line:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-status-orb {
+  width: 16px; height: 16px; flex: none; border-radius: 50%;
+  background: var(--la-orb); box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.3);
+}
+.luka-alive .la-status-label { position: relative; overflow: hidden; }
+.luka-alive .la-status-chev { color: var(--la-muted); transition: transform 200ms ease-out; }
+.luka-alive .la-status.is-open .la-status-chev { transform: rotate(90deg); }
+.luka-alive .la-status-steps { list-style: none; margin: 2px 0 6px; padding: 0 0 0 26px; display: flex; flex-direction: column; gap: 2px; }
+.luka-alive .la-status-step { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 14px; line-height: 20px; }
+.luka-alive .la-status-ic { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.luka-alive .la-status-ic svg.lucide { width: 16px; height: 16px; stroke-width: 1.5; }
+.luka-alive .la-status-step.is-done { color: var(--la-text-2); }
+.luka-alive .la-status-step.is-active { color: var(--la-text); }
+.luka-alive .la-status-step:is(.is-next, .is-skipped) { color: var(--la-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Working: the orb breathes (scale 1 → 1.08 with opacity), "Working" gets a soft light sweep */
+  .luka-alive .la-status.is-working .la-status-orb { animation: la-status-pulse 1.6s ease-in-out infinite; }
+  .luka-alive .la-status.is-working .la-status-label::after {
+    content: ""; position: absolute; inset: 0; width: 60%;
+    background: linear-gradient(90deg, transparent, var(--la-panel-bg), transparent); opacity: 0.75;
+    transform: translateX(-120%); animation: la-status-sweep 1.8s ease-in-out infinite;
+  }
+  /* Each step ticks over with a 150ms crossfade; the list fades in when opened */
+  .luka-alive .la-status-ic { animation: la-status-fade 150ms ease-out both; }
+  .luka-alive .la-status-steps { animation: la-status-fade 150ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-status .la-spin { animation: none; }
+  .luka-alive .la-status-chev { transition: none; }
+}
+@keyframes la-status-pulse { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.08); opacity: 1; } }
+@keyframes la-status-sweep { to { transform: translateX(220%); } }
+@keyframes la-status-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Left rail: nav rows and footer when expanded (frame build) ----------
+   Collapsed is unchanged: 32px icon tiles. Hover-expanded and pinned, Threads and Workspace are
+   full-width rows like the chat rows (40px, radius 8); the tile is drawn by ::before so the icon
+   never moves. Labels fade in (opacity 150ms) once the width has settled. */
+.luka-alive.luka-alive.la-frame .la-mode:has(.la-nav-row) {
+  flex-direction: column; align-items: stretch; gap: 0;
+  padding: 0 10px 6px; margin: 0 0 6px;
+  border-bottom: 1px solid var(--la-line);
+}
+.luka-alive.luka-alive.la-frame .la-fly .la-mode:has(.la-nav-row) { margin-top: -4px; }
+.luka-alive.luka-alive.la-frame .la-mode .la-mode-btn.la-nav-row {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+  width: 100%; min-width: 0; height: 40px; padding: 0 12px 0 11px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--la-text-2); font-size: 15px; font-weight: 400; white-space: nowrap; text-align: left;
+}
+.luka-alive.luka-alive.la-frame .la-mode .la-mode-btn.la-nav-row:is(:hover, .is-on, :active) { background: transparent; color: var(--la-text); }
+.luka-alive.la-frame .la-nav-row::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 8px;
+  background: transparent; transition: background 0.12s var(--la-ease);
+}
+/* Collapsed strip: the tile is the existing 32x32 square */
+.luka-alive.la-frame .la-fly .la-nav-row::before { inset: 4px auto 4px 4px; width: 32px; }
+.luka-alive.la-frame .la-fly.is-open .la-nav-row::before { inset: 0; width: auto; }
+.luka-alive.la-frame .la-nav-row:hover::before { background: var(--la-hover-bg); }
+.luka-alive.la-frame .la-nav-row:is(.is-on, :active)::before { background: rgba(91, 95, 219, 0.1); }
+.luka-alive.luka-alive.la-frame .la-mode .la-mode-btn.la-nav-row:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-nav-ico { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+.luka-alive.la-frame .la-nav-ico svg.lucide { width: 18px; height: 18px; stroke-width: 1.5; color: currentColor; }
+
+/* Pinned menu: the same rows, then New thread, as in the hover-expanded one */
+.luka-alive.la-frame .la-rail-top:has(.la-nav-row) { flex-direction: column; align-items: stretch; gap: 0; padding: 12px 0; border-bottom: 0; }
+
+/* Labels wait for the width to settle, then fade in */
+.luka-alive.la-frame .la-fly.is-open :is(.la-fly-label) { transition: opacity 150ms ease-out 200ms, visibility 0s; }
+
+/* Footer: collapsed keeps the two stacked icons. Expanded and pinned: one row,
+   Settings (gear + label) on the left, the usage dial and % on the right. */
+.luka-alive.la-frame .la-foot-txt { display: none; }
+.luka-alive.la-frame .la-rail-foot .la-foot-icons,
+.luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip {
+  flex-direction: row; justify-content: space-between; gap: 8px; width: 100%;
+}
+.luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip { padding: 0 10px; }
+.luka-alive.la-frame :is(.la-rail-foot, .la-fly.is-open) .la-foot-txt { display: inline; white-space: nowrap; }
+.luka-alive.luka-alive.luka-alive.la-frame :is(.la-rail-foot, .la-fly.is-open) .la-foot-icons button.la-foot-btn.has-label {
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  width: auto; min-width: 32px; gap: 10px; padding: 0 10px 0 7px;
+  font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.luka-alive.luka-alive.luka-alive.la-frame :is(.la-rail-foot, .la-fly.is-open) .la-foot-icons button.la-usage-b.has-label { gap: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip { animation: la-status-fade 150ms ease-out 200ms both; }
+}
+
+/* ---------- Left panel: 200ms open and close, labels after the width settles; active chat is neutral ---------- */
+.luka-alive.la-frame .la-fly { transition: width 200ms var(--la-fly-open), box-shadow 200ms var(--la-fly-open); }
+.luka-alive.la-frame .la-fly.is-open { transition: width 200ms var(--la-fly-open), box-shadow 200ms var(--la-fly-open); }
+.luka-alive.la-frame .la-fly.is-open :is(.la-fly-label, .la-fly-fade) { transition: opacity 150ms ease-out 200ms, visibility 0s; }
+.luka-alive.la-frame .la-fly.no-motion,
+.luka-alive.la-frame .la-fly.no-motion :is(.la-fly-label, .la-fly-fade, .la-fly-row, .la-fly-jump) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive.la-frame .la-fly,
+  .luka-alive.la-frame .la-fly :is(.la-fly-label, .la-fly-fade, .la-fly-row, .la-fly-jump) { transition: none !important; }
+}
+/* Active chat (Pinned and Recents alike): light neutral selected background, primary text, medium weight.
+   Hover on other rows is the lighter neutral, so the two never match. No indigo. */
+.luka-alive.la-frame .luka-thread-item { border-radius: 8px; }
+.luka-alive.la-frame .luka-thread-item.is-active,
+.luka-alive.la-frame .luka-thread-item.is-active:hover { background: var(--la-tint-9); color: var(--la-text); font-weight: 500; }
+.luka-alive.la-frame .luka-thread-item.is-active > span.truncate { color: var(--la-text); font-weight: 500; }
+.luka-alive.la-frame .luka-thread-item.is-active svg.lucide { color: var(--la-text); }
+.luka-alive.la-frame .luka-thread-item:not(.is-active):hover { background: var(--la-tint-5); }

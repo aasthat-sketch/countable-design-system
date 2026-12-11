@@ -85,7 +85,7 @@ const STEP_INTERVAL = 900;
 
 const TEMPLATE_META: Record<string, { description: string; sections: string[] }> = {
  "memo-540": {
- description: "FOR CLIENT TO COMPLETE — narrative memo with fill-in blanks covering all key control areas.",
+ description: "FOR CLIENT TO COMPLETE: narrative memo with fill-in blanks covering all key control areas.",
  sections: ["Entity Level Controls", "IT General Controls", "Financial Reporting", "Revenue", "Expenses / A/P", "Treasury"],
  },
  "it-questionnaire": {
@@ -545,12 +545,12 @@ function generateFilledDocument(docContent: string): string {
  `Prior period financial statements and trial balance have been provided to the audit team via the client portal. Comparative figures are available for all material accounts.`,
  `There are no outstanding tax, legal, or regulatory issues from prior periods that the audit team should be aware of.`,
  `The Company uses QuickBooks Enterprise for accounting and a custom ERP for inventory management. Microsoft 365 is used for communications and document management. All systems are hosted on-premises with Microsoft Azure as a backup cloud environment.`,
- `Yes — multi-factor authentication (MFA) has been enforced for all remote access and financial system logins since January ${year}. Quarterly access reviews are conducted by each department head and results reported to the CFO.`,
+ `Yes - multi-factor authentication (MFA) has been enforced for all remote access and financial system logins since January ${year}. Quarterly access reviews are conducted by each department head and results reported to the CFO.`,
  `Daily incremental and weekly full backups are stored off-site in an AES-256 encrypted vault. Restoration testing is performed quarterly. Financial records are retained for 7 years in accordance with CRA requirements.`,
  `All external data transmissions use TLS 1.3 encryption. File sharing with external parties is conducted exclusively through the Company's secure client portal. Unencrypted email attachments containing financial data are prohibited by policy.`,
- `No reportable security incidents occurred during the current fiscal year. One phishing attempt was detected and blocked by the email filtering system in Q2 — no data was compromised and no breach notification was required.`,
+ `No reportable security incidents occurred during the current fiscal year. One phishing attempt was detected and blocked by the email filtering system in Q2 - no data was compromised and no breach notification was required.`,
  `IT control deficiencies are logged in the Company's ticketing system (ServiceNow). Material deficiencies are escalated to the CFO within 5 business days and documented in the enterprise risk register. Remediation timelines are tracked to closure.`,
- `Key third-party providers with access to financial data: (1) ADP Canada — payroll processing; (2) Microsoft Azure — cloud backup and storage; (3) RBC — banking portal; (4) SharePoint Online — document management. All providers are subject to annual vendor assessments.`,
+ `Key third-party providers with access to financial data: (1) ADP Canada: payroll processing; (2) Microsoft Azure: cloud backup and storage; (3) RBC: banking portal; (4) SharePoint Online: document management. All providers are subject to annual vendor assessments.`,
  `Software updates are applied monthly through a centralized patch management system. Critical security patches are deployed within 48 hours of release. Patch logs are reviewed by the IT Manager and reported to the CFO quarterly.`,
  `No significant IT system changes are planned that would affect financial reporting systems. A CRM platform migration is scheduled for Q3 but is isolated from all financial systems and will not impact accounting records.`,
  `The IT environment is managed by a dedicated team of 3 IT staff. IT controls documentation was comprehensively reviewed and updated in Q1 ${year}. The documentation is stored in SharePoint and accessible to the audit team on request.`,
@@ -579,20 +579,20 @@ function ResponsesCard({
  const isQuestionnaire = templateId === "it-questionnaire";
  const mockResponses = isQuestionnaire
  ? [
- { q: `Completed Questionnaire — Forms ${(wpNumbers ?? []).join(", ") || "WP"}`, a: `Uploaded — Audit_Questionnaire_Completed_${new Date().getFullYear()}.pdf` },
+ { q: `Completed Questionnaire: Forms ${(wpNumbers ?? []).join(", ") || "WP"}`, a: `Uploaded: Audit_Questionnaire_Completed_${new Date().getFullYear()}.pdf` },
  ]
  : [
- { q: "Organization chart", a: "Uploaded — Org Chart v3 April 2024.pdf" },
- { q: "Policies & procedures", a: "Uploaded — Financial Policies Manual 2024.pdf" },
- { q: "Management review evidence", a: "Uploaded — Q4 Review Sign-offs.xlsx" },
- { q: "IT access control listing", a: "Uploaded — System Users March 2024.csv" },
+ { q: "Organization chart", a: "Uploaded: Org Chart v3 April 2024.pdf" },
+ { q: "Policies & procedures", a: "Uploaded: Financial Policies Manual 2024.pdf" },
+ { q: "Management review evidence", a: "Uploaded: Q4 Review Sign-offs.xlsx" },
+ { q: "IT access control listing", a: "Uploaded: System Users March 2024.csv" },
  ];
  return (
  <div className="rounded-xl border border-border bg-background shadow-sm overflow-hidden mt-1">
  <div className="flex items-center gap-2 px-4 py-2.5 border-b border-border bg-green-50 dark:bg-green-900/20">
  <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400 shrink-0" />
  <span className="text-sm font-semibold text-green-700 dark:text-green-400">
- Client has responded — {mockResponses.length} documents received
+ Client has responded: {mockResponses.length} documents received
  </span>
  </div>
  <div className="divide-y divide-border">
@@ -778,7 +778,7 @@ export function PBCRequestFlow({
  label: prompt.length > 50 ? prompt.slice(0, 50) + "…" : prompt,
  wpRef: "AI",
  generate: () =>
- `# ${prompt}\n\n**Generated by Luka AI**\n\n---\n\nThis document has been drafted based on your request. Please review and customise as needed.\n\n## Section 1 — Overview\n\nPlease provide information relevant to: ${prompt}\n\n________________________________________________________________________________\n\n________________________________________________________________________________\n\n## Section 2 — Details\n\nAdditional context and supporting documentation:\n\n________________________________________________________________________________\n\n________________________________________________________________________________\n\n## Section 3 — Confirmation\n\nPlease confirm the following before submission:\n\n- [ ] All information provided is accurate and complete\n- [ ] Supporting documents have been attached where indicated\n- [ ] Authorised signatory has reviewed this document`,
+ `# ${prompt}\n\n**Generated by Luka AI**\n\n---\n\nThis document has been drafted based on your request. Please review and customise as needed.\n\n## Section 1: Overview\n\nPlease provide information relevant to: ${prompt}\n\n________________________________________________________________________________\n\n________________________________________________________________________________\n\n## Section 2: Details\n\nAdditional context and supporting documentation:\n\n________________________________________________________________________________\n\n________________________________________________________________________________\n\n## Section 3: Confirmation\n\nPlease confirm the following before submission:\n\n- [ ] All information provided is accurate and complete\n- [ ] Supporting documents have been attached where indicated\n- [ ] Authorised signatory has reviewed this document`,
  };
  handleTemplateSelect(customTemplate, prompt);
  };
@@ -836,7 +836,7 @@ export function PBCRequestFlow({
  onApplyResponses([]);
  addMsg({
  role: "luka",
- text: "Done — the client's uploaded documents have been linked to the working papers and responses applied to the relevant worksheets.",
+ text: "Done: the client's uploaded documents have been linked to the working papers and responses applied to the relevant worksheets.",
  });
  }, 500);
  };
