@@ -1312,6 +1312,10 @@ function PBCEditableContent({
  );
 }
 
+const RAIL_PIN_KEY = "luka-rail-pinned";
+const readRailPinned = () => { try { return sessionStorage.getItem(RAIL_PIN_KEY) === "1"; } catch { return false; } };
+const writeRailPinned = (on: boolean) => { try { sessionStorage.setItem(RAIL_PIN_KEY, on ? "1" : "0"); } catch { /* ignore */ } };
+
 export function AskLukaOverlay({
  open,
  onOpenChange,
@@ -1369,7 +1373,8 @@ export function AskLukaOverlay({
  const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
- const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(false);
+ // Left panel: collapsed to the icon rail unless the user pinned it open (remembered for the session)
+ const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(() => !readRailPinned());
  const [showAllRecents, setShowAllRecents] = useState(false);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
@@ -1490,6 +1495,9 @@ export function AskLukaOverlay({
  useEffect(() => {
  setLukaOpen(open);
  }, [open]);
+
+ // Every open starts collapsed unless pinned; flows below may still collapse it
+ useEffect(() => { if (open) setThreadsSidebarCollapsed(!readRailPinned()); }, [open]);
 
  useEffect(() => {
  if (!open) return;
@@ -2706,27 +2714,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setRailPeek(true);
  }, [railCollapsed]);
 
- // Hover intent: open only after the pointer rests on a strip icon for 150ms
- const RAIL_ICON = ".la-fly-row, .la-fly-menu";
- const onStripPointerOver = (e: React.PointerEvent) => {
+ // Hover intent: the pointer resting anywhere on the rail opens it over the chat after 150ms
+ const startRailIntent = () => {
  if (railPeek || !railCollapsed) return;
- if (!(e.target as HTMLElement).closest(RAIL_ICON)) return;
  if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
  railIntentTimer.current = setTimeout(() => {
  railIntentTimer.current = null;
  if (pointerInRail.current) setRailPeek(true);
  }, 150);
  };
- const onStripPointerOut = (e: React.PointerEvent) => {
- const from = (e.target as HTMLElement).closest(RAIL_ICON);
- const to = (e.relatedTarget as HTMLElement | null)?.closest?.(RAIL_ICON);
- if (from && from !== to && railIntentTimer.current) {
- clearTimeout(railIntentTimer.current);
- railIntentTimer.current = null;
- }
- };
 
- // Close 350ms after the pointer leaves the rail
+ // Close 300ms after the pointer leaves the rail
  const closeRailPeek = useCallback(() => {
  if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
@@ -2734,15 +2732,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  railLeaveTimer.current = null;
  if (pointerInRail.current) return;
  const a = document.activeElement;
- // Stay open while typing in the search field or renaming a row
- if (a && railRef.current?.contains(a) && a.tagName === "INPUT") return;
+ // Stay open while focus is inside the rail (keyboard focus, typing in search, renaming a row)
+ if (a && railRef.current?.contains(a) && (a.tagName === "INPUT" || a.matches(":focus-visible"))) return;
  if (document.querySelector('[role="menu"][data-state="open"]')) return;
  setRailPeek(false);
- }, 350);
+ }, 300);
  }, []);
  const onRailPointerEnter = () => {
  pointerInRail.current = true;
  if (railLeaveTimer.current) { clearTimeout(railLeaveTimer.current); railLeaveTimer.current = null; }
+ startRailIntent();
  };
  const onRailPointerLeave = () => {
  pointerInRail.current = false;
@@ -2780,8 +2779,21 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const pinRailOpen = useCallback(() => {
  setRailPeek(false);
  setThreadsSidebarCollapsed(false);
+ writeRailPinned(true);
  // Pinning the full rail from Focus steps back to Split so the rail has room
  setPreviewView((v) => (v === "focus" ? "split" : v));
+ }, []);
+
+ const unpinRail = useCallback(() => {
+ clearRailTimers();
+ setRailPeek(false);
+ setThreadsSidebarCollapsed(true);
+ writeRailPinned(false);
+ }, []);
+ // The panel toggle on the strip opens and closes the overlay (Pin is what keeps it open)
+ const toggleRailPeek = useCallback(() => {
+ clearRailTimers();
+ setRailPeek((v) => !v);
  }, []);
 
  const focusRailSearch = useCallback(() => {
@@ -3478,20 +3490,18 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  aria-label="Thread history"
  onPointerEnter={onRailPointerEnter}
  onPointerLeave={onRailPointerLeave}
- onPointerOver={onStripPointerOver}
- onPointerOut={onStripPointerOut}
  // Focus inside the strip opens it, except the footer icons and anything portalled out of it (the usage panel)
- onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons")) openRailPeek(); }}
+ onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons, .la-fly-menu")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
  animate={{ width: railCollapsed ? 64 : 292 }}
- transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0, 0, 1] }}
  >
  {railCollapsed ? (
  /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
  <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
  <div className="la-fly-top">
- <button type="button" className="la-strip-btn la-fly-menu" aria-label="Open menu" onClick={pinRailOpen}>
+ <button type="button" className="la-strip-btn la-fly-menu" aria-label={railPeek ? "Close menu" : "Open menu"} aria-expanded={railPeek} onClick={toggleRailPeek}>
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
  <span className="la-fly-label la-fly-title">Threads</span>
@@ -3641,7 +3651,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {activeTab === "threads" && !threadsSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Collapse menu" onClick={() => setThreadsSidebarCollapsed(true)}>
+ <button type="button" className="la-icon-btn" aria-label="Collapse menu" onClick={unpinRail}>
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>

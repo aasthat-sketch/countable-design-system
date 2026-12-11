@@ -2488,3 +2488,22 @@
 @media (prefers-reduced-motion: no-preference) {
   .luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip { animation: la-status-fade 150ms ease-out 200ms both; }
 }
+
+/* ---------- Left panel: 200ms open and close, labels after the width settles; active chat is neutral ---------- */
+.luka-alive.la-frame .la-fly { transition: width 200ms var(--la-fly-open), box-shadow 200ms var(--la-fly-open); }
+.luka-alive.la-frame .la-fly.is-open { transition: width 200ms var(--la-fly-open), box-shadow 200ms var(--la-fly-open); }
+.luka-alive.la-frame .la-fly.is-open :is(.la-fly-label, .la-fly-fade) { transition: opacity 150ms ease-out 200ms, visibility 0s; }
+.luka-alive.la-frame .la-fly.no-motion,
+.luka-alive.la-frame .la-fly.no-motion :is(.la-fly-label, .la-fly-fade, .la-fly-row, .la-fly-jump) { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive.la-frame .la-fly,
+  .luka-alive.la-frame .la-fly :is(.la-fly-label, .la-fly-fade, .la-fly-row, .la-fly-jump) { transition: none !important; }
+}
+/* Active chat (Pinned and Recents alike): light neutral selected background, primary text, medium weight.
+   Hover on other rows is the lighter neutral, so the two never match. No indigo. */
+.luka-alive.la-frame .luka-thread-item { border-radius: 8px; }
+.luka-alive.la-frame .luka-thread-item.is-active,
+.luka-alive.la-frame .luka-thread-item.is-active:hover { background: var(--la-tint-9); color: var(--la-text); font-weight: 500; }
+.luka-alive.la-frame .luka-thread-item.is-active > span.truncate { color: var(--la-text); font-weight: 500; }
+.luka-alive.la-frame .luka-thread-item.is-active svg.lucide { color: var(--la-text); }
+.luka-alive.la-frame .luka-thread-item:not(.is-active):hover { background: var(--la-tint-5); }
