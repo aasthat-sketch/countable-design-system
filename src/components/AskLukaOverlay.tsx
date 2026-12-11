@@ -1516,6 +1516,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [showEngagementTray, setShowEngagementTray] = useState(false);
  const [engagementSearch, setEngagementSearch] = useState("");
  const [selectedEngagement, setSelectedEngagement] = useState<{ client: string; id: string; yearEnd: string; status: string } | null>(null);
+ // Frame breadcrumb: which segment's menu is open (client or engagement). An empty id means "Client only"
+ const [engMenu, setEngMenu] = useState<"client" | "engagement">("client");
+ const crumbClientRef = useRef<HTMLButtonElement>(null);
+ const crumbEngRef = useRef<HTMLButtonElement>(null);
  const engagementTrayRef = useRef<HTMLDivElement>(null);
  const [activeFormCommand, setActiveFormCommand] = useState<FormCommand | null>(null);
  const [formCommandPhase, setFormCommandPhase] = useState<"idle" | "analyzing" | "done" | "scraping" | "preview">("idle");
@@ -2887,7 +2891,138 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // "Audit (AUD)" → "Audit"
  const engagementTypeLabel = (id: string) => loadEngagements().find((e) => e.id === id)?.type?.replace(/\s*\(.*\)\s*$/, "") ?? "";
  // Engagement picker and accounting connection. Frame: in Luka's top bar; LUKA_EXTRAS: in the context row under it
+ // Frame: the Client › Engagement breadcrumb is the selector.
+ // Client → that client's engagements, plus "Client only" (search reaches other clients).
+ // Engagement → switch to another engagement of the same client.
+ const renderEngagementCrumb = () => {
+ const sel = selectedEngagement;
+ const clientOnly = !!sel && !sel.id;
+ const engLabel = sel?.id ? [engagementTypeLabel(sel.id), sel.yearEnd].filter(Boolean).join(" · ") : "Client only";
+ const clientEngs = sel ? ENGAGEMENTS.filter((e) => e.client === sel.client) : [];
+ const isOpen = (k: "client" | "engagement") => showEngagementTray && engMenu === k;
+ const close = (refocus: boolean) => {
+ const k = engMenu;
+ setShowEngagementTray(false); setEngagementSearch("");
+ if (refocus) setTimeout(() => (k === "engagement" && crumbEngRef.current ? crumbEngRef.current : crumbClientRef.current)?.focus(), 0);
+ };
+ const toggle = (k: "client" | "engagement") => (ev: React.MouseEvent) => {
+ ev.stopPropagation();
+ if (isOpen(k)) { close(false); return; }
+ setEngMenu(k); setEngagementSearch(""); setShowEngagementTray(true);
+ };
+ const pick = (e: { client: string; id: string; yearEnd: string; status: string }) => { setSelectedEngagement(e); close(true); };
+ const pickClientOnly = (client: string) => pick({ client, id: "", yearEnd: "", status: "Client" });
+ const isCur = (id: string) => !!sel && sel.id === id;
+ const q = engagementSearch.toLowerCase().trim();
+ const searching = engMenu === "client" && (!!q || !sel);
+ const found = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q));
+ const opt = (key: string, current: boolean, icon: React.ReactNode, name: string, sub: string, onClick: () => void) => (
+ <button key={key} type="button" role="option" aria-selected={current} className={cn("la-eng-opt", current && "is-current")} onClick={onClick}>
+ <span className="la-eng-ic">{icon}</span>
+ <span className="la-eng-txt"><span className="la-eng-name">{name}</span>{sub && <span className="la-eng-id">{sub}</span>}</span>
+ {current && <Check size={14} strokeWidth={2} className="la-eng-check" />}
+ </button>
+ );
+ const engRow = (e: typeof ENGAGEMENTS[number], withClient: boolean, i: number) => opt(
+ `${e.id}-${i}`, isCur(e.id), <Briefcase size={14} strokeWidth={1.5} />,
+ withClient ? e.client : (engagementTypeLabel(e.id) || "Engagement"),
+ withClient ? [engagementTypeLabel(e.id), e.yearEnd].filter(Boolean).join(" · ") : `Year end ${e.yearEnd}`,
+ () => pick(e),
+ );
+ return (
+ <div className="la-eng la-crumb" ref={engagementTrayRef}>
+ <div className={cn("la-eng-pick la-crumb-pill", !sel && "is-empty")} role="group" aria-label="Client and engagement">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button ref={crumbClientRef} type="button" className="la-crumb-seg is-client" onClick={toggle("client")}
+ aria-haspopup="dialog" aria-expanded={isOpen("client")}
+ aria-label={sel ? `Client: ${sel.client}, change client or engagement` : "Choose client"}
+ onKeyDown={(e) => { if (e.key === "Escape" && isOpen("client")) { e.stopPropagation(); close(true); } }}>
+ <span className="la-eng-pick-name">{sel?.client ?? "Choose client"}</span>
+ <ChevronDown size={14} strokeWidth={1.5} className={cn("la-crumb-chev", sel && "is-narrow-only")} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel?.client ?? "Choose client"}</p></TooltipContent>
+ </Tooltip>
+ {sel && (
+ <>
+ <span className="la-eng-sep" aria-hidden="true">›</span>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button ref={crumbEngRef} type="button" className="la-crumb-seg is-eng" onClick={toggle("engagement")}
+ aria-haspopup="dialog" aria-expanded={isOpen("engagement")}
+ aria-label={clientOnly ? "Client only, choose an engagement" : `Engagement: ${engagementTypeLabel(sel.id)}, year end ${sel.yearEnd}, switch engagement`}
+ onKeyDown={(e) => { if (e.key === "Escape" && isOpen("engagement")) { e.stopPropagation(); close(true); } }}>
+ <span className="la-eng-pick-ye">{engLabel}</span>
+ <ChevronDown size={14} strokeWidth={1.5} className="la-crumb-chev" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{clientOnly ? "Client-level work, no engagement" : sel.id}</p></TooltipContent>
+ </Tooltip>
+ </>
+ )}
+ </div>
+ <AnimatePresence>
+ {showEngagementTray && (
+ <motion.div
+ key={`crumb-menu-${engMenu}`}
+ className="la-eng-menu la-crumb-menu"
+ role="dialog"
+ // The engagement menu has no search box: focus its current (or first) option so arrows, Enter and Esc work
+ ref={(el: HTMLDivElement | null) => { if (el && engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus(); }}
+ aria-label={engMenu === "client" ? "Choose client or engagement" : `Switch engagement for ${sel?.client ?? ""}`}
+ style={engMenu === "engagement" && crumbEngRef.current ? { left: crumbEngRef.current.offsetLeft } : undefined}
+ initial={{ opacity: 0, y: -4 }}
+ animate={{ opacity: 1, y: 0 }}
+ exit={{ opacity: 0, y: -4 }}
+ transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
+ if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+ e.preventDefault();
+ const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
+ const i = opts.indexOf(document.activeElement as HTMLButtonElement);
+ const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
+ const input = e.currentTarget.querySelector("input") as HTMLInputElement | null;
+ if (next < 0) (input ?? opts[0])?.focus();
+ else opts[next]?.focus();
+ }}
+ >
+ {engMenu === "client" && (
+ <label className="la-eng-search">
+ <Search size={14} strokeWidth={1.5} />
+ <input
+ autoFocus
+ value={engagementSearch}
+ onChange={(e) => setEngagementSearch(e.target.value)}
+ onKeyDown={(e) => { if (e.key === "Enter" && searching && found[0]) pick(found[0]); }}
+ placeholder="Search clients"
+ aria-label="Search clients"
+ />
+ </label>
+ )}
+ <div role="listbox" aria-label={engMenu === "client" && !searching ? `${sel?.client} engagements` : "Engagements"} className="la-eng-list">
+ {searching ? (
+ <>
+ {found.map((e, i) => engRow(e, true, i))}
+ {found.length === 0 && <div className="la-eng-empty">No clients match “{engagementSearch.trim()}”</div>}
+ </>
+ ) : sel ? (
+ <>
+ {engMenu === "client" && opt("client-only", clientOnly, <Building2 size={14} strokeWidth={1.5} />, "Client only", "Client-level work, no engagement", () => pickClientOnly(sel.client))}
+ {clientEngs.map((e, i) => engRow(e, false, i))}
+ {engMenu === "engagement" && clientEngs.length === 0 && <div className="la-eng-empty">No engagements for this client yet</div>}
+ </>
+ ) : null}
+ </div>
+ </motion.div>
+ )}
+ </AnimatePresence>
+ </div>
+ );
+ };
  const renderEngagementPicker = () => {
+ if (!LUKA_EXTRAS) return renderEngagementCrumb();
  const pickBtn = (
  <button
  type="button"
@@ -3012,7 +3147,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
  if (!LUKA_EXTRAS) {
  // Frame: one small icon with a green "connected" dot; the name shows on hover only
- const conn = isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
+ const conn = selectedEngagement && !selectedEngagement.id ? null : isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
  if (!conn) return null;
  const name = conn === "xero" ? "Xero" : "QuickBooks";
  return (

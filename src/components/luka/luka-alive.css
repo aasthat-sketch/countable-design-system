@@ -2217,3 +2217,43 @@
 @container la-ctx (max-width: 360px) {
   .luka-alive .la-bar-ctx :is(.la-conn, .la-eng-sep, .la-eng-pick-ye) { display: none; }
 }
+
+/* ---------- Top bar: the Client › Engagement breadcrumb is the selector (frame build) ---------- */
+/* One pill, two clickable segments; each opens the existing engagement dropdown */
+.luka-alive .la-bar-ctx .la-crumb-pill { display: inline-flex; align-items: center; gap: 0; min-width: 0; max-width: 100%; padding: 0 3px; }
+.luka-alive .la-crumb-seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  background: transparent;
+  transition: background 0.15s var(--la-ease);
+}
+.luka-alive .la-crumb-seg.is-client { flex: 0 1 auto; }
+.luka-alive .la-crumb-seg.is-eng { flex: none; }
+.luka-alive .la-crumb-seg:hover,
+.luka-alive .la-crumb-seg[aria-expanded="true"] { background: var(--la-hover-bg); }
+.luka-alive .la-crumb-seg:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-crumb-seg .la-crumb-chev { flex: none; color: var(--la-text-2); transition: transform 0.15s var(--la-ease); }
+.luka-alive .la-crumb-seg[aria-expanded="true"] .la-crumb-chev { transform: rotate(180deg); }
+.luka-alive .la-crumb-seg .la-crumb-chev.is-narrow-only { display: none; }
+.luka-alive .la-bar-ctx .la-crumb .la-eng-sep { margin: 0 -2px; }
+/* While a breadcrumb menu is open the bar sits above the chat area (its menu drops over it) */
+.luka-alive.la-frame .la-bar:has(.la-crumb-menu) { z-index: 5; }
+/* The search field's ring is on its label; no second ring on the input */
+.luka-alive .la-crumb-menu .la-eng-search input:focus,
+.luka-alive .la-crumb-menu .la-eng-search input:focus-visible { outline: none; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-crumb-seg, .luka-alive .la-crumb-seg .la-crumb-chev { transition: none; }
+}
+/* Narrow: client segment only (its own chevron appears); the client menu still lists the engagements */
+@container la-ctx (max-width: 360px) {
+  .luka-alive .la-bar-ctx .la-crumb-seg.is-eng { display: none; }
+  .luka-alive .la-bar-ctx .la-crumb-seg .la-crumb-chev.is-narrow-only { display: inline-block; }
+}
