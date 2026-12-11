@@ -2339,3 +2339,52 @@
   .luka-alive .la-usage-dial .la-usage-dial-needle { transition: transform 300ms ease-out, stroke 300ms ease-out; }
   .la-usage-mini .la-usage-mini-bar > span { transition: width 300ms ease-out, background-color 300ms ease-out; }
 }
+
+/* ---------- One icon-button style across Luka (frame build) ----------
+   Every icon-only button: a 32×32 rounded square (radius 8), no border, 18px lucide icon at 1.5 stroke.
+   Neutral: secondary text icon, neutral hover, light accent background when selected or pressed,
+   primary text icon on hover/selected. Primary actions (New thread, Send, Save to engagement) keep their
+   indigo fill in the same square. Focus: the existing ring, which follows the radius. */
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn,
+  .la-btn-new, .luka-send-btn, .la-file-pane .la-btn-pri[aria-label]
+) {
+  width: 32px; min-width: 32px; height: 32px; padding: 0; border: 0; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+/* Rows in the collapsed menu flyout keep their width (they grow into labelled rows); same height and corners */
+.luka-alive.luka-alive .la-fly-row { height: 32px; border-radius: 8px; }
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn
+) {
+  color: var(--la-text-2); background: transparent; box-shadow: none;
+}
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn
+):hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive.luka-alive :is(
+  .la-mode-btn:not(:has(.la-mode-txt)), .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn
+):is(.is-on, [aria-expanded="true"], :active:not(:disabled)) { background: rgba(91, 95, 219, 0.1); color: var(--la-text); }
+.luka-alive.luka-alive :is(
+  .la-mode-btn, .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act, .la-fly-row,
+  .lc .lc-icon, .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn,
+  .la-btn-new, .luka-send-btn, .la-file-pane .la-btn-pri[aria-label]
+):focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* Icons: 18px, 1.5 stroke, outline only */
+.luka-alive.luka-alive :is(
+  .la-mode-btn, .la-strip-btn, .la-icon-btn, .la-foot-btn, .la-msg-act, .la-fly-row,
+  .lc .lc-icon:not(.lc-file-x), .la-c-row .la-chip[aria-label], .la-file-pane .la-btn-sec[aria-label], .la-doc-btn,
+  .la-btn-new, .luka-send-btn, .la-file-pane .la-btn-pri[aria-label]
+) > svg { width: 18px; height: 18px; stroke-width: 1.5; }
+/* The usage dial keeps a 1.5px line at 18px */
+.luka-alive.luka-alive .la-usage-dial :is(circle, line) { vector-effect: non-scaling-stroke; }
+/* The rail footer's older rules are more specific: match them (expanded menu and icon strip) */
+.luka-alive.luka-alive.luka-alive .la-foot-icons button.la-foot-btn > svg.lucide { width: 18px; height: 18px; }
+.luka-alive.luka-alive.luka-alive .la-foot-icons button.la-foot-btn:is([aria-expanded="true"], :active) { background: rgba(91, 95, 219, 0.1); color: var(--la-text); }
+/* The earlier composer's icon chips set their shape inline and their hover with !important: match them */
+.luka-alive.luka-alive .la-c-row .la-chip[aria-label] { width: 32px !important; height: 32px !important; border-radius: 8px !important; border: 0 !important; }
+.luka-alive.luka-alive .la-c-row .la-chip[aria-label]:is(.is-open, :active:not(:disabled)) { background: rgba(91, 95, 219, 0.1) !important; color: var(--la-text) !important; }
