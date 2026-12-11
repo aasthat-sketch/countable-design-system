@@ -2301,5 +2301,9 @@
 
 /* ---------- Left menu footer: Settings far left, Usage far right (frame build) ---------- */
 .luka-alive .la-foot-icons:not(.is-strip) { justify-content: space-between; }
-/* Usage: a small meter filled to today's usage, inside the same 32px icon button */
-.luka-alive.luka-alive .la-foot-icons button.la-foot-btn.la-usage-b .la-meter { width: 18px; height: 4px; }
+
+/* ---------- Usage meter icon (frame build): one rounded bar; the fill colour shows the level ---------- */
+.luka-alive .la-usage-meter .la-usage-meter-track { fill: hsl(var(--border)); }
+.luka-alive .la-usage-meter.is-low .la-usage-meter-fill { fill: hsl(var(--link)); }
+.luka-alive .la-usage-meter.is-mid .la-usage-meter-fill { fill: hsl(var(--connection-warning)); }
+.luka-alive .la-usage-meter.is-high .la-usage-meter-fill { fill: hsl(var(--destructive)); }

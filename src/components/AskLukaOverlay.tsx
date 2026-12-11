@@ -1348,6 +1348,9 @@ export function AskLukaOverlay({
  const [liveThreadName, setLiveThreadName] = useState<string | null>(null);
  const [liveActivityAt, setLiveActivityAt] = useState<Date>(() => new Date());
  const [settingsOpen, setSettingsOpen] = useState(false);
+ // Frame: Settings maximizes Luka and opens over Luka only; closing puts Luka back to its earlier size
+ const preSettingsFullscreen = useRef<boolean | null>(null);
+ const [settingsHost, setSettingsHost] = useState<HTMLDivElement | null>(null);
  const [analysisPhase, setAnalysisPhase] = useState<"idle" | "analyzing" | "ready">("idle");
  const [pap501Phase, setPap501Phase] = useState<"source-select" | "upload" | "analyzing" | "artifact">("source-select");
  const [pap501SourceType, setPap501SourceType] = useState<'connected' | 'upload' | null>(null);
@@ -2213,6 +2216,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (detailsOpen) closeDetails();
  }
  settingsOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
+ if (!LUKA_EXTRAS && !standalone) {
+ if (preSettingsFullscreen.current === null) preSettingsFullscreen.current = isFullscreen;
+ setIsFullscreen(true);
+ }
  setSettingsFocus(focus ? { ...focus, key: Date.now() } : null);
  setSettingsOpen(true);
  };
@@ -2824,26 +2831,39 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-usage-a-pct" aria-hidden="true">{usagePct}%</span>
  </div>
  );
+ // Today's usage (demo 62%). Dev only: ?usagePct=30|70|95 previews the three meter colours
+ const usageDailyPct = (() => {
+ if (import.meta.env.DEV && typeof window !== "undefined") {
+ const q = Number(new URLSearchParams(window.location.search).get("usagePct"));
+ if (Number.isFinite(q) && q > 0) return Math.min(100, Math.round(q));
+ }
+ return 62;
+ })();
  // B: like Claude Code's usage limits: a small ring that opens a panel of limits, each with when it resets
  const USAGE_LIMITS = [
- { label: "Daily · you", reset: "Resets at 12:00 AM", pct: 62 },
+ { label: "Daily · you", reset: "Resets at 12:00 AM", pct: usageDailyPct },
  { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePct },
  ];
+ const usageToday = USAGE_LIMITS[0].pct;
+ const usageLevel = usageToday >= 85 ? "is-high" : usageToday >= 60 ? "is-mid" : "is-low";
  const usageTone = (pct: number) => (pct >= 90 ? "is-high" : pct >= 75 ? "is-warn" : "");
  const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
- const usageToday = USAGE_LIMITS[0].pct;
  const renderUsageGaugeB = (className: string, tipSide: "top" | "right" = "top") => (
  <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={openUsageMini}>
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage: ${usageToday}% of today's usage`} aria-expanded={usageMiniOpen}>
- {/* A small meter filled to today's usage */}
- <span className="la-meter" aria-hidden="true"><span style={{ width: `${usageToday}%` }} /></span>
+ <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage: ${usageToday}% of today's limit`} aria-expanded={usageMiniOpen}>
+ {/* One meter icon at rail-icon size and stroke: rounded bar, filled left to right; colour shows the level */}
+ <svg className={cn("la-usage-meter", usageLevel)} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+ <rect x="0.75" y="4.75" width="14.5" height="6.5" rx="3.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+ <rect className="la-usage-meter-track" x="3" y="7" width="10" height="2" rx="1" />
+ <rect className="la-usage-meter-fill" x="3" y="7" width={(10 * usageToday) / 100} height="2" rx="1" />
+ </svg>
  </button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
- {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>{usageToday}% of today's usage</p></TooltipContent>}
+ {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Usage: {usageToday}% of today's limit</p></TooltipContent>}
  </Tooltip>
  <PopoverPrimitive.Portal>
  <PopoverPrimitive.Content side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
@@ -3315,6 +3335,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  className="fixed inset-0" style={{ zIndex: 45, background: "rgba(0,0,0,0.06)", pointerEvents: "none" }}
  aria-hidden="true"
  />}
+
+ {/* Frame: holder for the Settings modal, exactly over Luka (same place, width and corners), so the modal
+ and its backdrop cover Luka only and keep the platform modal's own look (outside Luka's styles) */}
+ {!LUKA_EXTRAS && !standalone && (
+ <motion.div
+ ref={setSettingsHost}
+ className="fixed z-[51] overflow-hidden"
+ initial={false}
+ animate={{ width: lukaWidth }}
+ transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
+ style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, borderRadius: "16px 0 0 16px", pointerEvents: settingsOpen ? undefined : "none" }}
+ />
+ )}
 
  {/* Panel */}
  <motion.div
@@ -5169,7 +5202,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  variant={LUKA_EXTRAS ? "panel" : "dialog"}
  returnFocusRef={settingsOpenerRef}
  open={settingsOpen}
- onClose={() => setSettingsOpen(false)}
+ onClose={() => {
+ setSettingsOpen(false);
+ if (preSettingsFullscreen.current !== null) { setIsFullscreen(preSettingsFullscreen.current); preSettingsFullscreen.current = null; }
+ }}
+ container={LUKA_EXTRAS ? null : settingsHost}
  activeTab={activeTab}
  onOpenNewWindow={handleOpenNewWindow}
  onFullscreen={handleFullscreen}

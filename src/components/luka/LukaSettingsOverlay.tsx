@@ -36,7 +36,9 @@ import {
 
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { Dialog, DialogDescription, DialogHeader, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
+import { cn } from "@/lib/utils";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
  AlertDialog,
@@ -64,6 +66,8 @@ interface LukaSettingsOverlayProps {
  variant?: "panel" | "dialog";
  /** Dialog: where focus goes back on close (the icon that opened it) */
  returnFocusRef?: React.MutableRefObject<HTMLElement | null>;
+ /** Dialog: mount the modal and its backdrop inside this element (Luka's panel) instead of over the whole page */
+ container?: HTMLElement | null;
 }
 
 type TabKey = "general" | "usage" | "capabilities" | "help";
@@ -2181,6 +2185,7 @@ const LukaSettingsOverlay = ({
  focus = null,
  variant = "panel",
  returnFocusRef,
+ container = null,
 }: LukaSettingsOverlayProps) => {
  const [tab, setTab] = useState<TabKey>("general");
  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -2206,8 +2211,16 @@ const LukaSettingsOverlay = ({
  if (variant === "dialog") {
  return (
  <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
- <DialogContent
- className="flex max-h-[80vh] max-w-[760px] flex-col gap-0 p-0"
+ {/* The platform Dialog's own parts and classes (components/ui/dialog). With a container they are placed
+ inside it (absolute) so the backdrop and modal cover only that element */}
+ <DialogPortal container={container ?? undefined}>
+ <DialogOverlay className={cn(container && "absolute")} />
+ <DialogPrimitive.Content
+ className={cn(
+ "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
+ "flex max-w-[760px] flex-col gap-0 p-0",
+ container ? "absolute max-h-[80%] w-[calc(100%-32px)]" : "max-h-[80vh]",
+ )}
  onCloseAutoFocus={(e) => { const el = returnFocusRef?.current; if (el && el.isConnected) { e.preventDefault(); el.focus(); } }}
  >
  <DialogHeader className="border-b px-6 py-4">
@@ -2226,7 +2239,12 @@ const LukaSettingsOverlay = ({
  <TabsContent value="help" className="mt-0"><HelpLinks /></TabsContent>
  </div>
  </Tabs>
- </DialogContent>
+ <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity data-[state=open]:bg-accent data-[state=open]:text-muted-foreground hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
+ <XIcon className="h-4 w-4" />
+ <span className="sr-only">Close</span>
+ </DialogPrimitive.Close>
+ </DialogPrimitive.Content>
+ </DialogPortal>
  </Dialog>
  );
  }
