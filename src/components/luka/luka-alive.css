@@ -1446,15 +1446,15 @@
 /* Luka window controls: pinned to the top-right of the whole window in every state */
 .luka-alive .la-winctl {
   position: absolute;
-  top: 16px;
+  top: 18px;
   transition: top 200ms cubic-bezier(0.2, 0, 0, 1);
   right: 16px;
   z-index: 40;
   display: flex;
-  gap: 6px;
+  gap: 2px;
 }
-.luka-alive .la-winctl-space { display: block; width: 146px; height: 32px; }
-.luka-alive.has-preview .la-winctl { top: 16px; }
+.luka-alive .la-winctl-space { display: block; width: 118px; height: 28px; }
+.luka-alive.has-preview .la-winctl { top: 18px; }
 @media (prefers-reduced-motion: reduce) { .luka-alive .la-winctl { transition: none; } }
 /* Preview header, row 1: 64px toolbar + 1px divider, level with the rail and middle header. View controls left; the window controls
    (.la-winctl) sit in its right end, so it reserves their width. */
@@ -1940,8 +1940,11 @@
 .luka-alive .la-wp-grid td.is-spill { overflow: visible; text-overflow: clip; z-index: 1; }
 
 /* ---------- Icon sizes: window controls, close buttons, rail footer ---------- */
-.luka-alive :is(.la-winctl .la-icon-btn, .la-icon-btn.la-x-btn) { width: 32px; height: 32px; color: var(--la-icon); }
-.luka-alive :is(.la-winctl .la-icon-btn, .la-icon-btn.la-x-btn) svg.lucide { width: 20px; height: 20px; stroke-width: 1.5; }
+.luka-alive .la-icon-btn.la-x-btn { width: 32px; height: 32px; color: var(--la-icon); }
+.luka-alive .la-icon-btn.la-x-btn svg.lucide { width: 20px; height: 20px; stroke-width: 1.5; }
+/* Luka's window controls: compact, like desktop app title-bar icons (28px targets, 16px icons, 2px apart) */
+.luka-alive .la-winctl .la-icon-btn { width: 28px; height: 28px; color: var(--la-icon); }
+.luka-alive .la-winctl .la-icon-btn svg.lucide { width: 16px; height: 16px; stroke-width: 1.5; }
 .luka-alive .la-rail-foot button svg.lucide { width: 16px; height: 16px; flex: none; color: var(--la-icon); stroke-width: 1.5; }
 
 /* ---------- Settings: below Luka's header row, title row like a thread's ---------- */

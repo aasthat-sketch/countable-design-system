@@ -3111,11 +3111,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-winctl">
  {!standalone && <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={isMinimized ? "Restore" : "Minimize"}>
+ <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}>
  <Minus size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{isMinimized ? "Restore" : "Minimize"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}</p></TooltipContent>
  </Tooltip>}
  {!standalone && <Tooltip>
  <TooltipTrigger asChild>
@@ -3125,12 +3125,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  disabled={activeTab === "workspace"}
  className={cn("la-icon-btn", isFullscreen && "is-on")}
  aria-pressed={isFullscreen}
- aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}
+ aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}
  >
  {isFullscreen ? <Minimize2 size={20} strokeWidth={1.5} /> : <Maximize2 size={20} strokeWidth={1.5} />}
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
  </Tooltip>}
  {(!standalone || previewActive) && <Tooltip>
  <TooltipTrigger asChild>
@@ -3147,11 +3147,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>}
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label={standalone ? "Close window" : "Close"}>
+ <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label={standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}>
  <X size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}</p></TooltipContent>
  </Tooltip>
  </div>
  {/* Main area */}
