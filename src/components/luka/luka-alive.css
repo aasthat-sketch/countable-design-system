@@ -2298,3 +2298,8 @@
 
 /* ---------- Docked: Luka sits flush on the right, under the platform top bar, over the page (frame build) ---------- */
 .luka-alive.la-frame:not(.la-standalone) { border-width: 0 0 0 1px; border-radius: 16px 0 0 16px; }
+
+/* ---------- Left menu footer: Settings far left, Usage far right (frame build) ---------- */
+.luka-alive .la-foot-icons:not(.is-strip) { justify-content: space-between; }
+/* Usage: a small meter filled to today's usage, inside the same 32px icon button */
+.luka-alive.luka-alive .la-foot-icons button.la-foot-btn.la-usage-b .la-meter { width: 18px; height: 4px; }

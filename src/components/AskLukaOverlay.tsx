@@ -2205,9 +2205,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [usageOpen, setUsageOpen] = useState(false);
  // Settings sits over the chat below Luka's header; a file preview closes first so the header row is whole
  const [settingsFocus, setSettingsFocus] = useState<{ tab: "usage"; section?: string; key: number } | null>(null);
- const openSettings = (focus?: { tab: "usage"; section?: string }) => {
+ const settingsOpenerRef = useRef<HTMLElement | null>(null);
+ const openSettings = (focus?: { tab: "usage"; section?: string }, opener?: HTMLElement | null) => {
+ // Frame: Settings is a modal over the whole platform, so Luka stays exactly as it was underneath
+ if (LUKA_EXTRAS) {
  if (previewActive) closeFilePreview();
  if (detailsOpen) closeDetails();
+ }
+ settingsOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
  setSettingsFocus(focus ? { ...focus, key: Date.now() } : null);
  setSettingsOpen(true);
  };
@@ -2826,27 +2831,25 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ];
  const usageTone = (pct: number) => (pct >= 90 ? "is-high" : pct >= 75 ? "is-warn" : "");
  const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
+ const usageToday = USAGE_LIMITS[0].pct;
  const renderUsageGaugeB = (className: string, tipSide: "top" | "right" = "top") => (
  <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={openUsageMini}>
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button ref={usageTriggerRef} type="button" className={cn(className, usageTone(usagePeak))} aria-label={`Usage limits, highest ${usagePeak}% used`} aria-expanded={usageMiniOpen}>
- <svg className="la-usage-ring" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
- <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" className="la-usage-ring-bg" />
- <circle cx="8" cy="8" r="6" fill="none" strokeWidth="2" strokeLinecap="round" className="la-usage-ring-fg"
- strokeDasharray={`${(usagePeak / 100) * 2 * Math.PI * 6} ${2 * Math.PI * 6}`} transform="rotate(-90 8 8)" />
- </svg>
+ <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage: ${usageToday}% of today's usage`} aria-expanded={usageMiniOpen}>
+ {/* A small meter filled to today's usage */}
+ <span className="la-meter" aria-hidden="true"><span style={{ width: `${usageToday}%` }} /></span>
  </button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
- {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Usage</p></TooltipContent>}
+ {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>{usageToday}% of today's usage</p></TooltipContent>}
  </Tooltip>
  <PopoverPrimitive.Portal>
  <PopoverPrimitive.Content side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
  <div className="la-usage-mini-head">
  <span className="la-usage-mini-title">Your usage limits · Firm</span>
- <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }); }}>
+ <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }, usageTriggerRef.current); }}>
  See all <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
  </button>
  </div>
@@ -2863,22 +2866,18 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </PopoverPrimitive.Portal>
  </PopoverPrimitive.Root>
  );
- // Frame: Usage, Settings and Help as compact icons in one line (the collapsed menu stacks them)
+ // Frame: Settings on the far left, Usage on the far right (the collapsed menu stacks them: Settings above Usage)
  const renderFootIcons = (strip: boolean) => {
  const tipSide = strip ? "right" : "top";
- const icon = (label: string, Ico: typeof Settings, onClick?: () => void) => (
+ return (
+ <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Settings and usage">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-foot-btn" aria-label={label} onClick={onClick}><Ico size={16} strokeWidth={1.5} /></button>
+ <button type="button" className="la-foot-btn" aria-label="Settings" onClick={(e) => openSettings(undefined, e.currentTarget)}><Settings size={16} strokeWidth={1.5} /></button>
  </TooltipTrigger>
- <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
+ <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Settings</p></TooltipContent>
  </Tooltip>
- );
- return (
- <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Usage, settings and help">
  {renderUsageGaugeB("la-foot-btn la-usage-b", tipSide)}
- {icon("Settings", Settings, () => openSettings())}
- {icon("Help", HelpCircle)}
  </div>
  );
  };
@@ -5167,6 +5166,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <WorkspaceView postAutomationActive={true} />
  )}
  <LukaSettingsOverlay
+ variant={LUKA_EXTRAS ? "panel" : "dialog"}
+ returnFocusRef={settingsOpenerRef}
  open={settingsOpen}
  onClose={() => setSettingsOpen(false)}
  activeTab={activeTab}

@@ -32,9 +32,12 @@ import {
  Clock,
  Bug,
  UploadCloud,
+ BookOpen,
 
 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
  AlertDialog,
  AlertDialogContent,
@@ -57,6 +60,10 @@ interface LukaSettingsOverlayProps {
  isMinimized?: boolean;
  /** Open on a tab and scroll to a section (by its title); key changes re-apply it */
  focus?: { tab: "general" | "usage" | "capabilities" | "help"; section?: string; key: number } | null;
+ /** "panel": inside Luka (LUKA_EXTRAS). "dialog": the platform modal over the whole page (frame build) */
+ variant?: "panel" | "dialog";
+ /** Dialog: where focus goes back on close (the icon that opened it) */
+ returnFocusRef?: React.MutableRefObject<HTMLElement | null>;
 }
 
 type TabKey = "general" | "usage" | "capabilities" | "help";
@@ -2136,6 +2143,32 @@ const UsageTab = () => {
  );
 };
 
+/* Dialog build: Help & feedback as simple rows */
+const HELP_LINKS = [
+ { icon: BookOpen, title: "Guides", sub: "How to work with Luka, step by step" },
+ { icon: Sparkles, title: "What's new", sub: "The latest Luka updates" },
+ { icon: MessageCircle, title: "Contact support", sub: "Reach our team directly" },
+] as const;
+const HelpLinks = () => (
+ <div className="rounded-lg border divide-y">
+ {HELP_LINKS.map(({ icon: Icon, title, sub }) => (
+ <button key={title} type="button" className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+ <Icon className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+ <span className="min-w-0 flex-1">
+ <span className="block text-sm font-medium text-foreground">{title}</span>
+ <span className="block text-xs text-muted-foreground">{sub}</span>
+ </span>
+ <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+ </button>
+ ))}
+ </div>
+);
+const DIALOG_TABS: { key: TabKey; label: string }[] = [
+ { key: "general", label: "General" },
+ { key: "usage", label: "Usage" },
+ { key: "help", label: "Help & feedback" },
+];
+
 const LukaSettingsOverlay = ({
  open,
  onClose,
@@ -2146,6 +2179,8 @@ const LukaSettingsOverlay = ({
  isFullscreen = false,
  isMinimized = false,
  focus = null,
+ variant = "panel",
+ returnFocusRef,
 }: LukaSettingsOverlayProps) => {
  const [tab, setTab] = useState<TabKey>("general");
  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -2165,6 +2200,36 @@ const LukaSettingsOverlay = ({
  };
  requestAnimationFrame(find);
  }, [open, focus?.key]);
+ // Dialog: every plain open starts on General
+ useEffect(() => { if (open && !focus && variant === "dialog") setTab("general"); }, [open]);
+
+ if (variant === "dialog") {
+ return (
+ <Dialog open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+ <DialogContent
+ className="flex max-h-[80vh] max-w-[760px] flex-col gap-0 p-0"
+ onCloseAutoFocus={(e) => { const el = returnFocusRef?.current; if (el && el.isConnected) { e.preventDefault(); el.focus(); } }}
+ >
+ <DialogHeader className="border-b px-6 py-4">
+ <DialogTitle>Settings</DialogTitle>
+ <DialogDescription className="sr-only">Luka settings, usage, and help</DialogDescription>
+ </DialogHeader>
+ <Tabs value={tab === "capabilities" ? "general" : tab} onValueChange={(v) => setTab(v as TabKey)} orientation="vertical" className="flex min-h-0 flex-1">
+ <TabsList aria-label="Settings sections" className="h-auto w-[180px] shrink-0 flex-col items-stretch justify-start gap-1 rounded-none border-r bg-transparent p-3">
+ {DIALOG_TABS.map((t) => (
+ <TabsTrigger key={t.key} value={t.key} className="justify-start">{t.label}</TabsTrigger>
+ ))}
+ </TabsList>
+ <div ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto px-6 py-5">
+ <TabsContent value="general" className="mt-0"><GeneralTab /></TabsContent>
+ <TabsContent value="usage" className="mt-0"><UsageTab /></TabsContent>
+ <TabsContent value="help" className="mt-0"><HelpLinks /></TabsContent>
+ </div>
+ </Tabs>
+ </DialogContent>
+ </Dialog>
+ );
+ }
 
  return (
  <AnimatePresence>
