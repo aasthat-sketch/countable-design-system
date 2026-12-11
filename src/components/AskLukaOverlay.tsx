@@ -50,6 +50,7 @@ import {
  ChevronsRight,
  Wand2,
  Loader2,
+ CircleDashed,
  Check,
  Upload,
  GitBranch,
@@ -249,7 +250,7 @@ type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: stri
 type DemoMsg =
  | { role: "user"; text: string; refs?: string[] }
  | { role: "luka"; reply: DemoReply; workedFor: number }
- | { role: "stopped"; after: number }
+ | { role: "stopped"; after: number; ran?: number }
  | { role: "tbmap" };
 
 const demoReplyFor = (prompt: string, eng: string): DemoReply => {
@@ -769,6 +770,49 @@ const routeEngagementId = () => {
 };
 
 /* Hover actions under each message: Copy, and Edit (drops the text back in the composer) */
+/* ── Run status (frame): "Working 2s ›" / "Worked for 3m 12s ›" / "Stopped after 48s ›" ──
+   Grayscale, no box: only the orb carries colour. The line opens a plain step list indented under it. */
+const runStepsFor = (prompt: string): string[] => {
+ const p = prompt.toLowerCase();
+ if (/reconcil|bank/.test(p)) return ["Read the bank statement for Dec 2025", "Pulled GL balance for 1010 Chequing", "Matching transactions to the GL", "Flag reconciling items", "Draft the reconciliation"];
+ if (/review|draft fs|financial statement/.test(p)) return ["Opened the draft financial statements", "Compared balances to the trial balance", "Checking notes and disclosures", "Rate each finding", "Summarise the review"];
+ if (/\btb\b|trial balance|notes/.test(p)) return ["Read the trial balance for Dec 31, 2025", "Grouped accounts by note", "Totalling each note", "Check totals tie to the TB", "Draft the notes"];
+ if (/amorti|capital asset/.test(p)) return ["Read the capital asset listing", "Pulled the amortization policy", "Calculating amortization by class", "Compare to the GL", "Draft the schedule"];
+ return ["Read your request", "Gathered the engagement context", "Working through the details", "Check the result", "Draft the answer"];
+};
+const formatRunTime = (sec: number) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
+const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" | "stopped"; seconds: number; steps: string[]; done: number }) => {
+ const [open, setOpen] = useState(false);
+ const listId = useRef(`la-steps-${Math.random().toString(36).slice(2, 8)}`).current;
+ const label = state === "working" ? "Working" : state === "done" ? "Worked for" : "Stopped after";
+ return (
+ <div className={cn("la-status la-msg", `is-${state}`, open && "is-open")} role={state === "working" ? "status" : undefined}>
+ <button type="button" className="la-status-line" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)}>
+ <span className="la-status-orb" aria-hidden="true" />
+ <span className="la-status-label">{label}</span>
+ <span className="la-status-time">{formatRunTime(seconds)}</span>
+ <ChevronRight className="la-status-chev" size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ {open && (
+ <ol id={listId} className="la-status-steps" aria-label="Steps">
+ {steps.map((step, i) => {
+ const st = i < done ? "done" : state === "working" && i === done ? "active" : state === "stopped" ? "skipped" : "next";
+ return (
+ <li key={step} className={cn("la-status-step", `is-${st}`)}>
+ <span className="la-status-ic" key={st} aria-hidden="true">
+ {st === "done" ? <Check size={16} strokeWidth={1.5} /> : st === "active" ? <Loader2 size={16} strokeWidth={1.5} className="la-spin" /> : st === "next" ? <CircleDashed size={16} strokeWidth={1.5} /> : null}
+ </span>
+ <span className="la-status-txt">{step}</span>
+ <span className="sr-only">{st === "done" ? ", done" : st === "active" ? ", in progress" : st === "skipped" ? ", not run" : ", next"}</span>
+ </li>
+ );
+ })}
+ </ol>
+ )}
+ </div>
+ );
+};
+
 const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (t: string) => void; align?: "start" | "end" }) => {
  const [copied, setCopied] = useState(false);
  useEffect(() => {
@@ -1349,7 +1393,6 @@ export function AskLukaOverlay({
  const [liveActivityAt, setLiveActivityAt] = useState<Date>(() => new Date());
  const [settingsOpen, setSettingsOpen] = useState(false);
  // Frame: Settings maximizes Luka and opens over Luka only; closing puts Luka back to its earlier size
- const preSettingsFullscreen = useRef<boolean | null>(null);
  const [settingsHost, setSettingsHost] = useState<HTMLDivElement | null>(null);
  const [analysisPhase, setAnalysisPhase] = useState<"idle" | "analyzing" | "ready">("idle");
  const [pap501Phase, setPap501Phase] = useState<"source-select" | "upload" | "analyzing" | "artifact">("source-select");
@@ -2216,10 +2259,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (detailsOpen) closeDetails();
  }
  settingsOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
- if (!LUKA_EXTRAS && !standalone) {
- if (preSettingsFullscreen.current === null) preSettingsFullscreen.current = isFullscreen;
- setIsFullscreen(true);
- }
+ // Frame: Settings opens over Luka at whatever size it is (50%, full or popped out); Luka never resizes
  setSettingsFocus(focus ? { ...focus, key: Date.now() } : null);
  setSettingsOpen(true);
  };
@@ -2332,8 +2372,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const id = activeThreadId;
  if (!id || !demoRuns[id]) return;
  const after = Math.max(1, Math.round((Date.now() - demoRuns[id]) / 1000));
+ const ran = Math.min(4, Math.floor(((Date.now() - demoRuns[id]) / 3000) * 5));
  endRun(id);
- setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "stopped", after }] }));
+ setConvos((c) => ({ ...c, [id]: [...(c[id] ?? []), { role: "stopped", after, ran }] }));
  setThreadFields(id, { status: undefined, lastActivityAt: new Date() });
  requestAnimationFrame(() => inputRef.current?.focus());
  };
@@ -2347,6 +2388,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  useEffect(() => () => { Object.values(demoTimers.current).forEach((t) => window.clearTimeout(t)); }, []);
  const activeRunStart = activeThreadId ? demoRuns[activeThreadId] : undefined;
  const demoElapsed = activeRunStart ? Math.max(0, Math.floor((demoNow - activeRunStart) / 1000)) : 0;
+ // The user's message a run answers: the nearest one before index i in the open thread
+ const promptBefore = (i: number) => {
+ for (let j = Math.min(i, demoMsgs.length) - 1; j >= 0; j--) { const m = demoMsgs[j]; if (m.role === "user") return m.text; }
+ return "";
+ };
 
  /* One side panel at a time: the preview and Details share the slot beside the chat.
     Swapping keeps the window size; the chat edge slides (200ms) while the content changes. */
@@ -2888,6 +2934,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <circle className="la-usage-dial-arc" cx="8" cy="8" r="6.25" pathLength={100} strokeDasharray={`${usageToday} 100`} transform="rotate(-90 8 8)" />
  <line className="la-usage-dial-needle" x1="8" y1="8" x2="8" y2="4.25" style={{ transform: `rotate(${usageToday * 3.6}deg)` }} />
  </svg>
+ {/* Expanded menu: the % beside the dial */}
+ <span className="la-foot-txt" aria-hidden="true">{usageToday}%</span>
  </button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
@@ -2921,11 +2969,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Settings and usage">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-foot-btn" aria-label="Settings" onClick={(e) => openSettings(undefined, e.currentTarget)}><Settings size={16} strokeWidth={1.5} /></button>
+ <button type="button" className="la-foot-btn has-label" aria-label="Settings" onClick={(e) => openSettings(undefined, e.currentTarget)}><Settings size={16} strokeWidth={1.5} /><span className="la-foot-txt" aria-hidden="true">Settings</span></button>
  </TooltipTrigger>
  <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Settings</p></TooltipContent>
  </Tooltip>
- {renderUsageGaugeB("la-foot-btn la-usage-b", tipSide)}
+ {renderUsageGaugeB("la-foot-btn la-usage-b has-label", tipSide)}
  </div>
  );
  };
@@ -2963,6 +3011,22 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {switchVariant === "B" && <span className="la-mode-txt">{label}</span>}
  </button>
  );
+ // Frame: Threads / Workspace are nav rows (icon + label). Collapsed, only the icon shows (unchanged);
+ // hover-expanded and pinned, the label fades in once the width has settled
+ if (!LUKA_EXTRAS && !(where === "strip" && isWorkspace)) {
+ const row = (
+ <button key={id} type="button" role="tab" aria-selected={on} aria-label={label} className={cn("la-mode-btn la-nav-row", on && "is-on")} onClick={() => switchTab(id)}>
+ <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span>
+ <span className="la-mode-txt la-nav-label la-fly-label">{label}</span>
+ </button>
+ );
+ return where === "strip" ? (
+ <Tooltip key={id}>
+ <TooltipTrigger asChild>{row}</TooltipTrigger>
+ {!railPeek && <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>}
+ </Tooltip>
+ ) : row;
+ }
  return switchVariant === "A" ? (
  <Tooltip key={id}>
  <TooltipTrigger asChild>{btn}</TooltipTrigger>
@@ -3302,6 +3366,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-keys" aria-hidden="true"><span className="la-key">⌘</span><span className="la-key">K</span></span>
  </label>
  )}
+ {LUKA_EXTRAS ? (
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-btn-new" aria-label="New thread" onClick={handleNewThread}>
@@ -3310,6 +3375,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
  </Tooltip>
+ ) : (
+ /* Frame: the pinned menu matches the hover-expanded one: full-width rows, then New thread */
+ <button type="button" className="la-fly-row is-new la-nav-new" aria-label="New thread" onClick={handleNewThread}>
+ <span className="la-fly-ico"><Plus size={18} strokeWidth={1.5} /></span>
+ <span className="la-fly-label">New thread</span>
+ </button>
+ )}
  </div>
 
  <div className="la-reel">
@@ -4483,7 +4555,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <MsgActions text={m.text} onEdit={editIntoComposer} align="end" />
  </div>
  ) : m.role === "stopped" ? (
- <div key={i} className="la-run-note">Stopped after {m.after}s</div>
+ LUKA_EXTRAS ? <div key={i} className="la-run-note">Stopped after {m.after}s</div>
+ : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
  ) : m.role === "tbmap" ? (
  <div key={i} className="la-reply la-tb la-msg">
  {tbStep < TB_STEPS.length ? (
@@ -4608,7 +4681,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  ) : (
  <div key={i} className="la-reply la-msg">
- <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
+ {LUKA_EXTRAS ? <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
+ : <RunStatus state="done" seconds={m.workedFor} steps={runStepsFor(promptBefore(i))} done={5} />}
  <div className="la-reply-card">
  <p>{m.reply.intro}</p>
  <div className="la-reply-table-wrap">
@@ -4644,12 +4718,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  ),
  )}
- {activeRunStart && (
+ {activeRunStart && (LUKA_EXTRAS ? (
  <div className="la-run-note is-working" role="status">
  <span className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
  Working… {demoElapsed}s
  </div>
- )}
+ ) : (
+ <RunStatus
+ key={`run-${activeRunStart}`}
+ state="working"
+ seconds={demoElapsed}
+ steps={runStepsFor(promptBefore(demoMsgs.length))}
+ done={Math.min(4, Math.floor(((demoNow - activeRunStart) / 3000) * 5))}
+ />
+ ))}
  <div ref={aiConvBottomRef} />
  </motion.div>
  ) : (
@@ -5256,7 +5338,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  open={settingsOpen}
  onClose={() => {
  setSettingsOpen(false);
- if (preSettingsFullscreen.current !== null) { setIsFullscreen(preSettingsFullscreen.current); preSettingsFullscreen.current = null; }
  }}
  container={LUKA_EXTRAS ? null : settingsHost}
  activeTab={activeTab}

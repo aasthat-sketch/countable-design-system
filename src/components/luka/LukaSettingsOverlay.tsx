@@ -2216,13 +2216,15 @@ const LukaSettingsOverlay = ({
  {/* The platform Dialog's own parts and classes (components/ui/dialog). With a container they are placed
  inside it (absolute) so the backdrop and modal cover only that element */}
  <DialogPortal container={container ?? undefined}>
- <DialogOverlay className={cn(container && "absolute")} />
+ {/* Backdrop at half the platform overlay's opacity (bg-black/80 → /40), inside Luka only */}
+ <DialogOverlay className={cn("bg-black/40", container && "absolute")} />
  <DialogPrimitive.Content
  className={cn(
  "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 overflow-hidden data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg",
  "flex max-w-[760px] flex-col gap-0 p-0",
- // One fixed height on every tab: 80% of Luka (or of the viewport), at most 640px
- container ? "absolute h-[min(80%,640px)] w-[calc(100%-32px)]" : "h-[min(80vh,640px)]",
+ // One fixed size on every tab: min(760px, Luka width − 48px) by 80% of Luka's height, at most 640px.
+ // Popped out, Luka is the whole window, so the viewport is Luka
+ container ? "absolute h-[min(80%,640px)] w-[min(760px,calc(100%-48px))]" : "h-[min(80vh,640px)] w-[min(760px,calc(100vw-48px))]",
  )}
  onCloseAutoFocus={(e) => { const el = returnFocusRef?.current; if (el && el.isConnected) { e.preventDefault(); el.focus(); } }}
  >

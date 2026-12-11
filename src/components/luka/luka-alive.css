@@ -2388,3 +2388,103 @@
 /* The earlier composer's icon chips set their shape inline and their hover with !important: match them */
 .luka-alive.luka-alive .la-c-row .la-chip[aria-label] { width: 32px !important; height: 32px !important; border-radius: 8px !important; border: 0 !important; }
 .luka-alive.luka-alive .la-c-row .la-chip[aria-label]:is(.is-open, :active:not(:disabled)) { background: rgba(91, 95, 219, 0.1) !important; color: var(--la-text) !important; }
+
+/* ---------- Run status (frame build): "Working 2s ›", step list under it ----------
+   Grayscale and no box: the list is indented under the line with no border or background.
+   Only the orb carries colour. Animations are transform/opacity only; none under reduced motion. */
+.luka-alive .la-status { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.luka-alive .la-status-line {
+  display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 6px 0 2px; margin-left: -2px;
+  border-radius: 8px; color: var(--la-text-2); font-size: 14px; font-variant-numeric: tabular-nums; background: none;
+}
+.luka-alive .la-status-line:hover { color: var(--la-text); }
+.luka-alive .la-status-line:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive .la-status-orb {
+  width: 16px; height: 16px; flex: none; border-radius: 50%;
+  background: var(--la-orb); box-shadow: inset 0 -2px 4px rgba(91, 95, 219, 0.3);
+}
+.luka-alive .la-status-label { position: relative; overflow: hidden; }
+.luka-alive .la-status-chev { color: var(--la-muted); transition: transform 200ms ease-out; }
+.luka-alive .la-status.is-open .la-status-chev { transform: rotate(90deg); }
+.luka-alive .la-status-steps { list-style: none; margin: 2px 0 6px; padding: 0 0 0 26px; display: flex; flex-direction: column; gap: 2px; }
+.luka-alive .la-status-step { display: flex; align-items: center; gap: 8px; min-height: 26px; font-size: 14px; line-height: 20px; }
+.luka-alive .la-status-ic { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }
+.luka-alive .la-status-ic svg.lucide { width: 16px; height: 16px; stroke-width: 1.5; }
+.luka-alive .la-status-step.is-done { color: var(--la-text-2); }
+.luka-alive .la-status-step.is-active { color: var(--la-text); }
+.luka-alive .la-status-step:is(.is-next, .is-skipped) { color: var(--la-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  /* Working: the orb breathes (scale 1 → 1.08 with opacity), "Working" gets a soft light sweep */
+  .luka-alive .la-status.is-working .la-status-orb { animation: la-status-pulse 1.6s ease-in-out infinite; }
+  .luka-alive .la-status.is-working .la-status-label::after {
+    content: ""; position: absolute; inset: 0; width: 60%;
+    background: linear-gradient(90deg, transparent, var(--la-panel-bg), transparent); opacity: 0.75;
+    transform: translateX(-120%); animation: la-status-sweep 1.8s ease-in-out infinite;
+  }
+  /* Each step ticks over with a 150ms crossfade; the list fades in when opened */
+  .luka-alive .la-status-ic { animation: la-status-fade 150ms ease-out both; }
+  .luka-alive .la-status-steps { animation: la-status-fade 150ms ease-out both; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-status .la-spin { animation: none; }
+  .luka-alive .la-status-chev { transition: none; }
+}
+@keyframes la-status-pulse { 0%, 100% { transform: scale(1); opacity: 0.85; } 50% { transform: scale(1.08); opacity: 1; } }
+@keyframes la-status-sweep { to { transform: translateX(220%); } }
+@keyframes la-status-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---------- Left rail: nav rows and footer when expanded (frame build) ----------
+   Collapsed is unchanged: 32px icon tiles. Hover-expanded and pinned, Threads and Workspace are
+   full-width rows like the chat rows (40px, radius 8); the tile is drawn by ::before so the icon
+   never moves. Labels fade in (opacity 150ms) once the width has settled. */
+.luka-alive.luka-alive.la-frame .la-mode:has(.la-nav-row) {
+  flex-direction: column; align-items: stretch; gap: 0;
+  padding: 0 10px 6px; margin: 0 0 6px;
+  border-bottom: 1px solid var(--la-line);
+}
+.luka-alive.luka-alive.la-frame .la-fly .la-mode:has(.la-nav-row) { margin-top: -4px; }
+.luka-alive.luka-alive.la-frame .la-mode .la-mode-btn.la-nav-row {
+  position: relative; isolation: isolate;
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px;
+  width: 100%; min-width: 0; height: 40px; padding: 0 12px 0 11px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--la-text-2); font-size: 15px; font-weight: 400; white-space: nowrap; text-align: left;
+}
+.luka-alive.luka-alive.la-frame .la-mode .la-mode-btn.la-nav-row:is(:hover, .is-on, :active) { background: transparent; color: var(--la-text); }
+.luka-alive.la-frame .la-nav-row::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 8px;
+  background: transparent; transition: background 0.12s var(--la-ease);
+}
+/* Collapsed strip: the tile is the existing 32x32 square */
+.luka-alive.la-frame .la-fly .la-nav-row::before { inset: 4px auto 4px 4px; width: 32px; }
+.luka-alive.la-frame .la-fly.is-open .la-nav-row::before { inset: 0; width: auto; }
+.luka-alive.la-frame .la-nav-row:hover::before { background: var(--la-hover-bg); }
+.luka-alive.la-frame .la-nav-row:is(.is-on, :active)::before { background: rgba(91, 95, 219, 0.1); }
+.luka-alive.luka-alive.la-frame .la-mode .la-mode-btn.la-nav-row:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-nav-ico { display: grid; place-items: center; width: 18px; height: 18px; flex: none; }
+.luka-alive.la-frame .la-nav-ico svg.lucide { width: 18px; height: 18px; stroke-width: 1.5; color: currentColor; }
+
+/* Pinned menu: the same rows, then New thread, as in the hover-expanded one */
+.luka-alive.la-frame .la-rail-top:has(.la-nav-row) { flex-direction: column; align-items: stretch; gap: 0; padding: 12px 0; border-bottom: 0; }
+
+/* Labels wait for the width to settle, then fade in */
+.luka-alive.la-frame .la-fly.is-open :is(.la-fly-label) { transition: opacity 150ms ease-out 200ms, visibility 0s; }
+
+/* Footer: collapsed keeps the two stacked icons. Expanded and pinned: one row,
+   Settings (gear + label) on the left, the usage dial and % on the right. */
+.luka-alive.la-frame .la-foot-txt { display: none; }
+.luka-alive.la-frame .la-rail-foot .la-foot-icons,
+.luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip {
+  flex-direction: row; justify-content: space-between; gap: 8px; width: 100%;
+}
+.luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip { padding: 0 10px; }
+.luka-alive.la-frame :is(.la-rail-foot, .la-fly.is-open) .la-foot-txt { display: inline; white-space: nowrap; }
+.luka-alive.luka-alive.luka-alive.la-frame :is(.la-rail-foot, .la-fly.is-open) .la-foot-icons button.la-foot-btn.has-label {
+  display: inline-flex; align-items: center; justify-content: flex-start;
+  width: auto; min-width: 32px; gap: 10px; padding: 0 10px 0 7px;
+  font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.luka-alive.luka-alive.luka-alive.la-frame :is(.la-rail-foot, .la-fly.is-open) .la-foot-icons button.la-usage-b.has-label { gap: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .luka-alive.la-frame .la-fly.is-open .la-foot-icons.is-strip { animation: la-status-fade 150ms ease-out 200ms both; }
+}
