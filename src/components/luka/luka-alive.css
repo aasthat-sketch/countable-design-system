@@ -311,7 +311,7 @@
   transition: width 180ms var(--la-fly-close), box-shadow 180ms var(--la-fly-close);
 }
 .luka-alive .la-fly.is-open {
-  width: 292px;
+  width: var(--la-rail-w, 292px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
   transition: width 220ms var(--la-fly-open), box-shadow 220ms var(--la-fly-open);
 }
@@ -425,7 +425,7 @@
   mask-image: linear-gradient(#000 calc(100% - 28px), transparent);
 }
 .luka-alive .la-fly-list::-webkit-scrollbar { display: none; }
-.luka-alive .la-fly-list-in { width: 291px; padding: 0 10px 32px; }
+.luka-alive .la-fly-list-in { width: calc(var(--la-rail-w, 292px) - 1px); padding: 0 10px 32px; }
 .luka-alive .la-fly-list-in > .la-sec:first-child { padding-top: 12px; }
 
 /* ---------- Main column ---------- */
@@ -2587,7 +2587,7 @@
 .luka-alive.la-frame .luka-thread-item:not(.is-active):hover { background: var(--la-tint-5); }
 
 /* ---------- Left panel top: Threads / Workspaces switch, [New thread] [search] [filter], search and filter bar ---------- */
-.luka-alive.la-frame .la-ptop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 291px; flex: none; }
+.luka-alive.la-frame .la-ptop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: calc(var(--la-rail-w, 292px) - 1px); flex: none; }
 .luka-alive.la-frame .la-ptop.la-rail-top { padding: 12px 10px; border-bottom: 1px solid var(--la-line); }
 .luka-alive.la-frame .la-fly-mid:has(.la-ptop) { padding: 12px 0 10px; }
 .luka-alive.la-frame .la-ptop.is-fly { padding: 0 10px; }
@@ -2836,7 +2836,7 @@
 .luka-alive .la-reel.is-fit { padding-bottom: 0; }
 .luka-alive .la-fly-list.is-fit .la-fly-list-in { padding-bottom: 0; }
 .luka-alive .la-more-bar { flex: none; padding: 0 10px 4px; }
-.luka-alive .la-fly-more { flex: none; width: 291px; }
+.luka-alive .la-fly-more { flex: none; width: calc(var(--la-rail-w, 292px) - 1px); }
 
 /* ---------- Panel top (frame build): [mode control] [New thread] on one row; search and filter on the row
    below, right-aligned above Pinned. Mode control (dev switch): A = icon-only segmented toggle, B = one selector. ---------- */
@@ -2899,3 +2899,12 @@
 /* ---------- New thread (frame build): icon-only, 32×32, radius 8, right-aligned on the mode row ---------- */
 .luka-alive.luka-alive.la-frame .la-new-c.la-new-i { width: 32px; min-width: 32px; height: 32px; padding: 0; gap: 0; border-radius: 8px; }
 .luka-alive.luka-alive.la-frame .la-new-c.la-new-i svg { width: 18px; height: 18px; }
+
+/* ---------- Rail resize (frame build): the file panel's handle on the pinned rail's right edge ----------
+   Sits on the inside of the rail's 1px border (the rail clips its overflow); the grab area reaches 8px in. Hover: the subtle neutral line; under 200px: the error red on the handle
+   and the rail's edge; releasing there collapses the rail to the icon strip and unpins it. */
+.luka-alive.la-frame .la-split-div.la-rail-div { position: absolute; top: 0; right: 0; bottom: 0; z-index: 5; }
+.luka-alive .la-split-div.la-rail-div { background: transparent; }
+.luka-alive.la-frame .la-split-div.la-rail-div::before { inset: 0 0 0 -8px; }
+.luka-alive.la-frame .la-rail.is-limit { box-shadow: inset -2px 0 0 hsl(var(--destructive)); }
+.luka-alive.la-frame .la-rail.is-limit > .flex { opacity: 0.7; }

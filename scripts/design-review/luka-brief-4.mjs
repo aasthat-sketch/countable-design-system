@@ -43,5 +43,34 @@ if (SEC === "1") {
   }
   await pickMode("A");
 }
+if (SEC === "2") {
+  await open("/dashboard"); await pinRail(); await away();
+  const div = ".la-rail-div";
+  out.rest = { w: (await box(".la-rail")).w, handle: await css(div, ["cursor", "backgroundColor"]), top: (await box(".la-ptop.la-rail-top")).w };
+  const h = await box(div);
+  await p.mouse.move(h.x - 2, 400); await p.waitForTimeout(250);
+  out.hover = await css(div, ["backgroundColor", "boxShadow"]);
+  await shot("1-hover", await railClip(500));
+  // Drag wider: 380
+  await p.mouse.down(); await p.mouse.move(h.x + 100, 400, { steps: 6 }); await p.waitForTimeout(150);
+  out.drag380 = (await box(".la-rail")).w; await p.mouse.move(h.x + 200, 400, { steps: 6 }); await p.waitForTimeout(150);
+  out.dragMax = (await box(".la-rail")).w;
+  await shot("2-dragging-max", { x: 700, y: 50, width: 600, height: 500 });
+  await p.mouse.up(); await p.waitForTimeout(300); await away();
+  out.afterMax = { w: (await box(".la-rail")).w, top: (await box(".la-ptop.la-rail-top")).w, newRight: (await box(".la-rail-top .la-new-c")).x + 32, filterRight: (await box(".la-rail-top .la-filter-btn")).x + 32 };
+  await shot("3-wide", await railClip(500));
+  // Double-click resets
+  const h2 = await box(div); await p.mouse.dblclick(h2.x - 2, 400); await p.waitForTimeout(400); await away();
+  out.afterDblClick = (await box(".la-rail")).w;
+  // Drag under 200: red, release collapses
+  const h3 = await box(div);
+  await p.mouse.move(h3.x - 2, 400); await p.mouse.down(); await p.mouse.move(h3.x - 120, 400, { steps: 8 }); await p.waitForTimeout(200);
+  out.atLimit = { w: (await box(".la-rail")).w, handle: await css(div, ["backgroundColor"]), cls: await L(".la-rail").getAttribute("class"), label: await L(div).getAttribute("aria-label") };
+  await shot("4-dragging-red-limit", { x: 700, y: 50, width: 600, height: 500 });
+  await p.mouse.up(); await p.waitForTimeout(600); await away(); await p.waitForTimeout(300);
+  out.released = { collapsed: !!(await L(".la-rail.is-collapsed").count()), pinned: await p.evaluate(() => sessionStorage.getItem("luka-rail-pin") ?? Object.entries(sessionStorage).filter(([k]) => k.includes("pin"))) };
+  await shot("5-collapsed", { x: 700, y: 50, width: 600, height: 500 });
+  await pinRail(); out.reopenW = (await box(".la-rail")).w;
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

@@ -1529,6 +1529,13 @@ const RAIL_PIN_KEY = "luka-rail-pinned";
 // The pin is remembered for the session; before that, Settings › Left panel decides
 const readRailPinned = () => { try { const v = sessionStorage.getItem(RAIL_PIN_KEY); return v === null ? getLukaPrefs().rail === "open" : v === "1"; } catch { return false; } };
 const writeRailPinned = (on: boolean) => { try { sessionStorage.setItem(RAIL_PIN_KEY, on ? "1" : "0"); } catch { /* ignore */ } };
+// Pinned rail width (frame): drag its right edge. Default 280, max 400; released under 200 it collapses and unpins
+const RAIL_W_KEY = "luka-rail-w";
+const RAIL_W_DEFAULT = 280;
+const RAIL_W_MAX = 400;
+const RAIL_W_MIN = 200;
+const readRailW = () => { try { const v = Number(sessionStorage.getItem(RAIL_W_KEY)); return v >= RAIL_W_MIN && v <= RAIL_W_MAX ? v : RAIL_W_DEFAULT; } catch { return RAIL_W_DEFAULT; } };
+const writeRailW = (w: number) => { try { sessionStorage.setItem(RAIL_W_KEY, String(Math.round(w))); } catch { /* ignore */ } };
 
 export function AskLukaOverlay({
  open,
@@ -1611,6 +1618,9 @@ export function AskLukaOverlay({
  const [isFullscreen, setIsFullscreen] = useState(false);
  // Left panel: collapsed to the icon rail unless the user pinned it open (remembered for the session)
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(() => !readRailPinned());
+ const [railW, setRailW] = useState(() => (LUKA_EXTRAS ? 292 : readRailW()));
+ const [railDragging, setRailDragging] = useState(false);
+ const [railLimit, setRailLimit] = useState(false);
  const [showAllRecents, setShowAllRecents] = useState(false);
  const [recentsFit, setRecentsFit] = useState(8);
  // Dev-only mode switch (A: icon-only segmented toggle, B: one selector with a menu)
@@ -3162,6 +3172,40 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setThreadsSidebarCollapsed(true);
  writeRailPinned(false);
  }, []);
+ // Rail resize: the same handle as the file panel's (col-resize, subtle line, error red past the minimum)
+ const setRailWidth = (w: number) => { setRailW(w); writeRailW(w); };
+ const startRailDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+ e.preventDefault();
+ (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+ const x0 = e.clientX; const w0 = railW;
+ setRailDragging(true);
+ let limit = false;
+ const move = (ev: PointerEvent) => {
+ const raw = w0 + ev.clientX - x0;
+ const over = raw < RAIL_W_MIN;
+ if (over !== limit) { limit = over; setRailLimit(over); }
+ setRailW(Math.min(RAIL_W_MAX, Math.max(RAIL_W_MIN, raw)));
+ };
+ const up = () => {
+ setRailDragging(false);
+ window.removeEventListener("pointermove", move);
+ window.removeEventListener("pointerup", up);
+ if (limit) {
+ setRailLimit(false);
+ setRailWidth(RAIL_W_DEFAULT); // reopens at the default width
+ unpinRail();
+ } else setRailW((w) => { writeRailW(w); return w; });
+ };
+ window.addEventListener("pointermove", move);
+ window.addEventListener("pointerup", up);
+ };
+ const nudgeRail = (e: React.KeyboardEvent<HTMLDivElement>) => {
+ const step = e.shiftKey ? 40 : 10;
+ if (e.key === "ArrowLeft") { e.preventDefault(); setRailWidth(Math.max(RAIL_W_MIN, railW - step)); }
+ else if (e.key === "ArrowRight") { e.preventDefault(); setRailWidth(Math.min(RAIL_W_MAX, railW + step)); }
+ else if (e.key === "Home") { e.preventDefault(); setRailWidth(RAIL_W_MIN); }
+ else if (e.key === "End") { e.preventDefault(); setRailWidth(RAIL_W_MAX); }
+ };
  // The panel toggle on the strip opens and closes the overlay (Pin is what keeps it open)
  const toggleRailPeek = useCallback(() => {
  clearRailTimers();
@@ -3978,7 +4022,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
 
  const renderRailBody = () => (
- <div className="flex flex-col h-full" style={{ width: 291 }}>
+ <div className="flex flex-col h-full" style={{ width: railW - 1 }}>
  {!LUKA_EXTRAS && renderPanelTop("rail")}
  <div className="la-rail-top" hidden={!LUKA_EXTRAS}>
  {LUKA_EXTRAS && renderModeSwitch("rail")}
@@ -4087,7 +4131,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  ref={lukaRootRef}
  className={cn("luka-alive la-scroll-scope fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
- style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined }}
+ style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined, ["--la-rail-w" as string]: `${railW}px` }}
  aria-hidden={isMinimized || undefined}
  >
  {/* Workspace: a slim left strip keeps the Threads / Workspace switch in the left menu */}
@@ -4101,7 +4145,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {!isWorkspace && !isPostAutomation && (
  <motion.aside
  ref={railRef}
- className={cn("la-rail", railCollapsed && "is-collapsed")}
+ className={cn("la-rail", railCollapsed && "is-collapsed", railLimit && "is-limit")}
  aria-label="Thread history"
  onPointerEnter={onRailPointerEnter}
  onPointerLeave={onRailPointerLeave}
@@ -4109,9 +4153,25 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons, .la-fly-menu, .la-strip-only")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
- animate={{ width: railCollapsed ? 64 : 292 }}
- transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.2, 0, 0, 1] }}
+ animate={{ width: railCollapsed ? 64 : railW }}
+ transition={{ duration: reduceMotion || railDragging ? 0 : 0.2, ease: [0.2, 0, 0, 1] }}
  >
+ {/* Frame, pinned: drag the right edge to resize (double-click resets to 280px) */}
+ {!LUKA_EXTRAS && !railCollapsed && (
+ <div
+ className={cn("la-split-div is-on la-rail-div", railDragging && "is-dragging", railLimit && "is-limit")}
+ role="separator"
+ aria-orientation="vertical"
+ aria-label={railLimit ? "Release to collapse the sidebar" : "Resize sidebar"}
+ aria-valuemin={RAIL_W_MIN}
+ aria-valuemax={RAIL_W_MAX}
+ aria-valuenow={Math.round(railW)}
+ tabIndex={0}
+ onPointerDown={startRailDrag}
+ onKeyDown={nudgeRail}
+ onDoubleClick={() => setRailWidth(RAIL_W_DEFAULT)}
+ />
+ )}
  {railCollapsed ? (
  /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
  <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
