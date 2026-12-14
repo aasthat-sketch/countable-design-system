@@ -144,5 +144,45 @@ if (SEC === "5") {
     await away(); await p.waitForTimeout(600);
   }
 }
+if (SEC === "6") {
+  for (const [k, vp] of [["dash", 900], ["dash-short", 700], ["eng", 900]]) {
+    await p.setViewportSize({ width: 1440, height: vp });
+    await open(k === "eng" ? "/engagements/AUD-NPM-Dec312025/checklist/aud-form-410" : "/dashboard");
+    await pinRail();
+    if (!(await L(".la-more-bar").count())) {
+      // Engagement page: the list is filtered to this engagement; when every row fits there is no Show more
+      out[k] = { noShowMore: true, recentRows: await L('.la-reel [data-sec="recents"] ~ .luka-thread-item').count(), scrollable: await L(".la-reel").evaluate((e) => e.scrollHeight > e.clientHeight) };
+      await shot(`${k}-1-all-fit`, await L(".la-rail").boundingBox());
+      continue;
+    }
+    // Dashboard shows every engagement's threads
+    const reel = ".la-reel";
+    const geo = async () => {
+      const more = await L(".la-more-bar").boundingBox(), foot = await L(".la-rail-foot").boundingBox(), rl = await L(reel).boundingBox();
+      const rows = await L(`${reel} .luka-thread-item`).evaluateAll((els) => els.map((e) => e.getBoundingClientRect().bottom));
+      return { recentRows: await L(`${reel} [data-sec="recents"] ~ .luka-thread-item`).count(), moreText: (await L(".la-show-more").innerText()).trim(),
+        moreY: Math.round(more.y), moreBottomToFoot: Math.round(foot.y - (more.y + more.height)), lastRowBottom: Math.round(Math.max(...rows)), reelBottom: Math.round(rl.y + rl.height),
+        overflowY: await L(reel).evaluate((e) => getComputedStyle(e).overflowY), scrollable: await L(reel).evaluate((e) => e.scrollHeight > e.clientHeight) };
+    };
+    out[k] = { total: await p.evaluate(() => document.querySelectorAll(".luka-alive .la-reel .luka-thread-item").length), collapsed: await geo() };
+    const rc = await L(".la-rail").boundingBox();
+    await shot(`${k}-1-collapsed`, rc);
+    await L(".la-show-more").click(); await p.waitForTimeout(400);
+    out[k].expanded = await geo();
+    await L(reel).evaluate((e) => e.scrollTo(0, e.scrollHeight)); await p.waitForTimeout(400);
+    out[k].expandedScrolled = { moreY: Math.round((await L(".la-more-bar").boundingBox()).y), last: await L(`${reel} .luka-thread-item`).last().innerText() };
+    await shot(`${k}-2-expanded-scrolled`, rc);
+    await L(".la-show-more").click(); await p.waitForTimeout(300);
+    out[k].backToCollapsed = (await geo()).recentRows;
+  }
+  // Collapsed strip, hover-open overlay: Show more sits above the footer there too
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await open("/dashboard");
+  if (!(await L(".la-rail.is-collapsed").count())) { await L('[aria-label="Close sidebar"]').click(); await away(); await p.waitForTimeout(600); }
+  await L(".la-fly-mid").hover(); await p.waitForTimeout(600);
+  const fm = await L(".la-fly-more").boundingBox(), ff = await L(".la-fly-foot").boundingBox();
+  out.peek = { more: (await L(".la-fly-more .la-show-more").innerText()).trim(), gapToFoot: Math.round(ff.y - (fm.y + fm.height)), rows: await L('.la-fly-list [data-sec="recents"] ~ .luka-thread-item').count() };
+  await shot("peek-1-collapsed", await L(".la-fly").boundingBox());
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

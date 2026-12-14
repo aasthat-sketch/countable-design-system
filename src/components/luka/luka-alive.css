@@ -2827,3 +2827,13 @@
 .luka-alive.luka-alive.luka-alive .la-panel-btn.is-on { background: rgba(91, 95, 219, 0.1); color: var(--la-text); }
 .luka-alive.luka-alive.luka-alive .la-panel-btn.is-on:hover { background: rgba(91, 95, 219, 0.1); }
 .luka-alive.luka-alive.luka-alive .la-panel-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+
+/* ---------- Recents: as many as fit, Show more docked above the footer (frame build) ----------
+   Collapsed list: no scrolling and no fade (rows that don't fit are not rendered). Expanded: the list scrolls
+   with its fade; Show more (now Show less) stays in the same place. */
+.luka-alive .la-reel.is-fit,
+.luka-alive .la-fly-list.is-fit { overflow-y: hidden; -webkit-mask-image: none; mask-image: none; }
+.luka-alive .la-reel.is-fit { padding-bottom: 0; }
+.luka-alive .la-fly-list.is-fit .la-fly-list-in { padding-bottom: 0; }
+.luka-alive .la-more-bar { flex: none; padding: 0 10px 4px; }
+.luka-alive .la-fly-more { flex: none; width: 291px; }

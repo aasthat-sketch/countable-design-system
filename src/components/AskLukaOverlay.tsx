@@ -236,6 +236,26 @@ const initialRecentThreads: ThreadItem[] = [
  { id: "r6", name: "Bank To Trial Balance", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 26, 16, 58), lastActivityAt: hoursAgo(24 * 24) },
  { id: "r7", name: "Account Reconciliation", eng: "COM-PSP-Dec312023", createdAt: new Date(2026, 4, 25, 13, 24), lastActivityAt: hoursAgo(98) },
  { id: "r8", name: "Notes from the trial balance", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 24, 11, 9), lastActivityAt: hoursAgo(40 * 24) },
+ { id: "r9", name: "HST reconciliation Q3", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 23, 9, 0), lastActivityAt: hoursAgo(42 * 24) },
+ { id: "r10", name: "Accrued liabilities review", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 22, 12, 17), lastActivityAt: hoursAgo(44 * 24) },
+ { id: "r11", name: "Fixed asset additions FY2025", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 21, 15, 34), lastActivityAt: hoursAgo(46 * 24) },
+ { id: "r12", name: "Prepaid expenses roll-forward", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 20, 10, 51), lastActivityAt: hoursAgo(48 * 24) },
+ { id: "r13", name: "Payroll remittances check", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 19, 13, 8), lastActivityAt: hoursAgo(50 * 24) },
+ { id: "r14", name: "Inventory count variances", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 18, 16, 25), lastActivityAt: hoursAgo(52 * 24) },
+ { id: "r15", name: "Revenue cut-off testing", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 17, 11, 42), lastActivityAt: hoursAgo(54 * 24) },
+ { id: "r16", name: "Deferred revenue schedule", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 16, 14, 59), lastActivityAt: hoursAgo(56 * 24) },
+ { id: "r17", name: "Related party transactions", eng: "COM-PSP-Dec312023", createdAt: new Date(2026, 4, 15, 9, 16), lastActivityAt: hoursAgo(58 * 24) },
+ { id: "r18", name: "Long-term debt covenants", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 14, 12, 33), lastActivityAt: hoursAgo(60 * 24) },
+ { id: "r19", name: "Accounts payable ageing", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 13, 15, 50), lastActivityAt: hoursAgo(62 * 24) },
+ { id: "r20", name: "Bank confirmations follow-up", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 12, 10, 7), lastActivityAt: hoursAgo(64 * 24) },
+ { id: "r21", name: "Capital lease classification", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 11, 13, 24), lastActivityAt: hoursAgo(66 * 24) },
+ { id: "r22", name: "Shareholder loan balances", eng: "COM-PSP-Dec312023", createdAt: new Date(2026, 4, 10, 16, 41), lastActivityAt: hoursAgo(68 * 24) },
+ { id: "r23", name: "Income tax provision FY2025", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 9, 11, 58), lastActivityAt: hoursAgo(70 * 24) },
+ { id: "r24", name: "Materiality calculation", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 8, 14, 15), lastActivityAt: hoursAgo(72 * 24) },
+ { id: "r25", name: "Subsequent events review", eng: "AUD-SL-Mar312024", createdAt: new Date(2026, 4, 7, 9, 32), lastActivityAt: hoursAgo(74 * 24) },
+ { id: "r26", name: "Going concern assessment", eng: "COM-CON-Dec312024", createdAt: new Date(2026, 4, 6, 12, 49), lastActivityAt: hoursAgo(76 * 24) },
+ { id: "r27", name: "Journal entry testing", eng: "AUD-NPM-Dec312025", createdAt: new Date(2026, 4, 5, 15, 6), lastActivityAt: hoursAgo(78 * 24) },
+ { id: "r28", name: "Allowance for doubtful accounts", eng: "AUD-US-Dec312024", createdAt: new Date(2026, 4, 4, 10, 23), lastActivityAt: hoursAgo(80 * 24) },
 ];
 
 const formatRelative = (d: Date) => {
@@ -1584,6 +1604,7 @@ export function AskLukaOverlay({
  // Left panel: collapsed to the icon rail unless the user pinned it open (remembered for the session)
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(() => !readRailPinned());
  const [showAllRecents, setShowAllRecents] = useState(false);
+ const [recentsFit, setRecentsFit] = useState(8);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
@@ -3013,6 +3034,26 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // In Focus the preview takes the middle area; the rail drops to its icon strip
  // (the pinned/collapsed preference itself is kept for when Focus ends).
  const railCollapsed = threadsSidebarCollapsed || (previewActive && previewView === "focus");
+ // Recents shows as many rows as fit above Show more (rows are one height; at least one row)
+ const reelRef = useRef<HTMLDivElement>(null);
+ useLayoutEffect(() => {
+ const measure = () => {
+ const list = railCollapsed ? flyListRef.current : reelRef.current;
+ if (!list) return;
+ const head = list.querySelector<HTMLElement>('[data-sec="recents"]');
+ if (!head) return;
+ const row = head.nextElementSibling as HTMLElement | null;
+ const rowH = row?.offsetHeight || 40;
+ const top = head.getBoundingClientRect().bottom - list.getBoundingClientRect().top + list.scrollTop;
+ const fit = Math.max(1, Math.floor((list.clientHeight - top - 4) / rowH));
+ setRecentsFit((v) => (v === fit ? v : fit));
+ };
+ measure();
+ const ro = new ResizeObserver(measure);
+ const list = railCollapsed ? flyListRef.current : reelRef.current;
+ if (list) ro.observe(list);
+ return () => ro.disconnect();
+ });
 
  const clearRailTimers = () => {
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
@@ -3166,7 +3207,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  && (!railClient || clientOfEng(t.eng) === railClient);
  const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
  const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
- const visibleRecents = q || filtering || showAllRecents ? recents : recents.slice(0, 8);
+ const visibleRecents = q || filtering || showAllRecents ? recents : recents.slice(0, recentsFit);
  const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
  if (filtering && pinned.length === 0 && recents.length === 0) return <div className="la-empty-note" role="status">No chats found</div>;
  return (
@@ -3207,15 +3248,25 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {!q && engFilter && pinned.length === 0 && recents.length === 0 && (
  <div className="la-empty-note">No threads for this engagement yet</div>
  )}
- {!q && !filtering && recents.length > 8 && (
- <button type="button" className="la-show-more" onClick={() => setShowAllRecents((v) => !v)}>
- <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: "transform .2s" }} />
- {showAllRecents ? "Show less" : "Show more"}
- </button>
- )}
  </>
  );
  })();
+ // Show more sits under the list, directly above the footer, and never scrolls away.
+ // Collapsed: Recents shows as many rows as fit. Expanded: the full list scrolls; the button stays put.
+ const recentsTotal = (() => {
+ const q = (LUKA_EXTRAS ? threadSearch : railQuery).trim();
+ if (q || (!LUKA_EXTRAS && (!!railRange || !!railClient))) return 0;
+ const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
+ return recentThreads.filter((t) => !engFilter || !t.eng || t.eng === engFilter).length;
+ })();
+ const renderShowMore = () => (showAllRecents || recentsTotal > recentsFit) ? (
+ <div className="la-more-bar">
+ <button type="button" className="la-show-more" aria-expanded={showAllRecents} onClick={() => setShowAllRecents((v) => !v)}>
+ <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: reduceMotion ? undefined : "transform .2s" }} />
+ {showAllRecents ? "Show less" : "Show more"}
+ </button>
+ </div>
+ ) : null;
 
  /* ─── Threads / Workspace switch in the left menu. A: icons only, B: icon + short label ─── */
  const switchVariant = useMemo(() => lukaSwitchVariant(), []);
@@ -3902,9 +3953,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ) : null}
  </div>
 
- <div className="la-reel">
+ <div className={cn("la-reel", !showAllRecents && "is-fit")} ref={reelRef}>
  {renderThreadList()}
  </div>
+ {renderShowMore()}
 
  <div className="la-rail-foot">
  {/* LUKA_EXTRAS: usage row and popover */}
@@ -4067,9 +4119,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </div>
  </div>
- <div className="la-fly-list la-fly-fade" ref={flyListRef}>
+ <div className={cn("la-fly-list la-fly-fade", !showAllRecents && "is-fit")} ref={flyListRef}>
  <div className="la-fly-list-in">{renderThreadList()}</div>
  </div>
+ {railPeek && <div className="la-fly-more">{renderShowMore()}</div>}
  <div className="la-fly-foot">
  {/* Collapsed strip: B keeps its gauge icon; A's meter needs the full menu width */}
  {!LUKA_EXTRAS && renderFootIcons(true)}
