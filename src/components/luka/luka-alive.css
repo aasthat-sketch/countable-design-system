@@ -2745,7 +2745,7 @@
 
 /* ---------- Message actions (frame build) ----------
    Luka's replies: Copy · Feedback · Read aloud · Report a bug, always shown, left-aligned.
-   Your prompts: time · Copy · Save prompt · Edit, right-aligned; fades in on hover or focus, space always reserved.
+   Your prompts: time · Copy · Save prompt · Edit, right-aligned; fades in over the prompt zone or on focus, space always reserved.
    16px icons at 1.5 stroke in 28px rounded squares, 4px apart, 8px under the message. No borders. */
 .luka-alive.luka-alive.luka-alive .la-msg-acts.is-luka,
 .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user {
@@ -2758,12 +2758,15 @@
   transition: opacity 150ms var(--la-ease);
 }
 /* Over the prompt or its row, keyboard focus in the row, or held open by its menu, editor or toast */
-.luka-alive.luka-alive.luka-alive .la-msg:has(> .la-msg-u:hover) > .la-msg-acts.is-user,
+.luka-alive.luka-alive.luka-alive .la-msg-zone.is-hot > .la-msg-acts.is-user,
 .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user:hover,
 .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user:focus-within,
 .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user.is-pinned { opacity: 1; pointer-events: auto; }
-/* The row's own hit area keeps it open while the pointer moves down from the prompt */
-.luka-alive.luka-alive.luka-alive .la-msg:has(> .la-msg-u:hover) > .la-msg-acts.is-user { pointer-events: auto; }
+/* One hover zone: the prompt, the gap and the row (PromptZone adds is-hot; it drops 300ms after the pointer leaves).
+   The zone is as wide as the prompt or the row, whichever is wider, and keeps the prompt's 80% limit. */
+.luka-alive .la-msg-zone { display: flex; flex-direction: column; align-items: flex-end; max-width: 80%; }
+.luka-alive .la-msg-zone > .la-msg-u { max-width: 100%; }
+.luka-alive .la-msg-zone.is-editing { width: 100%; max-width: 100%; }
 @media (hover: none) { .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user { opacity: 1; pointer-events: auto; } }
 @media (prefers-reduced-motion: reduce) { .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user { transition: none; } }
 .luka-alive.luka-alive.luka-alive .la-msg-time { font-size: 12px; line-height: 16px; color: var(--la-muted, #7d8288); margin-right: 4px; white-space: nowrap; }

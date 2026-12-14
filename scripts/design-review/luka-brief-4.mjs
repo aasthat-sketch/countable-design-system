@@ -136,5 +136,43 @@ if (SEC === "4") {
   await p.locator(".luka-dev [role=radiogroup][aria-label='Share'] button", { hasText: "On" }).click(); await p.waitForTimeout(300);
   out.shareOn = await L('.la-bar-r [aria-label="Share thread"]').count();
 }
+if (SEC === "5") {
+  await openBankThread();
+  const zone = L(".la-msg-zone").filter({ hasText: "Draft the reconciliation workpaper" }).first();
+  await zone.scrollIntoViewIfNeeded(); await away(); await p.waitForTimeout(400);
+  const row = zone.locator(".la-msg-acts.is-user");
+  const op = () => row.evaluate((e) => getComputedStyle(e).opacity);
+  out.rest = await op();
+  const bub = await zone.locator(".la-msg-u").boundingBox(); const edit = await row.locator('[aria-label="Edit"]').boundingBox();
+  // Bubble -> straight down through the gap -> left along the row to Edit
+  await p.mouse.move(bub.x + bub.width / 2, bub.y + bub.height / 2, { steps: 4 }); await p.waitForTimeout(250);
+  const samples = [];
+  const path = [[edit.x + edit.width / 2, bub.y + bub.height + 4], [edit.x + edit.width / 2, edit.y - 2], [edit.x + edit.width / 2, edit.y + edit.height / 2]];
+  for (const [x, y] of path) { await p.mouse.move(x, y, { steps: 6 }); await p.waitForTimeout(120); samples.push(await op()); }
+  out.alongPath = samples;
+  await p.waitForTimeout(400);
+  out.onEdit = { opacity: await op(), hit: await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("button")?.getAttribute("aria-label"), [edit.x + edit.width / 2, edit.y + edit.height / 2]) };
+  await shot("1-pointer-on-edit", { x: bub.x - 220, y: bub.y - 30, width: bub.width + 260, height: bub.height + 110 });
+  // Leave the zone: still visible at 150ms, hidden after 300ms
+  await p.mouse.move(bub.x - 200, edit.y + 60); await p.waitForTimeout(150); out.leave150 = await op();
+  await p.waitForTimeout(500); out.leave650 = await op();
+  // Come back within 300ms cancels the hide
+  await p.mouse.move(edit.x + 4, edit.y + 4); await p.waitForTimeout(200);
+  await p.mouse.move(bub.x - 200, edit.y + 60); await p.waitForTimeout(150);
+  await p.mouse.move(bub.x + 10, bub.y + 10); await p.waitForTimeout(500); out.cameBack = await op();
+  // Time stays reachable
+  const t = await row.locator("time").boundingBox().catch(() => null);
+  out.timeHit = t && await p.evaluate(([x, y]) => document.elementFromPoint(x, y)?.tagName, [t.x + t.width / 2, t.y + t.height / 2]);
+  // Keyboard focus shows the row
+  await away(); await p.waitForTimeout(700); out.away = await op();
+  await row.locator("button").first().focus(); await p.waitForTimeout(250); out.keyboardFocus = await op();
+  await p.keyboard.press("Tab"); await p.waitForTimeout(200); out.tabToSave = { opacity: await op(), focused: await p.evaluate(() => document.activeElement?.getAttribute("aria-label")) };
+  await shot("2-keyboard-focus", { x: bub.x - 220, y: bub.y - 30, width: bub.width + 260, height: bub.height + 110 });
+  // The editor still opens at full width, and the row stays visible while editing
+  await row.locator('[aria-label="Edit"]').click(); await p.waitForTimeout(400); await away(); await p.waitForTimeout(500);
+  out.editing = { editorW: (await L(".la-msg-edit").first().boundingBox()).width, rowOpacity: await L(".la-msg-zone.is-editing .la-msg-acts.is-user").evaluate((e) => getComputedStyle(e).opacity) };
+  await shot("3-editing");
+  await p.keyboard.press("Escape");
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

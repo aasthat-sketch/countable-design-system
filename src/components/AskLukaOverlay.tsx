@@ -1094,6 +1094,22 @@ const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: str
  </div>
  );
 };
+/* Your prompt and its action row: one hover zone (bubble, the gap and the row). Leaving the zone hides the row
+   after 300ms; coming back within that time keeps it. */
+const PromptZone = ({ editing, children }: { editing?: boolean; children: React.ReactNode }) => {
+ const [hot, setHot] = useState(false);
+ const timer = useRef<number | undefined>(undefined);
+ useEffect(() => () => window.clearTimeout(timer.current), []);
+ return (
+ <div
+ className={cn("la-msg-zone", hot && "is-hot", editing && "is-editing")}
+ onPointerEnter={() => { window.clearTimeout(timer.current); setHot(true); }}
+ onPointerLeave={() => { window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setHot(false), 300); }}
+ >
+ {children}
+ </div>
+ );
+};
 /* Inline prompt editor: Cancel and Send (Send replaces the prompt and regenerates the reply) */
 const PromptEditor = ({ initial, onCancel, onSend, busy }: { initial: string; onCancel: () => void; onSend: (t: string) => void; busy?: boolean }) => {
  const [v, setV] = useState(initial);
@@ -5286,6 +5302,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  transition={{ duration: 0.25 }}
  className="la-msg flex flex-col items-end"
  >
+ <PromptZone editing={editingPrompt === `a:${i}`}>
  {editingPrompt === `a:${i}` ? (
  <PromptEditor initial={msg.text} busy={aiConversationTyping} onCancel={() => setEditingPrompt(null)}
  onSend={(t) => { setEditingPrompt(null); setAiConversation((prev) => prev.slice(0, i)); handleInitialAiChip(t); }} />
@@ -5296,6 +5313,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  <UserMsgActions text={msg.text} saved={savedPrompts.includes(msg.text.trim())} onSave={() => toggleSavedPrompt(msg.text)}
  onEdit={() => setEditingPrompt(`a:${i}`)} pinned={editingPrompt === `a:${i}`} />
+ </PromptZone>
  </motion.div>
  )}
  {msg.role === "luka" && msg.chips?.length && i === lastChipsIdx && !aiConversationTyping && (
@@ -5362,11 +5380,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {m.refs.map((ref) => <span key={ref} className="la-ref"><FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}</span>)}
  </div>
  )}
+ <PromptZone editing={editingPrompt === `t:${railThread?.id}:${i}`}>
  {editingPrompt === `t:${railThread?.id}:${i}` ? (
  <PromptEditor initial={m.text} busy={!!(railThread && demoRuns[railThread.id])} onCancel={() => setEditingPrompt(null)} onSend={(t) => resendEdited(i, t)} />
  ) : <div className="la-msg-u">{m.text}</div>}
  <UserMsgActions text={m.text} at={m.at ?? railThread?.createdAt?.getTime()} saved={savedPrompts.includes(m.text.trim())} onSave={() => toggleSavedPrompt(m.text)}
  onEdit={() => setEditingPrompt(`t:${railThread?.id}:${i}`)} pinned={editingPrompt === `t:${railThread?.id}:${i}`} />
+ </PromptZone>
  </div>
  ) : m.role === "stopped" ? (
  LUKA_EXTRAS ? <div key={i} className="la-run-note">Stopped after {m.after}s</div>
