@@ -50,7 +50,6 @@ import {
  PlusCircle,
  Pin,
  ChevronsLeft,
- ChevronsRight,
  Database,
  Wand2,
  Loader2,
@@ -6273,15 +6272,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-doc-ctl" role="group" aria-label="Document panel">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-doc-btn" aria-label="Collapse document" onClick={collapsePreview}>
- {/* Chevrons, so collapsing never looks like Close file (panel-close icon) */}
- <ChevronsRight size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse document</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
  <button
  type="button"
  className={cn("la-doc-btn", previewView === "focus" && "is-on")}
@@ -6296,11 +6286,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-doc-btn" aria-label="Close file" onClick={closeFilePreview}>
+ {/* The one collapse: the panel folds to the slim tab on Luka's right edge (the tab or a document card reopens it) */}
+ <button type="button" className="la-doc-btn" aria-label="Collapse panel" onClick={collapsePreview}>
  <PanelRightClose size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close file</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse panel</p></TooltipContent>
  </Tooltip>
  </div>
  )}

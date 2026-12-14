@@ -72,5 +72,31 @@ if (SEC === "2") {
   await shot("5-collapsed", { x: 700, y: 50, width: 600, height: 500 });
   await pinRail(); out.reopenW = (await box(".la-rail")).w;
 }
+const openBankThread = async () => {
+  await open("/dashboard"); await pinRail();
+  await L(".la-rail").getByText("Bank Reconciliation: October 2026").first().click(); await p.waitForTimeout(1500); await away();
+};
+const openCard = async (name = "Bank statement") => { const c = L(".la-file-card").filter({ hasText: name }).first(); await c.scrollIntoViewIfNeeded(); await c.click(); await p.waitForTimeout(900); };
+const pane = () => p.evaluate(() => { const el = document.querySelector(".luka-alive .la-file-pane"); return el && { cls: el.className.replace("la-file-pane ", ""), w: Math.round(el.getBoundingClientRect().width) }; });
+if (SEC === "3") {
+  await openBankThread(); await L('[aria-label="Expand Luka"]').click(); await p.waitForTimeout(600); await openCard();
+  out.open = await pane();
+  out.headerButtons = await L(".la-file-pane").first().locator("button[aria-label]").evaluateAll((els) => els.filter((e) => e.offsetParent).map((e) => e.getAttribute("aria-label")));
+  const hdr = await L(".la-file-pane").first().boundingBox();
+  await shot("1-header", { x: hdr.x, y: hdr.y, width: hdr.width, height: 80 });
+  await L('.la-doc-btn[aria-label="Collapse panel"]').hover(); await p.waitForTimeout(700);
+  out.tip = await p.locator("[role=tooltip]").first().textContent().catch(() => null);
+  await shot("2-collapse-hover", { x: hdr.x, y: hdr.y, width: hdr.width, height: 110 });
+  await L('.la-doc-btn[aria-label="Collapse panel"]').click(); await p.waitForTimeout(600); await away();
+  out.collapsed = await pane();
+  await shot("3-collapsed-tab");
+  await openCard(); out.reopenedByCard = await pane();
+  // Drag-to-minimum still collapses to the tab
+  const d = await L(".la-split-div").first().boundingBox();
+  await p.mouse.move(d.x, d.y + 300); await p.mouse.down(); await p.mouse.move(d.x + 600, d.y + 300, { steps: 8 }); await p.waitForTimeout(150);
+  out.dragLimit = await L(".la-split-div").first().getAttribute("class");
+  await p.mouse.up(); await p.waitForTimeout(600); out.afterDragRelease = await pane();
+  await shot("4-after-drag-collapse");
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();
