@@ -66,5 +66,25 @@ if (SEC === "2") {
     await p.mouse.move(900, 450); await p.mouse.up(); await p.waitForTimeout(200);
   }
 }
+if (SEC === "3") {
+  await open("/dashboard");
+  const t = L("textarea").last(); await t.click(); await t.fill("Reconcile the bank account for October"); await p.keyboard.press("Enter");
+  await L(".la-msg-acts.is-luka").first().waitFor({ timeout: 15000 }); await p.waitForTimeout(800);
+  for (const [v, name] of [["flag", "Flag"], ["message", "Message-alert"], ["circle", "Circle-alert"]]) {
+    await p.locator(".luka-dev [role=radiogroup][aria-label='Report icon'] button", { hasText: name }).click(); await p.waitForTimeout(250);
+    const row = L(".la-msg-acts.is-luka").last(); const btn = row.locator('[aria-label="Report a problem"]');
+    await btn.hover(); await p.waitForTimeout(700);
+    const tip = await p.locator(".la-tooltip").last().innerText().catch(() => null);
+    const icon = await btn.locator("svg").evaluate((e) => ({ cls: e.getAttribute("class"), w: getComputedStyle(e).width, sw: getComputedStyle(e).strokeWidth, color: getComputedStyle(e).color }));
+    const sib = await row.locator('[aria-label="Read aloud"] svg').evaluate((e) => ({ w: getComputedStyle(e).width, sw: getComputedStyle(e).strokeWidth }));
+    out[v] = { tip, icon, sibling: sib, btn: await btn.evaluate((e) => [getComputedStyle(e).width, getComputedStyle(e).height]) };
+    const r = await row.boundingBox();
+    await shot(`${v}`, { x: r.x - 8, y: r.y - 8, width: 260, height: r.height + 52 });
+    await away(); await p.waitForTimeout(300);
+  }
+  await L(".la-msg-acts.is-luka").last().locator('[aria-label="Report a problem"]').click(); await p.waitForTimeout(400);
+  out.popover = await p.locator(".la-act-pop").getAttribute("aria-label");
+  await shot("popover");
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

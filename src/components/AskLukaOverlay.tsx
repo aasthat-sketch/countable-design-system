@@ -77,7 +77,9 @@ import {
  ThumbsUp,
  ThumbsDown,
  Volume2,
- Bug,
+ Flag,
+ MessageSquareWarning,
+ CircleAlert,
  BookPlus,
  BookCheck,
  PanelRight,
@@ -908,6 +910,10 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  const [bugOpen, setBugOpen] = useState(false);
  const [bugText, setBugText] = useState("");
  const [bugSent, setBugSent] = useState(false);
+ // Report icon: three options behind the dev switch (Flag by default)
+ const [reportIcon, setReportIcon] = useState(() => getLukaDev().report);
+ useEffect(() => subscribeLukaDev((s) => setReportIcon(s.report)), []);
+ const ReportIcon = reportIcon === "message" ? MessageSquareWarning : reportIcon === "circle" ? CircleAlert : Flag;
  const fbBtn = useRef<HTMLButtonElement>(null);
  useEffect(() => () => { if (speaking) window.speechSynthesis?.cancel(); }, [speaking]);
  const speak = () => {
@@ -969,10 +975,10 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  </ActBtn>
  <PopoverPrimitive.Root open={bugOpen} onOpenChange={(o) => { setBugOpen(o); if (!o) { setBugText(""); setBugSent(false); } }}>
  <PopoverPrimitive.Trigger asChild>
- <ActBtn label="Report a bug" on={bugOpen}><Bug size={16} strokeWidth={1.5} /></ActBtn>
+ <ActBtn label="Report a problem" on={bugOpen}><ReportIcon size={16} strokeWidth={1.5} /></ActBtn>
  </PopoverPrimitive.Trigger>
  <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={16} className="la-usage-pop la-act-pop" aria-label="Report a bug">
+ <PopoverPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={16} className="la-usage-pop la-act-pop" aria-label="Report a problem">
  {bugSent ? (
  <p className="la-act-pop-done" role="status">Thanks, we'll look into it.</p>
  ) : (

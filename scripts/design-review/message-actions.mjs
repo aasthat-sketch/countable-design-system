@@ -52,7 +52,7 @@ out.reading = await row.locator("button").nth(2).getAttribute("aria-label");
 await row.locator("button").nth(2).click(); await p.waitForTimeout(200);
 out.afterStop = await row.locator("button").nth(2).getAttribute("aria-label");
 // Bug popover
-await row.locator('[aria-label="Report a bug"]').click(); await p.waitForTimeout(400);
+await row.locator('[aria-label="Report a problem"]').click(); await p.waitForTimeout(400);
 out.bugLabel = await p.locator(".la-act-pop .la-act-pop-label").innerText();
 await p.keyboard.type("Balance column is off by one row");
 await shot("3-bug-popover");
