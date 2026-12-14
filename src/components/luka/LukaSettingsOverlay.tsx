@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getLukaPrefs, setLukaPrefs, type LukaPrefs } from "@/components/luka/lukaPrefs";
+import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
+import { useThemeContext } from "@/contexts/ThemeContext";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -70,7 +72,7 @@ interface LukaSettingsOverlayProps {
  container?: HTMLElement | null;
 }
 
-type TabKey = "general" | "usage" | "capabilities" | "help";
+type TabKey = "general" | "appearance" | "usage" | "capabilities" | "help";
 
 const TABS: { key: TabKey; label: string }[] = [
  { key: "general", label: "General" },
@@ -2169,9 +2171,138 @@ const HelpLinks = () => (
 );
 const DIALOG_TABS: { key: TabKey; label: string }[] = [
  { key: "general", label: "General" },
+ { key: "appearance", label: "Appearance" },
  { key: "usage", label: "Usage" },
  { key: "help", label: "Help & feedback" },
 ];
+
+/* ─── Dialog build (frame): General · Appearance · Usage · Help & feedback ─── */
+const usePrefs = () => {
+ const [prefs, setPrefs] = useState<LukaPrefs>(() => getLukaPrefs());
+ const update = (patch: Partial<LukaPrefs>) => { setLukaPrefs(patch); setPrefs((p) => ({ ...p, ...patch })); };
+ return [prefs, update] as const;
+};
+const PrefRow = ({ id, title, sub, first, children }: { id: string; title: string; sub: string; first?: boolean; children: React.ReactNode }) => (
+ <div className={cn("flex items-center justify-between gap-6", first ? "pb-4" : "py-4")} style={first ? undefined : { borderTop: "1px solid hsl(220 20% 94%)" }}>
+ <div className="min-w-0">
+ <div id={id} className="text-[13px] font-semibold" style={{ color: "hsl(222 35% 14%)" }}>{title}</div>
+ <div className="text-[12px]" style={{ color: "hsl(222 15% 50%)" }}>{sub}</div>
+ </div>
+ <span className="shrink-0 inline-flex">{children}</span>
+ </div>
+);
+const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const DialogGeneralTab = () => {
+ const [prefs, update] = usePrefs();
+ return (
+ <div className="space-y-5">
+ <Section title="Left panel" description="Chats and workspaces.">
+ <PrefRow id="lp-rail" first title="When Luka opens" sub="Pin the panel any time to keep it open.">
+ <Segmented label="Left panel when Luka opens" value={prefs.rail} onChange={(rail) => update({ rail })} options={[{ value: "collapsed", label: "Collapsed" }, { value: "open", label: "Open" }]} />
+ </PrefRow>
+ </Section>
+ <Section title="Right panel" description="Files Luka opens beside the chat.">
+ <PrefRow id="rp-width" first title="Default width" sub="Drag the panel edge to resize it.">
+ <Segmented label="Right panel default width" value={prefs.panelWidth} onChange={(panelWidth) => update({ panelWidth })} options={[{ value: "narrow", label: "Narrow" }, { value: "medium", label: "Medium" }, { value: "wide", label: "Wide" }]} />
+ </PrefRow>
+ <PrefRow id="rp-auto" title="Open files automatically" sub="Show a file as soon as Luka makes it.">
+ <Toggle labelledBy="rp-auto" checked={prefs.autoOpenFiles} onChange={(autoOpenFiles) => update({ autoOpenFiles })} />
+ </PrefRow>
+ </Section>
+ <Section title="Message box" description="How you write to Luka.">
+ <PrefRow id="mb-send" first title="Send with" sub={prefs.sendKey === "enter" ? "Shift+Enter adds a new line." : "Enter adds a new line."}>
+ <Segmented label="Send with" value={prefs.sendKey} onChange={(sendKey) => update({ sendKey })} options={[{ value: "enter", label: "Enter" }, { value: "mod-enter", label: isMac ? "⌘ + Enter" : "Ctrl + Enter" }]} />
+ </PrefRow>
+ <PrefRow id="mb-sugg" title="Show suggestions" sub="Next steps after Luka replies.">
+ <Toggle labelledBy="mb-sugg" checked={prefs.suggestions} onChange={(suggestions) => update({ suggestions })} />
+ </PrefRow>
+ </Section>
+ </div>
+ );
+};
+// The two accents for review: today's purple, and the original blue-to-magenta gradient
+const ACCENTS: { value: LukaPrefs["accent"]; label: string; swatch: string }[] = [
+ { value: "purple", label: "Purple", swatch: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)" },
+ { value: "gradient", label: "Blue to magenta", swatch: "linear-gradient(90deg, #1C63A6 0%, #7A31D8 100%)" },
+];
+const AppearanceTab = () => {
+ const [prefs, update] = usePrefs();
+ const { setTheme } = useThemeContext();
+ const applyTheme = (theme: LukaPrefs["theme"]) => {
+ update({ theme });
+ setTheme(theme === "system" ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light") : theme);
+ };
+ useEffect(() => {
+ if (prefs.theme !== "system") return;
+ const mq = window.matchMedia("(prefers-color-scheme: dark)");
+ const on = (e: MediaQueryListEvent) => setTheme(e.matches ? "dark" : "light");
+ mq.addEventListener("change", on);
+ return () => mq.removeEventListener("change", on);
+ }, [prefs.theme, setTheme]);
+ return (
+ <div className="space-y-5">
+ <Section title="Theme" description="Light, dark, or your device's setting.">
+ <PrefRow id="ap-theme" first title="Light or dark" sub="Applies across Countable.">
+ <Segmented label="Theme" value={prefs.theme} onChange={applyTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Match system" }]} />
+ </PrefRow>
+ </Section>
+ <Section title="Luka accent" description="The colour of Luka's button.">
+ <div role="radiogroup" aria-label="Luka accent" className="flex gap-3">
+ {ACCENTS.map((a) => {
+ const on = prefs.accent === a.value;
+ return (
+ <button key={a.value} type="button" role="radio" aria-checked={on} onClick={() => update({ accent: a.value })}
+ className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+ style={{ border: `1px solid ${on ? "hsl(222 35% 14%)" : "hsl(220 20% 88%)"}`, background: "hsl(0 0% 100%)" }}>
+ <span aria-hidden="true" className="h-8 w-8 rounded-full shrink-0" style={{ background: a.swatch }} />
+ <span className="text-[13px] font-medium" style={{ color: "hsl(222 35% 14%)" }}>{a.label}</span>
+ {on && <Check size={14} className="ml-1" aria-hidden="true" />}
+ </button>
+ );
+ })}
+ </div>
+ </Section>
+ </div>
+ );
+};
+// Demo usage. Bars: purple under 60%, amber 60–85%, red 85%+ (the same levels as the usage dial)
+const USAGE_ROWS = [
+ { key: "me", title: "My usage", used: 62, reset: "Resets daily at 12:00 AM" },
+ { key: "firm", title: "Firm usage", used: 25, reset: "Resets Jan 1" },
+];
+const usageLevel = (pct: number) => (pct >= 85 ? "hsl(var(--destructive))" : pct >= 60 ? "hsl(var(--connection-warning))" : "#5B5FDB");
+const DialogUsageTab = () => {
+ const [role, setRole] = useState(() => getLukaDev().role);
+ useEffect(() => subscribeLukaDev((d) => setRole(d.role)), []);
+ return (
+ <div className="space-y-5">
+ <Section title="Usage" description="How much of your limits you've used.">
+ <div className="-mt-2 space-y-5">
+ {USAGE_ROWS.map((r) => (
+ <div key={r.key}>
+ <div className="flex items-baseline justify-between mb-2">
+ <span id={`us-${r.key}`} className="text-[13px] font-semibold" style={{ color: "hsl(222 35% 14%)" }}>{r.title}</span>
+ <span className="text-[12px] tabular-nums" style={{ color: "hsl(222 15% 45%)" }}>{r.used}% used</span>
+ </div>
+ <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}
+ role="meter" aria-labelledby={`us-${r.key}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.used} aria-valuetext={`${r.used}% used. ${r.reset}`}>
+ <div className="h-full rounded-full" style={{ width: `${r.used}%`, background: usageLevel(r.used) }} />
+ </div>
+ <div className="text-[12px] mt-1.5" style={{ color: "hsl(222 15% 50%)" }}>{r.reset}</div>
+ </div>
+ ))}
+ </div>
+ </Section>
+ {role === "super-admin" && (
+ <div className="flex justify-end">
+ <a href="#billing" onClick={(e) => e.preventDefault()} className="inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm" style={{ color: "hsl(222 35% 14%)" }}>
+ Manage billing <ChevronRight size={14} aria-hidden="true" />
+ </a>
+ </div>
+ )}
+ </div>
+ );
+};
 
 const LukaSettingsOverlay = ({
  open,
@@ -2240,7 +2371,7 @@ const LukaSettingsOverlay = ({
  </TabsList>
  {/* Tabs crossfade (opacity, 150ms ease-out); each scrolls on its own, so the modal never changes size */}
  <div ref={scrollRef} className="relative min-w-0 flex-1">
- {([["general", <GeneralTab key="g" />], ["usage", <UsageTab key="u" />], ["help", <HelpLinks key="h" />]] as const).map(([v, body]) => (
+ {([["general", <DialogGeneralTab key="g" />], ["appearance", <AppearanceTab key="a" />], ["usage", <DialogUsageTab key="u" />], ["help", <HelpLinks key="h" />]] as const).map(([v, body]) => (
  <TabsContent
  key={v}
  value={v}

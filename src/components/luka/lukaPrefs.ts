@@ -6,12 +6,32 @@ export type LukaPrefs = {
   mode: "threads" | "workspace";
   /** Inside an engagement, set the engagement picker to it automatically */
   autoFilter: boolean;
+  /** Left panel when Luka opens (until pinned or unpinned in the session) */
+  rail: "open" | "collapsed";
+  /** Right (file) panel default width */
+  panelWidth: "narrow" | "medium" | "wide";
+  /** Open files Luka makes in the right panel automatically (stored; demo) */
+  autoOpenFiles: boolean;
+  /** Message box: Enter sends, or Cmd/Ctrl+Enter sends (Enter adds a line) */
+  sendKey: "enter" | "mod-enter";
+  /** Show suggestions after Luka replies (stored; demo) */
+  suggestions: boolean;
+  /** Appearance: theme (drives the platform's existing light/dark theme) */
+  theme: "light" | "dark" | "system";
+  /** Appearance: Luka accent, for review: current purple or the original blue-to-magenta gradient */
+  accent: "purple" | "gradient";
 };
 
 const KEY = "luka-prefs-v1";
 /** Luka's remembered window state (see AskLukaOverlay) */
 const LAST_KEY = "luka-last-v1";
-const DEFAULTS: LukaPrefs = { size: "side", mode: "threads", autoFilter: true };
+const DEFAULTS: LukaPrefs = {
+  size: "side", mode: "threads", autoFilter: true,
+  rail: "collapsed", panelWidth: "medium", autoOpenFiles: true, sendKey: "enter", suggestions: true,
+  theme: "light", accent: "purple",
+};
+/** Chat share of Luka's width beside the file panel, per default width (the panel never goes under 320px) */
+export const panelChatPct = (w: LukaPrefs["panelWidth"]) => (w === "narrow" ? 100 : w === "wide" ? 35 : 45);
 const listeners = new Set<(p: LukaPrefs) => void>();
 
 export const getLukaPrefs = (): LukaPrefs => {

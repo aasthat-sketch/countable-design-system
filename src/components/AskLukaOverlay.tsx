@@ -116,7 +116,7 @@ import {
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
-import { getLukaPrefs, subscribeLukaPrefs } from "@/components/luka/lukaPrefs";
+import { getLukaPrefs, subscribeLukaPrefs, panelChatPct } from "@/components/luka/lukaPrefs";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -1339,7 +1339,8 @@ function PBCEditableContent({
 }
 
 const RAIL_PIN_KEY = "luka-rail-pinned";
-const readRailPinned = () => { try { return sessionStorage.getItem(RAIL_PIN_KEY) === "1"; } catch { return false; } };
+// The pin is remembered for the session; before that, Settings › Left panel decides
+const readRailPinned = () => { try { const v = sessionStorage.getItem(RAIL_PIN_KEY); return v === null ? getLukaPrefs().rail === "open" : v === "1"; } catch { return false; } };
 const writeRailPinned = (on: boolean) => { try { sessionStorage.setItem(RAIL_PIN_KEY, on ? "1" : "0"); } catch { /* ignore */ } };
 
 export function AskLukaOverlay({
@@ -1399,7 +1400,9 @@ export function AskLukaOverlay({
  const preDocRailCollapsed = useRef<boolean | null>(null);
  const filePaneRef = useRef<HTMLElement | null>(null);
  const [savedFiles, setSavedFiles] = useState<Record<string, true>>({});
- const [splitChatPct, setSplitChatPct] = useState(LUKA_EXTRAS ? 40 : 45);
+ // Default split: Settings › Right panel › Default width (frame)
+ const defaultSplitPct = () => (LUKA_EXTRAS ? 40 : panelChatPct(getLukaPrefs().panelWidth));
+ const [splitChatPct, setSplitChatPct] = useState(defaultSplitPct);
  const [splitDragging, setSplitDragging] = useState(false);
  const [splitLimit, setSplitLimit] = useState(false);
  const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -2035,7 +2038,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
  if (!showPromptWindow) {
- if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+ // Settings › Message box: Enter sends, or Cmd/Ctrl+Enter sends (then Enter adds a line)
+ const modSend = !LUKA_EXTRAS && getLukaPrefs().sendKey === "mod-enter";
+ if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && (!modSend || e.metaKey || e.ctrlKey)) {
  e.preventDefault();
  sendDemo();
  }
@@ -2508,6 +2513,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!LUKA_EXTRAS) {
  // Frame: the panel opens inside Luka's current size; maximizing stays Luka's own control
  if (preDocRailCollapsed.current === null) { preDocRailCollapsed.current = threadsSidebarCollapsed; setThreadsSidebarCollapsed(true); }
+ if (previewView === "chat") setSplitChatPct(defaultSplitPct()); // a fresh open uses Settings › Right panel › Default width
  if (previewView === "tab") setPreviewView("split");
  focusPanel();
  } else {
@@ -2711,7 +2717,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  window.removeEventListener("pointerup", up);
  if (limit) {
  setSplitLimit(false);
- setSplitChatPct(LUKA_EXTRAS ? 40 : 45); // reopens at the default width
+ setSplitChatPct(defaultSplitPct()); // reopens at the default width
  collapsePreview();
  }
  };
@@ -5749,7 +5755,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  tabIndex={previewView === "split" ? 0 : -1}
  onPointerDown={previewView === "split" ? startSplitDrag : undefined}
  onKeyDown={nudgeSplit}
- onDoubleClick={() => setSplitChatPct(LUKA_EXTRAS ? 40 : 45)}
+ onDoubleClick={() => setSplitChatPct(defaultSplitPct())}
  />
  <section
  ref={filePaneRef}

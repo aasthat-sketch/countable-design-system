@@ -17,6 +17,7 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
 import { LukaDevToggles } from "@/components/luka/LukaDevToggles";
 import { getLukaDev, subscribeLukaDev, lukaDevEnabled } from "@/components/luka/lukaDev";
+import { getLukaPrefs, subscribeLukaPrefs } from "@/components/luka/lukaPrefs";
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
 import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
@@ -34,6 +35,9 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  // Luka button state: off / on (open) / working / needs attention. A dev-only toggle can preview each one.
  const [lukaDev, setLukaDevState] = useState(() => getLukaDev());
  useEffect(() => subscribeLukaDev(setLukaDevState), []);
+ // Settings › Appearance › Luka accent (for review): current purple or the original blue-to-magenta gradient
+ const [lukaAccent, setLukaAccent] = useState(() => getLukaPrefs().accent);
+ useEffect(() => subscribeLukaPrefs((p) => setLukaAccent(p.accent)), []);
  const lukaBtn = (() => {
  const pv = lukaDevEnabled() ? lukaDev.button : "live";
  if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
@@ -166,7 +170,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Button */}
  <Button 
- className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}`}
+ className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}${lukaAccent === "gradient" ? " is-accent-gradient" : ""}`}
  onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
  aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Luka, a thread is working" : lukaBtn.attention ? "Luka, a thread needs your attention" : lukaBtn.on ? "Luka, open" : "Luka"}
  >

@@ -2745,3 +2745,7 @@
 .luka-dev-row button { height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .luka-dev-row button.is-on { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); }
 .luka-dev-row button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+/* Settings › Appearance › Luka accent: the original blue-to-magenta gradient (for review) */
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-accent-gradient,
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-accent-gradient:hover,
+.luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-accent-gradient.is-open { background: linear-gradient(90deg, #1C63A6 0%, #7A31D8 100%); }
