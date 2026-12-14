@@ -81,8 +81,8 @@ import {
  Link2,
  MessageSquareWarning,
  CircleAlert,
- BookPlus,
- BookCheck,
+ Bookmark,
+ BookmarkCheck,
  PanelRight,
  Lock,
  Bold,
@@ -1087,8 +1087,9 @@ const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: str
  <ActBtn label={copied ? "Copied" : "Copy"} tip={copied ? "Copied" : "Copy"} onClick={copy}>
  {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
  </ActBtn>
- <ActBtn label={saved ? "Prompt saved" : "Save prompt"} tip={saved ? "Saved" : "Save prompt"} on={saved} aria-pressed={saved} onClick={() => { if (!saved) setHold(true); onSave(); }}>
- {saved ? <BookCheck size={16} strokeWidth={1.5} /> : <BookPlus size={16} strokeWidth={1.5} />}
+ {/* The composer's save-prompt icon (Bookmark, 1.5 stroke) at the row's 16px; saved: BookmarkCheck, "Saved", disabled, as in the composer */}
+ <ActBtn label={saved ? "Saved" : "Save prompt"} tip={saved ? "Saved" : "Save prompt"} disabled={saved} onClick={() => { if (saved) return; setHold(true); onSave(); }}>
+ {saved ? <BookmarkCheck size={16} strokeWidth={1.5} /> : <Bookmark size={16} strokeWidth={1.5} />}
  </ActBtn>
  <ActBtn label="Edit" onClick={onEdit}><Pencil size={16} strokeWidth={1.5} /></ActBtn>
  </div>

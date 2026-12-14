@@ -2948,3 +2948,6 @@
 }
 .la-share-pop .la-share-copy:hover { background: rgba(24, 27, 31, 0.05); }
 .la-share-pop .la-share-copy:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+
+/* Save prompt, saved (frame build): the composer's saved state — dimmed and inactive */
+.luka-alive.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user .la-msg-act:disabled { opacity: 0.45; cursor: default; background: transparent; }

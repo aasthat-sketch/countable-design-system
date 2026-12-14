@@ -174,5 +174,29 @@ if (SEC === "5") {
   await shot("3-editing");
   await p.keyboard.press("Escape");
 }
+if (SEC === "6") {
+  await p.goto(`${BASE}/dashboard`); await p.evaluate(() => localStorage.removeItem("luka-saved-prompts"));
+  await openBankThread();
+  const zone = L(".la-msg-zone").filter({ hasText: "Draft the reconciliation workpaper" }).first();
+  await zone.scrollIntoViewIfNeeded();
+  const row = zone.locator(".la-msg-acts.is-user"); const btn = row.locator('[aria-label="Save prompt"]');
+  const bub = await zone.locator(".la-msg-u").boundingBox();
+  await p.mouse.move(bub.x + 20, bub.y + 10, { steps: 3 }); await p.waitForTimeout(300);
+  const bb = await btn.boundingBox(); await p.mouse.move(bb.x + 14, bb.y + 14, { steps: 4 }); await p.waitForTimeout(1000);
+  out.row = { cls: await btn.locator("svg").getAttribute("class"), size: await btn.locator("svg").evaluate((e) => [getComputedStyle(e).width, getComputedStyle(e).strokeWidth]), tip: await p.locator("[role=tooltip]", { hasText: "Save prompt" }).count() };
+  const clip = { x: bub.x - 220, y: bub.y - 30, width: bub.width + 260, height: bub.height + 110 };
+  await shot("1-save-hover", clip);
+  await btn.click(); await p.waitForTimeout(400);
+  const saved = row.locator('[aria-label="Saved"]');
+  out.saved = { cls: await saved.locator("svg").getAttribute("class"), disabled: await saved.isDisabled(), opacity: await saved.evaluate((e) => getComputedStyle(e).opacity), stored: await p.evaluate(() => localStorage.getItem("luka-saved-prompts")) };
+  await shot("2-saved", clip);
+  // The composer's icon after Enhance, for comparison
+  const t = L("textarea").last(); await t.click(); await t.fill("reconcile bank october and list the outstanding items for the auditor with amounts and dates please");
+  await L('[aria-label="Enhance your prompt with Luka"], .lc [aria-label^="Enhance"]').first().click().catch(() => {}); await p.waitForTimeout(2500);
+  const cs = L('.lc [aria-label="Save prompt"]').first();
+  out.composer = (await cs.count()) ? { cls: await cs.locator("svg").getAttribute("class"), size: await cs.locator("svg").evaluate((e) => [getComputedStyle(e).width, getComputedStyle(e).strokeWidth]) } : "not shown";
+  const comp = await L(".la-composer-wrap").first().boundingBox();
+  await shot("3-composer-enhance", { x: comp.x - 10, y: comp.y - 200, width: comp.width + 20, height: comp.height + 220 });
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();
