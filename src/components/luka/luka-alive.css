@@ -2749,3 +2749,76 @@
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-accent-gradient,
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-accent-gradient:hover,
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-accent-gradient.is-open { background: linear-gradient(90deg, #1C63A6 0%, #7A31D8 100%); }
+
+/* ---------- Message actions (frame build) ----------
+   Luka's replies: Copy · Feedback · Read aloud · Report a bug, always shown, left-aligned.
+   Your prompts: time · Copy · Save prompt · Edit, right-aligned; fades in on hover or focus, space always reserved.
+   16px icons at 1.5 stroke in 28px rounded squares, 4px apart, 8px under the message. No borders. */
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-luka,
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user {
+  display: flex; align-items: center; gap: 4px; height: 28px; margin-top: 8px;
+}
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-luka { justify-content: flex-start; opacity: 1; }
+.luka-alive.luka-alive.luka-alive .la-convo .la-reply.la-msg > .la-reply-card + .la-msg-acts.is-luka { margin-top: 8px; }
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user {
+  justify-content: flex-end; opacity: 0; pointer-events: none;
+  transition: opacity 150ms var(--la-ease);
+}
+/* Over the prompt or its row, keyboard focus in the row, or held open by its menu, editor or toast */
+.luka-alive.luka-alive.luka-alive .la-msg:has(> .la-msg-u:hover) > .la-msg-acts.is-user,
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user:hover,
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user:focus-within,
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user.is-pinned { opacity: 1; pointer-events: auto; }
+/* The row's own hit area keeps it open while the pointer moves down from the prompt */
+.luka-alive.luka-alive.luka-alive .la-msg:has(> .la-msg-u:hover) > .la-msg-acts.is-user { pointer-events: auto; }
+@media (hover: none) { .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user { opacity: 1; pointer-events: auto; } }
+@media (prefers-reduced-motion: reduce) { .luka-alive.luka-alive.luka-alive .la-msg-acts.is-user { transition: none; } }
+.luka-alive.luka-alive.luka-alive .la-msg-time { font-size: 12px; line-height: 16px; color: var(--la-muted, #7d8288); margin-right: 4px; white-space: nowrap; }
+.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts:is(.is-luka, .is-user) .la-msg-act {
+  width: 28px; min-width: 28px; height: 28px; border-radius: 8px; border: 0;
+  color: var(--la-muted, #7d8288); background: transparent;
+}
+.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts:is(.is-luka, .is-user) .la-msg-act:is(:hover, [aria-expanded="true"], [data-state="open"]) { background: var(--la-hover-bg); color: var(--la-text); }
+/* Selected (feedback given, prompt saved, reading): primary text, no tint, so it stays low-key */
+.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts:is(.is-luka, .is-user) .la-msg-act.is-on { color: var(--la-text); background: transparent; }
+.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts:is(.is-luka, .is-user) .la-msg-act.is-on:hover { background: var(--la-hover-bg); }
+.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts:is(.is-luka, .is-user) .la-msg-act > svg { width: 16px; height: 16px; stroke-width: 1.5; }
+
+/* Inline prompt editor */
+.luka-alive .la-msg-edit {
+  width: min(100%, 560px); display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px; border-radius: 12px; background: var(--la-white, #fff);
+  border: 1px solid var(--la-field-line); box-shadow: var(--la-focus);
+}
+.luka-alive .la-msg-edit textarea {
+  width: 100%; resize: none; border: 0; outline: 0; background: transparent; padding: 0;
+  font: inherit; font-size: 14px; line-height: 1.5; color: var(--la-text);
+}
+.luka-alive .la-msg-edit textarea:focus, .luka-alive .la-msg-edit textarea:focus-visible { box-shadow: none; outline: 0; border: 0; }
+.luka-alive .la-msg-edit-acts { display: flex; justify-content: flex-end; gap: 8px; }
+.luka-alive .la-msg-edit-btn {
+  height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  color: var(--la-text); background: transparent; border: 1px solid var(--la-field-line);
+}
+.luka-alive .la-msg-edit-btn:hover { background: var(--la-hover-bg); }
+.luka-alive .la-msg-edit-btn.is-pri { background: #5B5FDB; border-color: #5B5FDB; color: #fff; }
+.luka-alive .la-msg-edit-btn.is-pri:hover:not(:disabled) { filter: brightness(0.95); }
+.luka-alive .la-msg-edit-btn:disabled { opacity: 0.5; cursor: default; }
+.luka-alive .la-msg-edit-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+
+/* Feedback comment and bug report popovers (same surface as the usage popover) */
+.la-usage-pop.la-act-pop { width: 300px; padding: 10px; }
+.la-act-pop .la-act-pop-label { display: block; font-size: 13px; font-weight: 500; line-height: 18px; margin: 2px 2px 8px; }
+.la-act-pop .la-act-pop-row { display: flex; gap: 8px; align-items: center; }
+.la-act-pop .la-act-pop-input {
+  flex: 1; min-width: 0; height: 32px; padding: 0 10px; border-radius: 8px;
+  border: 1px solid #e6e7e9; font-size: 13px; color: #181b1f; background: #fff; outline: none;
+}
+.la-act-pop .la-act-pop-input:focus { border-color: #5B5FDB; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.15); }
+.la-act-pop .la-act-pop-send {
+  height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  background: #5B5FDB; color: #fff; border: 0;
+}
+.la-act-pop .la-act-pop-send:disabled { opacity: 0.5; }
+.la-act-pop .la-act-pop-send:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.3); }
+.la-act-pop .la-act-pop-done { font-size: 13px; line-height: 18px; margin: 4px 2px; }

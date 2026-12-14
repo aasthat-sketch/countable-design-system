@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, Fragment } from "react";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, Fragment, forwardRef } from "react";
 import { setLukaOpen, subscribeLukaConfig } from "@/lib/lukaOpenStore";
 import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
 import { loadEngagements, getEngagementMeta } from "@/store/engagementsStore";
@@ -74,6 +74,12 @@ import {
  HelpCircle,
  Download,
  Square,
+ ThumbsUp,
+ ThumbsDown,
+ Volume2,
+ Bug,
+ BookPlus,
+ BookCheck,
  PanelRight,
  Lock,
  Bold,
@@ -258,7 +264,7 @@ type DemoFile = { name: string; versions: string[]; pages: number; type: string;
 type DemoReply = { intro: string; cols: string[]; rows: string[][]; source: string; file?: DemoFile };
 
 type DemoMsg =
- | { role: "user"; text: string; refs?: string[] }
+ | { role: "user"; text: string; refs?: string[]; at?: number }
  | { role: "luka"; reply: DemoReply; workedFor: number }
  | { role: "stopped"; after: number; ran?: number }
  | { role: "tbmap" };
@@ -839,34 +845,185 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
  );
 };
 
-const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (t: string) => void; align?: "start" | "end" }) => {
+/* ── Message actions ──────────────────────────────────────────────────────────
+   Luka's replies: Copy · Feedback · Read aloud · Report a bug, always shown, left-aligned.
+   Your prompts: time · Copy · Save prompt · Edit, shown on hover or focus, right-aligned (space reserved). */
+const useCopy = (text: string) => {
  const [copied, setCopied] = useState(false);
  useEffect(() => {
  if (!copied) return;
  const t = window.setTimeout(() => setCopied(false), 1500);
  return () => window.clearTimeout(t);
  }, [copied]);
- const copy = () => {
- navigator.clipboard?.writeText(text).then(() => setCopied(true), () => toast.error("Couldn't copy"));
+ const copy = () => { navigator.clipboard?.writeText(text).then(() => setCopied(true), () => toast.error("Couldn't copy")); };
+ return [copied, copy] as const;
+};
+const ActBtn = forwardRef<HTMLButtonElement, { label: string; tip?: string; on?: boolean; children: React.ReactNode } & React.ButtonHTMLAttributes<HTMLButtonElement>>(
+ ({ label, tip, on, children, className, ...rest }, ref) => (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button ref={ref} type="button" className={cn("la-msg-act", on && "is-on", className)} aria-label={label} {...rest}>{children}</button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>{tip ?? label}</p></TooltipContent>
+ </Tooltip>
+ ));
+ActBtn.displayName = "ActBtn";
+/* One thumbs icon (up and down together), drawn from the icon set's own thumbs at 60% */
+const ThumbsBoth = () => (
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" className="lucide" aria-hidden="true">
+ <g transform="translate(-0.5 0) scale(0.6)" strokeWidth={2.5}><path d="M7 10v12" /><path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" /></g>
+ <g transform="translate(10 10.2) scale(0.6)" strokeWidth={2.5}><path d="M17 14V2" /><path d="M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z" /></g>
+ </svg>
+);
+// Read aloud: one message at a time (browser speech)
+let lukaSpeakingStop: (() => void) | null = null;
+const LukaMsgActions = ({ text }: { text: string }) => {
+ const [copied, copy] = useCopy(text);
+ const [fb, setFb] = useState<null | "good" | "bad">(null);
+ const [fbOpen, setFbOpen] = useState(false);
+ const [fbNote, setFbNote] = useState("");
+ const [speaking, setSpeaking] = useState(false);
+ const [bugOpen, setBugOpen] = useState(false);
+ const [bugText, setBugText] = useState("");
+ const [bugSent, setBugSent] = useState(false);
+ const fbBtn = useRef<HTMLButtonElement>(null);
+ useEffect(() => () => { if (speaking) window.speechSynthesis?.cancel(); }, [speaking]);
+ const speak = () => {
+ const synth = window.speechSynthesis;
+ if (!synth) { toast.error("Read aloud isn't available in this browser"); return; }
+ if (speaking) { synth.cancel(); setSpeaking(false); return; }
+ lukaSpeakingStop?.();
+ synth.cancel();
+ const u = new SpeechSynthesisUtterance(text);
+ const done = () => { setSpeaking(false); if (lukaSpeakingStop === stop) lukaSpeakingStop = null; };
+ const stop = () => setSpeaking(false);
+ u.onend = done; u.onerror = done;
+ lukaSpeakingStop = stop;
+ setSpeaking(true);
+ synth.speak(u);
  };
+ useEffect(() => {
+ if (!bugSent) return;
+ const t = window.setTimeout(() => { setBugOpen(false); }, 2000);
+ return () => window.clearTimeout(t);
+ }, [bugSent]);
+ return (
+ <div className="la-msg-acts is-luka" role="group" aria-label="Response actions">
+ <ActBtn label={copied ? "Copied" : "Copy"} tip={copied ? "Copied" : "Copy"} onClick={copy}>
+ {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
+ </ActBtn>
+ <PopoverPrimitive.Root open={fbOpen} onOpenChange={(o) => { setFbOpen(o); if (!o) setFbNote(""); }}>
+ <PopoverPrimitive.Anchor asChild>
+ <span className="inline-flex">
+ <DropdownMenu modal={false}>
+ <DropdownMenuTrigger asChild>
+ <ActBtn ref={fbBtn} label={fb ? `Feedback: ${fb === "good" ? "good response" : "bad response"}` : "Feedback"} tip="Feedback" on={!!fb}>
+ {fb === "good" ? <ThumbsUp size={16} strokeWidth={1.5} /> : fb === "bad" ? <ThumbsDown size={16} strokeWidth={1.5} /> : <ThumbsBoth />}
+ </ActBtn>
+ </DropdownMenuTrigger>
+ <DropdownMenuContent align="start" sideOffset={6} className="min-w-[180px]">
+ <DropdownMenuItem onSelect={() => setFb((v) => (v === "good" ? null : "good"))}>
+ <ThumbsUp size={16} strokeWidth={1.5} className="mr-2" aria-hidden="true" /><span className="flex-1">Good response</span>{fb === "good" && <Check size={14} className="ml-2" aria-hidden="true" />}
+ </DropdownMenuItem>
+ <DropdownMenuItem onSelect={() => { if (fb === "bad") { setFb(null); return; } setFb("bad"); window.setTimeout(() => setFbOpen(true), 0); }}>
+ <ThumbsDown size={16} strokeWidth={1.5} className="mr-2" aria-hidden="true" /><span className="flex-1">Bad response</span>{fb === "bad" && <Check size={14} className="ml-2" aria-hidden="true" />}
+ </DropdownMenuItem>
+ </DropdownMenuContent>
+ </DropdownMenu>
+ </span>
+ </PopoverPrimitive.Anchor>
+ <PopoverPrimitive.Portal>
+ <PopoverPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={16} className="la-usage-pop la-act-pop" aria-label="What was wrong? (optional)"
+ onCloseAutoFocus={(e) => { e.preventDefault(); fbBtn.current?.focus(); }}>
+ <form className="la-act-pop-row" onSubmit={(e) => { e.preventDefault(); setFbOpen(false); setFbNote(""); }}>
+ <input autoFocus className="la-act-pop-input" value={fbNote} onChange={(e) => setFbNote(e.target.value)} placeholder="What was wrong? (optional)" aria-label="What was wrong? (optional)" />
+ <button type="submit" className="la-act-pop-send">Send</button>
+ </form>
+ </PopoverPrimitive.Content>
+ </PopoverPrimitive.Portal>
+ </PopoverPrimitive.Root>
+ <ActBtn label={speaking ? "Stop reading" : "Read aloud"} tip={speaking ? "Stop" : "Read aloud"} on={speaking} onClick={speak} aria-pressed={speaking}>
+ {speaking ? <Square size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
+ </ActBtn>
+ <PopoverPrimitive.Root open={bugOpen} onOpenChange={(o) => { setBugOpen(o); if (!o) { setBugText(""); setBugSent(false); } }}>
+ <PopoverPrimitive.Trigger asChild>
+ <ActBtn label="Report a bug" on={bugOpen}><Bug size={16} strokeWidth={1.5} /></ActBtn>
+ </PopoverPrimitive.Trigger>
+ <PopoverPrimitive.Portal>
+ <PopoverPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={16} className="la-usage-pop la-act-pop" aria-label="Report a bug">
+ {bugSent ? (
+ <p className="la-act-pop-done" role="status">Thanks, we'll look into it.</p>
+ ) : (
+ <form onSubmit={(e) => { e.preventDefault(); if (bugText.trim()) setBugSent(true); }}>
+ <label className="la-act-pop-label" htmlFor="la-bug-text">What went wrong?</label>
+ <div className="la-act-pop-row">
+ <input id="la-bug-text" autoFocus className="la-act-pop-input" value={bugText} onChange={(e) => setBugText(e.target.value)} placeholder="Describe the problem" />
+ <button type="submit" className="la-act-pop-send" disabled={!bugText.trim()}>Send</button>
+ </div>
+ </form>
+ )}
+ </PopoverPrimitive.Content>
+ </PopoverPrimitive.Portal>
+ </PopoverPrimitive.Root>
+ </div>
+ );
+};
+const fmtMsgTime = (t: number) => {
+ const d = new Date(t);
+ return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
+};
+const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: string; at?: number; saved: boolean; onSave: () => void; onEdit: () => void; pinned?: boolean }) => {
+ const [copied, copy] = useCopy(text);
+ const [hold, setHold] = useState(false);
+ useEffect(() => {
+ if (!hold) return;
+ const t = window.setTimeout(() => setHold(false), 2200);
+ return () => window.clearTimeout(t);
+ }, [hold]);
+ return (
+ <div className={cn("la-msg-acts is-end is-user", (pinned || hold || copied) && "is-pinned")} role="group" aria-label="Prompt actions">
+ {at && <time className="la-msg-time" dateTime={new Date(at).toISOString()}>{fmtMsgTime(at)}</time>}
+ <ActBtn label={copied ? "Copied" : "Copy"} tip={copied ? "Copied" : "Copy"} onClick={copy}>
+ {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
+ </ActBtn>
+ <ActBtn label={saved ? "Prompt saved" : "Save prompt"} tip={saved ? "Saved" : "Save prompt"} on={saved} aria-pressed={saved} onClick={() => { if (!saved) setHold(true); onSave(); }}>
+ {saved ? <BookCheck size={16} strokeWidth={1.5} /> : <BookPlus size={16} strokeWidth={1.5} />}
+ </ActBtn>
+ <ActBtn label="Edit" onClick={onEdit}><Pencil size={16} strokeWidth={1.5} /></ActBtn>
+ </div>
+ );
+};
+/* Inline prompt editor: Cancel and Send (Send replaces the prompt and regenerates the reply) */
+const PromptEditor = ({ initial, onCancel, onSend, busy }: { initial: string; onCancel: () => void; onSend: (t: string) => void; busy?: boolean }) => {
+ const [v, setV] = useState(initial);
+ const ref = useRef<HTMLTextAreaElement>(null);
+ useLayoutEffect(() => {
+ const el = ref.current; if (!el) return;
+ el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 220)}px`;
+ }, [v]);
+ useEffect(() => { const el = ref.current; if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, []);
+ const send = () => { const t = v.trim(); if (t && !busy) onSend(t); };
+ return (
+ <div className="la-msg-edit">
+ <textarea ref={ref} value={v} rows={1} aria-label="Edit your prompt" onChange={(e) => setV(e.target.value)}
+ onKeyDown={(e) => {
+ if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); onCancel(); }
+ else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(); }
+ }} />
+ <div className="la-msg-edit-acts">
+ <button type="button" className="la-msg-edit-btn" onClick={onCancel}>Cancel</button>
+ <button type="button" className="la-msg-edit-btn is-pri" onClick={send} disabled={!v.trim() || busy}>Send</button>
+ </div>
+ </div>
+ );
+};
+// Earlier builds: one row for every message (Copy, Edit into the message box)
+const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (t: string) => void; align?: "start" | "end" }) => {
+ const [copied, copy] = useCopy(text);
  return (
  <div className={cn("la-msg-acts", align === "end" && "is-end")}>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-msg-act" aria-label={copied ? "Copied" : "Copy"} onClick={copy}>
- {copied ? <Check size={14} strokeWidth={2} /> : <Copy size={14} strokeWidth={1.5} />}
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>{copied ? "Copied" : "Copy"}</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-msg-act" aria-label="Edit" onClick={() => onEdit(text)}>
- <Pencil size={14} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={4} className="la-tooltip"><p>Edit</p></TooltipContent>
- </Tooltip>
+ <ActBtn label={copied ? "Copied" : "Copy"} onClick={copy}>{copied ? <Check size={14} strokeWidth={2} /> : <Copy size={14} strokeWidth={1.5} />}</ActBtn>
+ <ActBtn label="Edit" onClick={() => onEdit(text)}><Pencil size={14} strokeWidth={1.5} /></ActBtn>
  </div>
  );
 };
@@ -1020,6 +1177,7 @@ const FORM_COMMANDS: FormCommand[] = [
 
 type PromptItem =
  | { kind: "generic"; label: string }
+ | { kind: "saved"; label: string }
  | { kind: "form"; code: string; label: string; formKey: string; section: string };
 
 /* ── FormCommandFlow — connected vs disconnected mode ── */
@@ -1382,6 +1540,20 @@ export function AskLukaOverlay({
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
  // Demo conversations per thread id, and which threads are "working" (start time)
  const [convos, setConvos] = useState<Record<string, DemoMsg[]>>({});
+ // Saved prompts (demo: localStorage); they show in the message box's "/" suggestions under "Saved"
+ const [savedPrompts, setSavedPrompts] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("luka-saved-prompts") || "[]"); } catch { return []; } });
+ const toggleSavedPrompt = (text: string) => {
+ const t = text.trim();
+ setSavedPrompts((list) => {
+ const has = list.includes(t);
+ const next = has ? list.filter((x) => x !== t) : [t, ...list];
+ try { localStorage.setItem("luka-saved-prompts", JSON.stringify(next)); } catch { /* ignore */ }
+ if (!has) toast("Prompt saved", { duration: 2000 });
+ return next;
+ });
+ };
+ // The prompt being edited inline: thread chats ("t:<thread>:<index>") or the scripted chat ("a:<index>")
+ const [editingPrompt, setEditingPrompt] = useState<string | null>(null);
  // TB mapping demo: steps play once on first open; answers keyed by account
  const [tbStep, setTbStep] = useState(0);
  const [tbAnswers, setTbAnswers] = useState<Record<string, string>>({});
@@ -1881,10 +2053,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const genericItems = GENERIC_PROMPTS
 .filter(p => !slashFilter || p.toLowerCase().includes(slashFilter))
 .map(label => ({ kind: "generic" as const, label }));
+ // Saved prompts (from a prompt's Save) come first, under "Saved"
+ const savedItems = savedPrompts
+.filter(p => !slashFilter || p.toLowerCase().includes(slashFilter))
+.map(label => ({ kind: "saved" as const, label }));
  // When filter looks like a form code (starts with digit), show form commands first
  return /^\d/.test(slashFilter)
- ? [...formItems,...genericItems]
- : [...genericItems,...formItems];
+ ? [...formItems,...savedItems,...genericItems]
+ : [...savedItems,...genericItems,...formItems];
  })();
 
  const autoResizeTextarea = useCallback(() => {
@@ -1996,6 +2172,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
 
  const handlePromptSelect = (item: PromptItem) => {
+ if (item.kind === "saved") {
+ setShowPromptWindow(false);
+ setInputValue(item.label);
+ requestAnimationFrame(() => inputRef.current?.focus());
+ return;
+ }
  if (item.kind === "form") {
  setShowPromptWindow(false);
  setInputValue("");
@@ -2459,12 +2641,16 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setRecentThreads((prev) => [{ id, name, eng, status: "working", createdAt: now, lastActivityAt: now }, ...prev]);
  setActiveThreadId(id);
  }
+ setInputValue("");
+ setComposerRefs([]);
+ startDemoRun(id, eng, base, text, refs);
+ };
+ // Adds the prompt to the thread and runs Luka's demo reply (also used by Edit: base = the messages before it)
+ const startDemoRun = (id: string, eng: string, base: DemoMsg[], text: string, refs: string[]) => {
  setActiveFlow(null);
  setActiveFormCommand(null);
  setShowPromptWindow(false);
- setConvos((c) => ({ ...c, [id]: [...base, { role: "user", text, ...(refs.length ? { refs } : {}) }] }));
- setInputValue("");
- setComposerRefs([]);
+ setConvos((c) => ({ ...c, [id]: [...base, { role: "user", text, at: Date.now(), ...(refs.length ? { refs } : {}) }] }));
  const started = Date.now();
  setDemoNow(started);
  setDemoRuns((r) => ({ ...r, [id]: started }));
@@ -2474,6 +2660,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  // A reply that lands while you're elsewhere shows as "ready" in the list
  setThreadFields(id, { status: activeThreadIdRef.current === id ? undefined : "ready", lastActivityAt: new Date() });
  }, 3000);
+ };
+ const resendEdited = (i: number, text: string) => {
+ if (!railThread || demoRuns[railThread.id]) return;
+ const m = demoMsgs[i];
+ const refs = m && m.role === "user" ? m.refs ?? [] : [];
+ setEditingPrompt(null);
+ setThreadFields(railThread.id, { status: "working", lastActivityAt: new Date() });
+ startDemoRun(railThread.id, railThread.eng, demoMsgs.slice(0, i), text, refs);
  };
  const stopDemo = () => {
  const id = activeThreadId;
@@ -4831,7 +5025,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <p className="text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif", margin: 0 }}>
  {msg.text}
  </p>
- <MsgActions text={msg.text} onEdit={editIntoComposer} />
+ <LukaMsgActions text={msg.text} />
  </div>
  </motion.div>
  ) : (
@@ -4841,10 +5035,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  transition={{ duration: 0.25 }}
  className="la-msg flex flex-col items-end"
  >
+ {editingPrompt === `a:${i}` ? (
+ <PromptEditor initial={msg.text} busy={aiConversationTyping} onCancel={() => setEditingPrompt(null)}
+ onSend={(t) => { setEditingPrompt(null); setAiConversation((prev) => prev.slice(0, i)); handleInitialAiChip(t); }} />
+ ) : (
  <div className="la-msg-u">
  {msg.text}
  </div>
- <MsgActions text={msg.text} onEdit={editIntoComposer} align="end" />
+ )}
+ <UserMsgActions text={msg.text} saved={savedPrompts.includes(msg.text.trim())} onSave={() => toggleSavedPrompt(msg.text)}
+ onEdit={() => setEditingPrompt(`a:${i}`)} pinned={editingPrompt === `a:${i}`} />
  </motion.div>
  )}
  {msg.role === "luka" && msg.chips?.length && i === lastChipsIdx && !aiConversationTyping && (
@@ -4911,8 +5111,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {m.refs.map((ref) => <span key={ref} className="la-ref"><FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}</span>)}
  </div>
  )}
- <div className="la-msg-u">{m.text}</div>
- <MsgActions text={m.text} onEdit={editIntoComposer} align="end" />
+ {editingPrompt === `t:${railThread?.id}:${i}` ? (
+ <PromptEditor initial={m.text} busy={!!(railThread && demoRuns[railThread.id])} onCancel={() => setEditingPrompt(null)} onSend={(t) => resendEdited(i, t)} />
+ ) : <div className="la-msg-u">{m.text}</div>}
+ <UserMsgActions text={m.text} at={m.at ?? railThread?.createdAt?.getTime()} saved={savedPrompts.includes(m.text.trim())} onSave={() => toggleSavedPrompt(m.text)}
+ onEdit={() => setEditingPrompt(`t:${railThread?.id}:${i}`)} pinned={editingPrompt === `t:${railThread?.id}:${i}`} />
  </div>
  ) : m.role === "stopped" ? (
  LUKA_EXTRAS ? <div key={i} className="la-run-note">Stopped after {m.after}s</div>
@@ -5034,7 +5237,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const open = TB_QUESTIONS.filter((q) => !tbAnswers[q.acct]).length;
  const status = open === 0 ? `All ${TB_TOTAL} accounts mapped. Debits equal credits.` : `Mapped ${TB_TOTAL - open} of ${TB_TOTAL} accounts. ${open} need${open === 1 ? "s" : ""} your call.`;
  const rows = TB_ROWS.map((r) => [r.acct, r.name, r.bal, r.to || tbAnswers[r.acct] || "Needs your call", tbAnswers[r.acct] ? "Confirmed" : r.conf]);
- return <MsgActions text={`${status}\n\n${tableText(["Account", "Name", "Balance", "Mapped to", "Confidence"], rows)}`} onEdit={editIntoComposer} />;
+ return <LukaMsgActions text={`${status}\n\n${tableText(["Account", "Name", "Balance", "Mapped to", "Confidence"], rows)}`} />;
  })()}
  </>
  )}
@@ -5074,7 +5277,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  })()}
  </div>
- <MsgActions text={`${m.reply.intro}\n\n${tableText(m.reply.cols, m.reply.rows)}`} onEdit={editIntoComposer} />
+ <LukaMsgActions text={`${m.reply.intro}\n\n${tableText(m.reply.cols, m.reply.rows)}`} />
  </div>
  ),
  )}
@@ -5179,7 +5382,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="px-5 py-4 text-sm text-muted-foreground text-center">No commands found</div>
  ) : allPromptItems.map((item, i) => (
  <motion.button
- key={item.kind === "form" ? `form-${item.code}` : `generic-${item.label}`}
+ key={item.kind === "form" ? `form-${item.code}` : `${item.kind}-${item.label}`}
  initial={{ opacity: 0, x: -8 }}
  animate={{ opacity: 1, x: 0 }}
  transition={{ delay: i * 0.03, duration: 0.2 }}
