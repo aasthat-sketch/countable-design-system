@@ -2841,9 +2841,9 @@
 /* ---------- Panel top (frame build): [mode control] [New thread] on one row; search and filter on the row
    below, right-aligned above Pinned. Mode control (dev switch): A = icon-only segmented toggle, B = one selector. ---------- */
 .luka-alive.la-frame .la-ptop .la-ptop-row { display: flex; align-items: center; gap: 8px; }
-.luka-alive.la-frame .la-seg2.is-icons { flex: none; height: 40px; }
-.luka-alive.la-frame .la-seg2.is-icons .la-seg2-btn { flex: none; width: 40px; padding: 0; }
-.luka-alive.la-frame .la-ptop .la-ptop-row .la-new-c { margin: 0; }
+.luka-alive.la-frame .la-seg2.is-icons { flex: none; height: 32px; }
+.luka-alive.la-frame .la-seg2.is-icons .la-seg2-btn { flex: none; width: 36px; padding: 0; }
+.luka-alive.la-frame .la-ptop .la-ptop-row .la-new-c { margin: 0 0 0 auto; }
 .luka-alive.la-frame .la-ptop .la-tools.is-icons { justify-content: flex-end; }
 /* A: the tooltips carry each mode's definition, so they wrap */
 .la-tooltip.la-tooltip-wrap { max-width: 240px; white-space: normal; }
@@ -2895,3 +2895,7 @@
 }
 .luka-alive.la-frame .la-chips-clear:hover { text-decoration: underline; text-underline-offset: 2px; }
 .luka-alive.la-frame .la-chips-clear:focus-visible { outline: none; box-shadow: var(--la-focus); }
+
+/* ---------- New thread (frame build): icon-only, 32×32, radius 8, right-aligned on the mode row ---------- */
+.luka-alive.luka-alive.la-frame .la-new-c.la-new-i { width: 32px; min-width: 32px; height: 32px; padding: 0; gap: 0; border-radius: 8px; }
+.luka-alive.luka-alive.la-frame .la-new-c.la-new-i svg { width: 18px; height: 18px; }

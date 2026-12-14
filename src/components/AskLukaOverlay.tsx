@@ -3468,11 +3468,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  );
  };
- // The design system's primary button (small: 32px), filled with Luka's purple (luka-alive.css)
+ // The design system's primary button as a 32×32 icon button, filled with Luka's purple (luka-alive.css)
  const renderNewThreadBtn = () => (
- <Button type="button" variant="default" size="sm" className="la-new-c" onClick={handleNewThread}>
- <Plus strokeWidth={1.5} aria-hidden="true" />New thread
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <Button type="button" variant="default" size="sm" className="la-new-c la-new-i" aria-label="New thread" onClick={handleNewThread}>
+ <Plus strokeWidth={1.5} aria-hidden="true" />
  </Button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="end" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
+ </Tooltip>
  );
  const renderRailIcons = () => (<>
  <Tooltip>
