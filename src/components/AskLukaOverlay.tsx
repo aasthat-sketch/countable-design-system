@@ -127,6 +127,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
 import {
  DropdownMenu,
@@ -3374,9 +3375,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const renderRailTools = () => (
  <div className="la-tools">
- <button type="button" className="la-new-c" onClick={handleNewThread}>
- <Plus size={16} strokeWidth={1.75} aria-hidden="true" />New thread
- </button>
+ {/* The design system's primary button (small: 32px) */}
+ <Button type="button" variant="default" size="sm" className="la-new-c" onClick={handleNewThread}>
+ <Plus strokeWidth={1.5} aria-hidden="true" />New thread
+ </Button>
  <Tooltip>
  <TooltipTrigger asChild>
  <button ref={railSearchBtnRef} type="button" className={cn("la-icon-btn", railSearchOpen && "is-on")} aria-label="Search chats" aria-expanded={railSearchOpen} aria-controls="la-find" onClick={() => (railSearchOpen ? closeRailSearch() : openRailSearch())}>

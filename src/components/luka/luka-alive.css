@@ -2605,15 +2605,8 @@
 .luka-alive.la-frame .la-seg2-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
 /* New thread (compact, neutral), then search and filter icons on the right */
 .luka-alive.la-frame .la-tools { display: flex; align-items: center; gap: 4px; }
-.luka-alive.la-frame .la-new-c {
-  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 9px; margin-right: auto;
-  border: 1px solid var(--la-field-line); border-radius: 8px; background: var(--la-white);
-  color: var(--la-text); font-size: 14px; font-weight: 500; white-space: nowrap;
-  transition: background 0.12s var(--la-ease);
-}
-.luka-alive.la-frame .la-new-c svg.lucide { width: 16px; height: 16px; color: currentColor; }
-.luka-alive.la-frame .la-new-c:hover { background: var(--la-pill); }
-.luka-alive.la-frame .la-new-c:focus-visible { outline: none; box-shadow: var(--la-focus); }
+/* New thread: the design system's primary Button (variant default, size sm); Luka only places it */
+.luka-alive.la-frame .la-new-c { margin-right: auto; }
 .luka-alive.la-frame .la-filter-btn { position: relative; }
 .luka-alive.la-frame .la-filter-dot { position: absolute; top: 6px; right: 6px; width: 6px; height: 6px; border-radius: 999px; background: var(--la-accent); box-shadow: 0 0 0 2px var(--la-rail-bg); }
 /* The bar: pushes the list down; height eases open over 180ms (instant under reduced motion) */

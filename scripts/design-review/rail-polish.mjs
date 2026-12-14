@@ -42,5 +42,29 @@ if (SEC === "1") {
     await p.waitForTimeout(700); out[k].afterNewThread = (await box(".luka-input-wrapper")).y;
   }
 }
+const pinRail = async () => {
+  // Pin the rail open (works before and after section 5)
+  if (!(await L(".la-rail.is-collapsed").count())) return; // already pinned (kept for the session)
+  const pin = L(".la-fly-pin");
+  await L(".la-fly-mid").hover(); await p.waitForTimeout(500);
+  if (await pin.count()) await pin.click(); else await L(".la-fly-menu").click();
+  await p.waitForTimeout(500); await away(); await p.waitForTimeout(300);
+};
+const railClip = async () => { const r = await L(".la-rail").boundingBox(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, 420) }; };
+if (SEC === "2") {
+  for (const path of ["/dashboard", "/engagements/AUD-NPM-Dec312025/checklist/aud-form-410"]) {
+    await open(path); await pinRail();
+    const k = path === "/dashboard" ? "dash" : "eng";
+    const sel = ".la-new-c";
+    out[k] = { rest: await css(sel, ["backgroundColor", "color", "height", "borderRadius", "fontSize", "fontWeight", "borderTopColor"]), box: await box(sel), iconColor: await L(`${sel} svg`).first().evaluate((e) => getComputedStyle(e).color) };
+    await shot(`${k}-1-rest`, await railClip());
+    await L(sel).hover(); await p.waitForTimeout(300);
+    out[k].hover = await css(sel, ["backgroundColor"]);
+    await shot(`${k}-2-hover`, await railClip());
+    await away(); await L(sel).focus(); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await p.waitForTimeout(200);
+    out[k].focus = await css(sel, ["boxShadow"]);
+    await shot(`${k}-3-focus`, await railClip());
+  }
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();
