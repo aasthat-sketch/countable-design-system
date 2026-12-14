@@ -77,8 +77,11 @@ import {
  ThumbsDown,
  Volume2,
  Flag,
- Share2,
+ Share,
  Link2,
+ Ellipsis,
+ PinOff,
+ Trash2,
  MessageSquareWarning,
  CircleAlert,
  Bookmark,
@@ -142,7 +145,12 @@ import {
  DropdownMenuSubContent,
  DropdownMenuSubTrigger,
  DropdownMenuSeparator,
+ DropdownMenuLabel,
 } from "@/components/ui/dropdown-menu";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
+import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /* ── Interfaces (preserved from design system for backward compat) ── */
@@ -1022,7 +1030,7 @@ const ShareThread = ({ threadName }: { threadName: string }) => {
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Share thread"><Share2 size={18} strokeWidth={1.5} /></button>
+ <button type="button" className="la-icon-btn" aria-label="Share thread"><Share size={18} strokeWidth={1.5} /></button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Share thread</p></TooltipContent>
@@ -3334,6 +3342,33 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  requestAnimationFrame(() => inputRef.current?.focus());
  }, []);
 
+ // ⋯ More (frame top bar): rename, pin/unpin and delete the open thread
+ const [renameOpen, setRenameOpen] = useState(false);
+ const [renameDraft, setRenameDraft] = useState("");
+ const [deleteOpen, setDeleteOpen] = useState(false);
+ const openPinIdx = railThread ? pinnedThreads.findIndex((t) => t.id === railThread.id) : -1;
+ const toggleOpenThreadPin = () => {
+ if (!railThread) return;
+ if (openPinIdx >= 0) { unpinThread(openPinIdx); return; }
+ const i = recentThreads.findIndex((t) => t.id === railThread.id);
+ if (i >= 0) pinThread(i);
+ };
+ const startMenuRename = () => { if (!railThread) return; setRenameDraft(railThread.name); window.setTimeout(() => setRenameOpen(true), 0); };
+ const saveMenuRename = () => {
+ const name = renameDraft.trim();
+ if (railThread && name && name !== railThread.name) renameThread(railThread.id, name);
+ setRenameOpen(false);
+ };
+ const deleteOpenThread = () => {
+ if (!railThread) return;
+ const id = railThread.id;
+ handleNewThread();
+ setPinnedThreads((l) => l.filter((t) => t.id !== id));
+ setRecentThreads((l) => l.filter((t) => t.id !== id));
+ setDeleteOpen(false);
+ toast("Thread deleted", { duration: 2000 });
+ };
+
  const flyListRef = useRef<HTMLDivElement>(null);
  const jumpToSection = (sec: "pinned" | "recents") => {
  const wasOpen = railPeek;
@@ -4393,7 +4428,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
  </Tooltip>}
  {/* LUKA_EXTRAS: with a file open this opens the file in a new tab. Frame: always Luka's pop out */}
- {(LUKA_EXTRAS ? (!standalone || previewActive) : !standalone) && <Tooltip>
+ {LUKA_EXTRAS && (!standalone || previewActive) && <Tooltip>
  <TooltipTrigger asChild>
  <button
  type="button"
@@ -4416,6 +4451,31 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}</p></TooltipContent>
  </Tooltip>}
  </div>
+ {/* ⋯ More: rename and delete the open thread */}
+ <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
+ <DialogContent className="sm:max-w-[400px]">
+ <DialogHeader><DialogTitle>Rename thread</DialogTitle></DialogHeader>
+ <form onSubmit={(e) => { e.preventDefault(); saveMenuRename(); }} className="flex flex-col gap-4">
+ <Input autoFocus value={renameDraft} onChange={(e) => setRenameDraft(e.target.value)} aria-label="Thread name" onFocus={(e) => e.currentTarget.select()} />
+ <DialogFooter>
+ <Button type="button" variant="outline" onClick={() => setRenameOpen(false)}>Cancel</Button>
+ <Button type="submit" disabled={!renameDraft.trim()}>Save</Button>
+ </DialogFooter>
+ </form>
+ </DialogContent>
+ </Dialog>
+ <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+ <AlertDialogContent>
+ <AlertDialogHeader>
+ <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
+ <AlertDialogDescription>"{railThread?.name}" and its messages will be removed. This can't be undone.</AlertDialogDescription>
+ </AlertDialogHeader>
+ <AlertDialogFooter>
+ <AlertDialogCancel>Cancel</AlertDialogCancel>
+ <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={deleteOpenThread}>Delete</AlertDialogAction>
+ </AlertDialogFooter>
+ </AlertDialogContent>
+ </AlertDialog>
  {/* Main area */}
  <div className="la-main relative flex flex-col flex-1" style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
@@ -4529,19 +4589,35 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </DropdownMenu>
  )
  )}
- {/* Frame: Details and Share, styled like the window controls, just left of them */}
- {!LUKA_EXTRAS && activeTab === "threads" && openThreadInfo && (
+ {/* Frame: the thread group (Share · ⋯), a divider, then the window group (floats over the spacer) */}
+ {!LUKA_EXTRAS && (
  <div className="la-bar-acts">
+ {shareOn && activeTab === "threads" && openThreadInfo && <ShareThread threadName={openThreadInfo.name} />}
+ <DropdownMenu>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className={cn("la-icon-btn", detailsOpen && "is-on")} aria-label="Details" aria-expanded={detailsOpen} aria-controls="la-details-sheet"
- onClick={() => (detailsOpen ? closeDetails() : openDetails())}>
- <Info size={18} strokeWidth={1.5} />
- </button>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="More"><Ellipsis size={18} strokeWidth={1.5} /></button>
+ </DropdownMenuTrigger>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Details</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>More</p></TooltipContent>
  </Tooltip>
- {shareOn && <ShareThread threadName={openThreadInfo.name} />}
+ <DropdownMenuContent align="end" sideOffset={6} className="la-file-ver-menu la-more-menu min-w-[200px]">
+ {!standalone && (
+ <DropdownMenuItem onSelect={handleOpenNewWindow}><SquareArrowOutUpRight size={16} strokeWidth={1.5} aria-hidden="true" /><span className="flex-1">Open in new window</span></DropdownMenuItem>
+ )}
+ {railThread && activeTab === "threads" && (<>
+ <DropdownMenuItem onSelect={startMenuRename}><Pencil size={16} strokeWidth={1.5} aria-hidden="true" /><span className="flex-1">Rename</span></DropdownMenuItem>
+ <DropdownMenuItem onSelect={toggleOpenThreadPin}>
+ {openPinIdx >= 0 ? <PinOff size={16} strokeWidth={1.5} aria-hidden="true" /> : <Pin size={16} strokeWidth={1.5} aria-hidden="true" />}
+ <span className="flex-1">{openPinIdx >= 0 ? "Unpin" : "Pin"}</span>
+ </DropdownMenuItem>
+ <DropdownMenuSeparator />
+ <DropdownMenuItem className="la-menu-danger" onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)}><Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /><span className="flex-1">Delete</span></DropdownMenuItem>
+ </>)}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ <span className="la-bar-div" aria-hidden="true" />
  </div>
  )}
  {(!LUKA_EXTRAS || (!previewActive && !detailsOpen)) && <span className="la-winctl-space" aria-hidden="true" />}
@@ -6308,6 +6384,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {vi === filePreview.version && <Check size={16} strokeWidth={1.75} />}
  </DropdownMenuItem>
  ))}
+ {/* Frame: the thread's other files (uploaded and generated, newest first); picking one opens it */}
+ {!LUKA_EXTRAS && threadFiles.some((f) => f.name !== filePreview.name) && (<>
+ <DropdownMenuSeparator />
+ <DropdownMenuLabel className="la-menu-label">Other files in this thread</DropdownMenuLabel>
+ {[...threadFiles].reverse().filter((f) => f.name !== filePreview.name).map((f) => (
+ <DropdownMenuItem key={f.name} className="la-menu-file" onSelect={() => reopenFile(f)}>
+ {f.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <FileText size={16} strokeWidth={1.5} aria-hidden="true" />}
+ <span className="la-menu-file-txt">
+ <span className="la-pick-name">{f.name}</span>
+ <span className="la-menu-hint">{f.source === "luka" ? "Generated by Luka" : "Uploaded"} · {versionsOf(f)[0]}</span>
+ </span>
+ </DropdownMenuItem>
+ ))}
+ </>)}
  </DropdownMenuContent>
  </DropdownMenu>
  {fpEditable ? (

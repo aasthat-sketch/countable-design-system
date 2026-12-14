@@ -2951,3 +2951,19 @@
 
 /* Save prompt, saved (frame build): the composer's saved state — dimmed and inactive */
 .luka-alive.luka-alive.luka-alive.luka-alive.luka-alive .la-msg-acts.is-user .la-msg-act:disabled { opacity: 0.45; cursor: default; background: transparent; }
+
+/* ---------- Top bar, right side (frame build): Share · ⋯ | Minimise · Expand · Close ----------
+   A 1px divider (the line token, 16px tall), 8px clear on each side; the window group floats over the spacer. */
+.luka-alive.la-frame .la-bar-div { width: 1px; height: 16px; margin: 0 4px; flex: none; background: var(--la-line); }
+.luka-alive.la-frame .la-winctl-space { width: 104px; } /* 3 × 32 + 2 × 4 */
+/* ⋯ menu: Delete in the error colour; the menu's icons are neutral (the version menu tints them purple) */
+.la-more-menu.la-file-ver-menu svg.lucide { color: #4f545a; }
+.la-more-menu.la-file-ver-menu [role="menuitem"].la-menu-danger,
+.la-more-menu.la-file-ver-menu [role="menuitem"].la-menu-danger[data-highlighted],
+.la-more-menu.la-file-ver-menu [role="menuitem"].la-menu-danger svg.lucide { color: hsl(var(--destructive)); }
+/* Version menu: other files in this thread, name over its source and version */
+.la-file-ver-menu.la-file-ver-menu .la-menu-label { padding: 6px 8px 4px; font-size: 12px !important; /* beats the platform text size, as the items do */ font-weight: 500; line-height: 16px; color: #4f545a; }
+.la-file-ver-menu.la-file-ver-menu [role="menuitem"].la-menu-file { height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; align-items: flex-start; }
+.la-file-ver-menu.la-file-ver-menu .la-menu-file svg.lucide { margin-top: 1px; color: #4f545a; }
+.la-file-ver-menu .la-menu-file-txt { display: flex; flex-direction: column; min-width: 0; max-width: 280px; }
+.la-file-ver-menu .la-menu-file-txt .la-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
