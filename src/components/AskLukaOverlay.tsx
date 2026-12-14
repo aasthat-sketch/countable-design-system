@@ -3886,14 +3886,15 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{!LUKA_EXTRAS ? "Pop out" : previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
  </Tooltip>}
- <Tooltip>
+ {/* Pop-out window: no close of Luka's own; the browser window closes it */}
+ {(LUKA_EXTRAS || !standalone) && <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label={standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}>
  <X size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}</p></TooltipContent>
- </Tooltip>
+ </Tooltip>}
  </div>
  {/* Main area */}
  <div className="la-main relative flex flex-col flex-1" style={{ minWidth: 0 }}>
@@ -5845,7 +5846,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-doc-btn" aria-label="Collapse document" onClick={collapsePreview}>
- <PanelRightClose size={16} strokeWidth={1.5} />
+ {/* Chevrons, so collapsing never looks like Close file (panel-close icon) */}
+ <ChevronsRight size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse document</p></TooltipContent>
@@ -5866,11 +5868,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-doc-btn" aria-label="Close document" onClick={closeFilePreview}>
- <X size={16} strokeWidth={1.5} />
+ <button type="button" className="la-doc-btn" aria-label="Close file" onClick={closeFilePreview}>
+ <PanelRightClose size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close document</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close file</p></TooltipContent>
  </Tooltip>
  </div>
  )}
@@ -6017,10 +6019,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-icon-btn" aria-label="Close details" onClick={closeDetails}>
- <X size={16} strokeWidth={1.5} />
+ <PanelRightClose size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close details</p></TooltipContent>
  </Tooltip>
  </div>
  <div className="la-details-body">
