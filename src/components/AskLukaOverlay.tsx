@@ -3004,30 +3004,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const railIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const pointerInRail = useRef(false);
  const reduceMotion = useReducedMotion();
- // Frame: an empty thread centres the orb and the composer together. The first send glides the composer
- // down to the bottom (FLIP, transform only); New thread glides it back. Reduced motion: no movement.
- const lukaHome = !LUKA_EXTRAS && activeTab === "threads"
- && !(activeFlow === "account-reconciliation" || activeFlow === "tax-payable" || (activeFlow === "form-command" && !!activeFormCommand) || activeFlow === "pbc-request")
- && !allTemplateSummary && !summaryMode && !engagementOverviewMode && !pap501Mode && !autoFillMode && !initialAiMessage
- && demoMsgs.length === 0;
+ // Frame: the composer is always docked at the bottom; an empty thread centres the orb and welcome above it.
+ // The first send moves nothing: messages fade in above the composer.
  const glideRef = useRef<HTMLDivElement>(null);
- const glideTop = useRef<number | null>(null);
- const lukaHomePrev = useRef(lukaHome);
- const [convoEntering, setConvoEntering] = useState(false);
- useLayoutEffect(() => {
- const was = lukaHomePrev.current;
- lukaHomePrev.current = lukaHome;
- if (was === lukaHome) return;
- const el = glideRef.current, from = glideTop.current;
- if (was && !reduceMotion) { setConvoEntering(true); window.setTimeout(() => setConvoEntering(false), 800); }
- if (!el || from == null || reduceMotion) return;
- el.getAnimations().forEach((a) => a.cancel());
- const dy = from - el.getBoundingClientRect().top;
- if (Math.abs(dy) < 1) return;
- el.animate([{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }], { duration: 450, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
- }, [lukaHome, reduceMotion]);
- // Where the composer is on screen after every render (mid-glide included), for the next glide
- useLayoutEffect(() => { glideTop.current = glideRef.current ? glideRef.current.getBoundingClientRect().top : null; });
+ const convoEntering = false;
  const homeFade = { duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] as const };
  // In Focus the preview takes the middle area; the rail drops to its icon strip
  // (the pinned/collapsed preference itself is kept for when Focus ends).
@@ -5091,7 +5071,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div ref={aiConvBottomRef} />
  </div>
  ) : (
- /* Empty thread ↔ conversation: the one leaving fades out in place while the composer glides */
+ /* Empty thread ↔ conversation: the one leaving fades out in place; the composer stays docked */
  <AnimatePresence initial={false} mode="popLayout">
  {demoMsgs.length > 0 ? (
  /* ── Demo conversation for the open thread ── */
@@ -5300,7 +5280,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ) : (
  <motion.div
  key="la-home"
- className={cn("flex-1 flex flex-col items-center luka-chat-body", LUKA_EXTRAS ? "justify-center" : "justify-end la-home")}
+ className={cn("flex-1 flex flex-col items-center luka-chat-body", LUKA_EXTRAS ? "justify-center" : "justify-center la-home")}
  style={{ position: "relative" }}
  initial={{ opacity: 0 }}
  animate={{ opacity: 1 }}
@@ -5898,8 +5878,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  })()}</div>
  )}
- {/* Empty thread: space below the composer matches the space above the orb, centring the pair */}
- {lukaHome && <div className="la-home-spacer" aria-hidden="true" />}
  </>
  ) : activeTab === "workspace" ? (
  !hasWorkspaceEngagement ? (
