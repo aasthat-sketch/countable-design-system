@@ -123,6 +123,7 @@ import {
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
 import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
 import { getLukaPrefs, subscribeLukaPrefs, panelChatPct } from "@/components/luka/lukaPrefs";
+import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
@@ -1605,6 +1606,9 @@ export function AskLukaOverlay({
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(() => !readRailPinned());
  const [showAllRecents, setShowAllRecents] = useState(false);
  const [recentsFit, setRecentsFit] = useState(8);
+ // Dev-only rail layout switch (A / B)
+ const [railLayout, setRailLayout] = useState(() => getLukaDev().rail);
+ useEffect(() => subscribeLukaDev((d) => setRailLayout(d.rail)), []);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
@@ -3396,14 +3400,22 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
  const railFilterOn = !!railRange || !!railClient;
- const renderModeSeg = () => (
- <div className="la-seg2" role="tablist" aria-label="Luka mode">
- {MODE_TABS.map(({ id, icon: Icon }) => (
- <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={cn("la-seg2-btn", activeTab === id && "is-on")} onClick={() => switchTab(id)}>
+ const renderModeSeg = (iconOnly = false) => (
+ <div className={cn("la-seg2", iconOnly && "is-icons")} role="tablist" aria-label="Luka mode">
+ {MODE_TABS.map(({ id, icon: Icon }) => {
+ const btn = (
+ <button key={id} type="button" role="tab" aria-selected={activeTab === id} aria-label={iconOnly ? MODE_SHORT[id] : undefined} className={cn("la-seg2-btn", activeTab === id && "is-on")} onClick={() => switchTab(id)}>
  <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
- <span>{MODE_SHORT[id]}</span>
+ {!iconOnly && <span>{MODE_SHORT[id]}</span>}
  </button>
- ))}
+ );
+ return iconOnly ? (
+ <Tooltip key={id}>
+ <TooltipTrigger asChild>{btn}</TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{MODE_SHORT[id]}</p></TooltipContent>
+ </Tooltip>
+ ) : btn;
+ })}
  </div>
  );
  // Collapsed: only the active mode's icon; clicking it switches mode
@@ -3424,12 +3436,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  );
  };
- const renderRailTools = () => (
- <div className="la-tools">
- {/* The design system's primary button (small: 32px) */}
+ // The design system's primary button (small: 32px)
+ const renderNewThreadBtn = () => (
  <Button type="button" variant="default" size="sm" className="la-new-c" onClick={handleNewThread}>
  <Plus strokeWidth={1.5} aria-hidden="true" />New thread
  </Button>
+ );
+ const renderRailTools = () => (
+ <div className="la-tools">
+ {renderNewThreadBtn()}
+ {renderRailIcons()}
+ </div>
+ );
+ const renderRailIcons = () => (<>
  <Tooltip>
  <TooltipTrigger asChild>
  <button ref={railSearchBtnRef} type="button" className={cn("la-icon-btn", railSearchOpen && "is-on")} aria-label="Search chats" aria-expanded={railSearchOpen} aria-controls="la-find" onClick={() => (railSearchOpen ? closeRailSearch() : openRailSearch())}>
@@ -3470,8 +3489,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </DropdownMenuSub>
  </DropdownMenuContent>
  </DropdownMenu>
- </div>
- );
+ </>);
  const renderRailFind = () => (
  <AnimatePresence initial={false}>
  {(railSearchOpen || railFilterOn) && (
@@ -3529,10 +3547,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  </AnimatePresence>
  );
+ // Rail layout (dev toggle). A: labelled Threads/Workspaces, then New thread with search and filter.
+ // B: icon-only toggle with New thread on the same row, then search and filter right-aligned above Pinned.
  const renderPanelTop = (where: "rail" | "fly") => (
- <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
+ <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly", railLayout === "b" && "is-b")}>
+ {railLayout === "b" ? (<>
+ <div className="la-ptop-row">{renderModeSeg(true)}{renderNewThreadBtn()}</div>
+ <div className="la-tools is-icons">{renderRailIcons()}</div>
+ </>) : (<>
  {renderModeSeg()}
  {renderRailTools()}
+ </>)}
  {renderRailFind()}
  </div>
  );

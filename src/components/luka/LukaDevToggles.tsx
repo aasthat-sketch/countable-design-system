@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, type LukaButtonPreview, type LukaRole } from "./lukaDev";
+import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, type LukaButtonPreview, type LukaRole, type LukaRailLayout } from "./lukaDev";
 
-/** Dev-only: a small fixed panel to preview the Luka button states and switch role (super admin / user). */
+/** Dev-only: a small fixed panel to preview the Luka button states, switch role (super admin / user) and the rail layout (A / B). */
 export function LukaDevToggles() {
   const [s, setS] = useState(getLukaDev);
   useEffect(() => subscribeLukaDev(setS), []);
@@ -18,6 +18,7 @@ export function LukaDevToggles() {
     <div className="luka-dev" aria-label="Dev preview">
       {group<LukaButtonPreview>("Luka button", s.button, [["live", "Live"], ["off", "Off"], ["on", "On"], ["working", "Working"], ["attention", "Attention"]], (button) => setLukaDev({ button }))}
       {group<LukaRole>("Role", s.role, [["super-admin", "Super admin"], ["user", "User"]], (role) => setLukaDev({ role }))}
+      {group<LukaRailLayout>("Rail layout", s.rail, [["a", "A"], ["b", "B"]], (rail) => setLukaDev({ rail }))}
     </div>
   );
 }

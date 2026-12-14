@@ -1,16 +1,17 @@
 /**
- * Dev-only review toggles (prototype): preview the platform Luka button states and the signed-in role.
+ * Dev-only review toggles (prototype): preview the platform Luka button states, the signed-in role and the rail layout.
  * Shown in dev builds, or on any build with ?lukaDev in the URL (kept for the session once seen).
  */
 export type LukaButtonPreview = "live" | "off" | "on" | "working" | "attention";
 export type LukaRole = "super-admin" | "user";
-type DevState = { button: LukaButtonPreview; role: LukaRole };
+export type LukaRailLayout = "a" | "b";
+type DevState = { button: LukaButtonPreview; role: LukaRole; rail: LukaRailLayout };
 
 const KEY = "luka-dev-v1";
 const FLAG = "luka-dev-on";
 const listeners = new Set<(s: DevState) => void>();
 let state: DevState = (() => {
-  try { return { button: "live", role: "super-admin", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin" }; }
+  try { return { button: "live", role: "super-admin", rail: "a", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin", rail: "a" }; }
 })();
 
 export const lukaDevEnabled = () => {

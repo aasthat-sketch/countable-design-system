@@ -184,5 +184,38 @@ if (SEC === "6") {
   out.peek = { more: (await L(".la-fly-more .la-show-more").innerText()).trim(), gapToFoot: Math.round(ff.y - (fm.y + fm.height)), rows: await L('.la-fly-list [data-sec="recents"] ~ .luka-thread-item').count() };
   await shot("peek-1-collapsed", await L(".la-fly").boundingBox());
 }
+if (SEC === "7") {
+  const { readFileSync } = await import("node:fs");
+  const setLayout = async (v) => { await p.locator('.luka-dev [role="radiogroup"][aria-label="Rail layout"] [role="radio"]', { hasText: v }).evaluate((e) => e.click()); await p.waitForTimeout(400); };
+  for (const path of ["/dashboard", "/engagements/AUD-NPM-Dec312025/checklist/aud-form-410"]) {
+    await open(path); await pinRail();
+    const k = path === "/dashboard" ? "dash" : "eng";
+    out[k] = {};
+    for (const v of ["A", "B"]) {
+      await setLayout(v); await away(); await p.waitForTimeout(300);
+      const top = await L(".la-ptop.la-rail-top").boundingBox();
+      const items = async (s) => L(s).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return [e.getAttribute("aria-label") || e.textContent.trim(), Math.round(r.x), Math.round(r.y), Math.round(r.width)]; }));
+      out[k][v] = { seg: await items(".la-rail-top .la-seg2-btn"), newThread: await items(".la-rail-top .la-new-c"), icons: await items(".la-rail-top .la-tools .la-icon-btn"), pinnedHeaderY: Math.round((await L('.la-reel [data-sec="pinned"]').boundingBox()).y), listRows: await L(".la-reel .luka-thread-item").count() };
+      await shot(`${k}-${v}`, { x: top.x, y: top.y, width: top.width, height: 300 });
+      if (v === "B") {
+        await L('.la-rail-top .la-seg2-btn[aria-label="Workspaces"]').hover(); await p.waitForTimeout(800);
+        out[k].tipB = await p.locator(".la-tooltip").last().innerText().catch(() => null);
+        await shot(`${k}-B-tooltip`, { x: top.x, y: top.y, width: top.width, height: 160 });
+        // Hover-open overlay uses the same top
+        await L('[aria-label="Close sidebar"]').click(); await away(); await p.waitForTimeout(600);
+        await L(".la-fly-mid").hover(); await p.waitForTimeout(700);
+        out[k].peekB = { seg: await L(".la-fly .la-seg2.is-icons").count(), newThread: await L(".la-fly .la-ptop.is-b .la-new-c").count() };
+        await shot(`${k}-B-peek`, await L(".la-fly").boundingBox());
+        await L(".la-fly-menu").click(); await away(); await p.waitForTimeout(500);
+      }
+    }
+    await setLayout("A");
+    // A and B side by side
+    const img = (f) => "data:image/png;base64," + readFileSync(`${OUT}/${k}-${f}.png`).toString("base64");
+    const pg = await ctx.newPage(); await pg.setViewportSize({ width: 680, height: 380 });
+    await pg.setContent(`<body style="margin:0;font:600 14px Inter,system-ui;background:#fff;display:flex;gap:24px;padding:16px">${["A", "B"].map((v) => `<figure style="margin:0"><figcaption style="margin-bottom:8px">Rail layout ${v}</figcaption><img src="${img(v)}" style="width:300px;border:1px solid #e6e7e9;border-radius:8px"></figure>`).join("")}</body>`);
+    await pg.screenshot({ path: `${OUT}/${k}-A-vs-B.png`, fullPage: true }); await pg.close();
+  }
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

@@ -2837,3 +2837,11 @@
 .luka-alive .la-fly-list.is-fit .la-fly-list-in { padding-bottom: 0; }
 .luka-alive .la-more-bar { flex: none; padding: 0 10px 4px; }
 .luka-alive .la-fly-more { flex: none; width: 291px; }
+
+/* ---------- Rail layout B (dev toggle): icon-only Threads/Workspaces with New thread on the same row;
+   search and filter on the row below, right-aligned above Pinned. Everything else matches A. ---------- */
+.luka-alive.la-frame .la-ptop.is-b .la-ptop-row { display: flex; align-items: center; gap: 8px; }
+.luka-alive.la-frame .la-seg2.is-icons { flex: none; height: 40px; }
+.luka-alive.la-frame .la-seg2.is-icons .la-seg2-btn { flex: none; width: 40px; padding: 0; }
+.luka-alive.la-frame .la-ptop.is-b .la-new-c { margin-right: 0; margin-left: auto; }
+.luka-alive.la-frame .la-ptop.is-b .la-tools.is-icons { justify-content: flex-end; }
