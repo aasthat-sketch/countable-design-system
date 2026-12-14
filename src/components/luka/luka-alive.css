@@ -2845,3 +2845,14 @@
 .luka-alive.la-frame .la-seg2.is-icons .la-seg2-btn { flex: none; width: 40px; padding: 0; }
 .luka-alive.la-frame .la-ptop.is-b .la-new-c { margin-right: 0; margin-left: auto; }
 .luka-alive.la-frame .la-ptop.is-b .la-tools.is-icons { justify-content: flex-end; }
+
+/* ---------- Window controls (frame build): the same button as the rail icons ----------
+   32×32, radius 8, 18px icon at 1.5 stroke, secondary grey, primary text + neutral hover, the shared focus ring
+   (all from the one icon-button rule above). 4px apart, like the rail tools; vertically centred on the
+   top bar's 64px row, the same centre as the client selector. */
+.luka-alive.luka-alive.la-frame .la-winctl { gap: 4px; top: 16.5px; }
+.luka-alive.luka-alive.la-frame .la-winctl .la-icon-btn { width: 32px; height: 32px; color: var(--la-text-2); }
+.luka-alive.luka-alive.la-frame .la-winctl .la-icon-btn:hover:not(:disabled) { color: var(--la-text); }
+.luka-alive.luka-alive.la-frame .la-winctl .la-icon-btn > svg.lucide { width: 18px; height: 18px; stroke-width: 1.5; }
+/* The top bar keeps their width clear: 4 × 32 + 3 × 4 */
+.luka-alive.la-frame .la-winctl-space { width: 140px; height: 32px; }
