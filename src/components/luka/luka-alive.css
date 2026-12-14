@@ -2670,3 +2670,30 @@
   .la-scroll-scope.la-scroll-scope.la-scroll-scope * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
   .la-scroll-scope.la-scroll-scope.la-scroll-scope :is(.la-sb-hover, .la-scrolling) { scrollbar-color: var(--la-muted, #7d8288) transparent; }
 }
+
+/* ---------- Top bar: Client › Engagement › source status (frame build) ---------- */
+/* Long client names truncate at 280px (full name in the tooltip) */
+.luka-alive .la-bar-ctx .la-crumb-seg.is-client .la-eng-pick-name { display: block; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
+/* No engagement chosen (client-level work): muted */
+.luka-alive .la-bar-ctx .la-crumb-seg.is-eng.is-none .la-eng-pick-ye { color: var(--la-muted); }
+/* Engagement menu: divider before "Create engagement" */
+.luka-alive .la-crumb-menu .la-eng-div { height: 1px; margin: 4px 8px; background: var(--la-line); }
+/* Source status: logo or icon + short text, no chip. Official logos keep their smallest on-screen size */
+.luka-alive .la-bar-ctx .la-src { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 6px 0 2px; border-radius: 8px; font-size: 13px; color: var(--la-text-2); white-space: nowrap; }
+.luka-alive .la-bar-ctx .la-src img { width: 26px; height: 26px; object-fit: contain; flex: none; }
+.luka-alive .la-bar-ctx .la-src.is-xero img { width: 40px; height: 26px; margin: 0 -7px; }
+.luka-alive .la-bar-ctx .la-src > svg { color: var(--la-icon); margin-left: 4px; }
+.luka-alive .la-bar-ctx .la-src.is-none { color: var(--la-muted); }
+.luka-alive .la-bar-ctx .la-src.is-none > svg { color: var(--la-muted); }
+.luka-alive .la-bar-ctx .la-src:focus-visible { outline: none; box-shadow: var(--la-focus); }
+@container la-ctx (max-width: 360px) { .luka-alive .la-bar-ctx .la-src-txt { display: none; } }
+/* Narrow Luka (< 720px): the client folds to an initials icon */
+.luka-alive .la-bar-ctx .la-crumb-initials {
+  display: inline-grid; place-items: center; width: 32px; height: 32px; flex: none;
+  border-radius: 999px; border: 1px solid var(--la-field-line); background: var(--la-white);
+  font-family: inherit; font-size: 12px; font-weight: 600; line-height: 1; color: var(--la-text); letter-spacing: 0.02em;
+  transition: background 0.15s var(--la-ease);
+}
+.luka-alive .la-bar-ctx .la-crumb-initials:hover { background: var(--la-pill); }
+.luka-alive .la-bar-ctx .la-crumb-initials:focus-visible { outline: none; box-shadow: var(--la-focus); }
+@media (prefers-reduced-motion: reduce) { .luka-alive .la-bar-ctx .la-crumb-initials { transition: none; } }

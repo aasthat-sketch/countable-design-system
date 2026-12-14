@@ -7,6 +7,8 @@ import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaAct
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
+import { useNavigate } from "react-router-dom";
+import { loadClients } from "@/data/clientsData";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
@@ -49,6 +51,7 @@ import {
  Pin,
  ChevronsLeft,
  ChevronsRight,
+ Database,
  Wand2,
  Loader2,
  CircleDashed,
@@ -1636,6 +1639,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const crumbClientRef = useRef<HTMLButtonElement>(null);
  const crumbEngRef = useRef<HTMLButtonElement>(null);
  const engagementTrayRef = useRef<HTMLDivElement>(null);
+ // Narrow Luka (< 720px): the client shows as initials; a click expands it, pointer-leave folds it back
+ const [crumbExpanded, setCrumbExpanded] = useState(false);
+ const crumbFoldTimer = useRef<number | null>(null);
+ const navigate = useNavigate();
  const [activeFormCommand, setActiveFormCommand] = useState<FormCommand | null>(null);
  const [formCommandPhase, setFormCommandPhase] = useState<"idle" | "analyzing" | "done" | "scraping" | "preview">("idle");
  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
@@ -1660,6 +1667,25 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  status: e.status === "New" ? "New" : "Active",
  })),
  [open]);
+ // Clients for the top-bar picker: every engagement's client, then platform clients with no engagement yet
+ const lukaClients = useMemo(() => {
+ const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9. ]/g, "").replace(/\b(inc|llc|ltd|corp)\.?/g, "").replace(/\s+/g, " ").trim();
+ const same = (a: string, b: string) => { const x = norm(a), y = norm(b); return x === y || x.startsWith(y + " ") || y.startsWith(x + " "); };
+ const names: string[] = [];
+ ENGAGEMENTS.forEach((e) => { if (!names.includes(e.client)) names.push(e.client); });
+ loadClients().forEach((c) => { if (c.status !== "Archived" && !names.some((n) => same(n, c.entityName))) names.push(c.entityName); });
+ return names;
+ }, [ENGAGEMENTS]);
+ const engsOfClient = (client: string) => ENGAGEMENTS.filter((e) => e.client === client);
+ // Demo source status: the engagement's connection, else the client's; with engagements but no connection → CSV only
+ const lukaSourceStatus = (client: string, engId: string, live: "xero" | "quickbooks" | null): "xero" | "quickbooks" | "csv" | "none" => {
+ const conn = live ?? (engId ? engagementConnection(engId) : null);
+ if (conn) return conn;
+ const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9. ]/g, "").replace(/\b(inc|llc|ltd|corp)\.?/g, "").replace(/\s+/g, " ").trim();
+ const rec = loadClients().find((c) => { const x = norm(c.entityName), y = norm(client); return x === y || x.startsWith(y + " ") || y.startsWith(x + " "); });
+ if (rec?.integration === "xero" || rec?.integration === "quickbooks") return rec.integration;
+ return engsOfClient(client).length ? "csv" : "none";
+ };
  useEffect(() => {
  if (!showEngagementTray) return;
  const handler = (e: MouseEvent) => {
@@ -2182,6 +2208,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail
  : !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))
  : Math.min(lukaAvail, Math.max(LUKA_MIN_W, Math.round(chrome.vw * 0.55)));
+ const crumbNarrow = lukaWidth < 720;
 
  /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
  const LUKA_LAST_KEY = "luka-last-v1";
@@ -3320,14 +3347,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // Engagement → switch to another engagement of the same client.
  const renderEngagementCrumb = () => {
  const sel = selectedEngagement;
- const clientOnly = !!sel && !sel.id;
- const engLabel = sel?.id ? [engagementTypeLabel(sel.id), sel.yearEnd].filter(Boolean).join(" · ") : "Client only";
- const clientEngs = sel ? ENGAGEMENTS.filter((e) => e.client === sel.client) : [];
+ const engs = sel ? engsOfClient(sel.client) : [];
+ const engLabel = sel?.id ? [engagementTypeLabel(sel.id), sel.yearEnd].filter(Boolean).join(" · ") : "No engagement";
  const isOpen = (k: "client" | "engagement") => showEngagementTray && engMenu === k;
+ const wrap = engagementTrayRef.current;
  const close = (refocus: boolean) => {
  const k = engMenu;
  setShowEngagementTray(false); setEngagementSearch("");
  if (refocus) setTimeout(() => (k === "engagement" && crumbEngRef.current ? crumbEngRef.current : crumbClientRef.current)?.focus(), 0);
+ // Narrow: folds back to initials once the menu closes with the pointer and focus elsewhere
+ else if (wrap && !wrap.matches(":hover")) setTimeout(() => { if (!wrap.contains(document.activeElement)) setCrumbExpanded(false); }, 0);
  };
  const toggle = (k: "client" | "engagement") => (ev: React.MouseEvent) => {
  ev.stopPropagation();
@@ -3335,32 +3364,56 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setEngMenu(k); setEngagementSearch(""); setShowEngagementTray(true);
  };
  const pick = (e: { client: string; id: string; yearEnd: string; status: string }) => { setSelectedEngagement(e); close(true); };
- const pickClientOnly = (client: string) => pick({ client, id: "", yearEnd: "", status: "Client" });
- const isCur = (id: string) => !!sel && sel.id === id;
+ const clientLevel = (client: string) => ({ client, id: "", yearEnd: "", status: "Client" });
+ // Picking a client: one engagement → selected; several → the engagement menu opens; none → client level ("No engagement")
+ const pickClient = (client: string) => {
+ const list = engsOfClient(client);
+ if (list.length === 1) { pick(list[0]); return; }
+ setSelectedEngagement(clientLevel(client));
+ setEngagementSearch("");
+ if (list.length > 1) { setEngMenu("engagement"); setShowEngagementTray(true); return; }
+ close(true);
+ };
  const q = engagementSearch.toLowerCase().trim();
- const searching = engMenu === "client" && (!!q || !sel);
- const found = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q));
- const opt = (key: string, current: boolean, icon: React.ReactNode, name: string, sub: string, onClick: () => void) => (
- <button key={key} type="button" role="option" aria-selected={current} className={cn("la-eng-opt", current && "is-current")} onClick={onClick}>
+ const found = lukaClients.filter((c) => !q || c.toLowerCase().includes(q));
+ const opt = (key: string, current: boolean, icon: React.ReactNode, name: string, sub: string, onClick: () => void, extra?: string) => (
+ <button key={key} type="button" role="option" aria-selected={current} className={cn("la-eng-opt", current && "is-current", extra)} onClick={onClick}>
  <span className="la-eng-ic">{icon}</span>
  <span className="la-eng-txt"><span className="la-eng-name">{name}</span>{sub && <span className="la-eng-id">{sub}</span>}</span>
  {current && <Check size={14} strokeWidth={2} className="la-eng-check" />}
  </button>
  );
- const engRow = (e: typeof ENGAGEMENTS[number], withClient: boolean, i: number) => opt(
- `${e.id}-${i}`, isCur(e.id), <Briefcase size={14} strokeWidth={1.5} />,
- withClient ? e.client : (engagementTypeLabel(e.id) || "Engagement"),
- withClient ? [engagementTypeLabel(e.id), e.yearEnd].filter(Boolean).join(" · ") : `Year end ${e.yearEnd}`,
- () => pick(e),
- );
+ const countLabel = (n: number) => (n === 0 ? "No engagements" : n === 1 ? "1 engagement" : `${n} engagements`);
+ const narrowFolded = crumbNarrow && !crumbExpanded && !!sel;
+ const initials = sel ? sel.client.split(/\s+/).map((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? "").filter(Boolean).slice(0, 2).join("").toUpperCase() : "";
  return (
- <div className="la-eng la-crumb" ref={engagementTrayRef}>
+ <div
+ className={cn("la-eng la-crumb", narrowFolded && "is-folded")}
+ ref={engagementTrayRef}
+ onPointerEnter={() => { if (crumbFoldTimer.current) window.clearTimeout(crumbFoldTimer.current); }}
+ onPointerLeave={() => {
+ if (!crumbNarrow || !crumbExpanded || showEngagementTray) return;
+ crumbFoldTimer.current = window.setTimeout(() => { if (!engagementTrayRef.current?.contains(document.activeElement)) setCrumbExpanded(false); }, 300);
+ }}
+ onBlur={(e) => { if (crumbNarrow && !showEngagementTray && !e.currentTarget.contains(e.relatedTarget as Node | null) && !e.currentTarget.matches(":hover")) setCrumbExpanded(false); }}
+ >
+ {narrowFolded ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-crumb-initials" aria-label={`Client: ${sel!.client}. Show client and engagement`}
+ onClick={() => { setCrumbExpanded(true); setTimeout(() => crumbClientRef.current?.focus(), 0); }}>
+ {initials}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel!.client}</p></TooltipContent>
+ </Tooltip>
+ ) : (
  <div className={cn("la-eng-pick la-crumb-pill", !sel && "is-empty")} role="group" aria-label="Client and engagement">
  <Tooltip>
  <TooltipTrigger asChild>
  <button ref={crumbClientRef} type="button" className="la-crumb-seg is-client" onClick={toggle("client")}
  aria-haspopup="dialog" aria-expanded={isOpen("client")}
- aria-label={sel ? `Client: ${sel.client}, change client or engagement` : "Choose client"}
+ aria-label={sel ? `Client: ${sel.client}, change client` : "Choose client"}
  onKeyDown={(e) => { if (e.key === "Escape" && isOpen("client")) { e.stopPropagation(); close(true); } }}>
  <span className="la-eng-pick-name">{sel?.client ?? "Choose client"}</span>
  <ChevronDown size={14} strokeWidth={1.5} className={cn("la-crumb-chev", sel && "is-narrow-only")} />
@@ -3373,33 +3426,34 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-eng-sep" aria-hidden="true">›</span>
  <Tooltip>
  <TooltipTrigger asChild>
- <button ref={crumbEngRef} type="button" className="la-crumb-seg is-eng" onClick={toggle("engagement")}
+ <button ref={crumbEngRef} type="button" className={cn("la-crumb-seg is-eng", !sel.id && "is-none")} onClick={toggle("engagement")}
  aria-haspopup="dialog" aria-expanded={isOpen("engagement")}
- aria-label={clientOnly ? "Client only, choose an engagement" : `Engagement: ${engagementTypeLabel(sel.id)}, year end ${sel.yearEnd}, switch engagement`}
+ aria-label={!sel.id ? "No engagement, choose an engagement" : `Engagement: ${engagementTypeLabel(sel.id)}, year end ${sel.yearEnd}, switch engagement`}
  onKeyDown={(e) => { if (e.key === "Escape" && isOpen("engagement")) { e.stopPropagation(); close(true); } }}>
  <span className="la-eng-pick-ye">{engLabel}</span>
  <ChevronDown size={14} strokeWidth={1.5} className="la-crumb-chev" />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{clientOnly ? "Client-level work, no engagement" : sel.id}</p></TooltipContent>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel.id || "Client-level work, no engagement"}</p></TooltipContent>
  </Tooltip>
  </>
  )}
  </div>
+ )}
  <AnimatePresence>
- {showEngagementTray && (
+ {showEngagementTray && !narrowFolded && (
  <motion.div
  key={`crumb-menu-${engMenu}`}
  className="la-eng-menu la-crumb-menu"
  role="dialog"
  // The engagement menu has no search box: focus its current (or first) option so arrows, Enter and Esc work
  ref={(el: HTMLDivElement | null) => { if (el && engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus(); }}
- aria-label={engMenu === "client" ? "Choose client or engagement" : `Switch engagement for ${sel?.client ?? ""}`}
+ aria-label={engMenu === "client" ? "Choose client" : `Choose engagement for ${sel?.client ?? ""}`}
  style={engMenu === "engagement" && crumbEngRef.current ? { left: crumbEngRef.current.offsetLeft } : undefined}
  initial={{ opacity: 0, y: -4 }}
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, y: -4 }}
- transition={{ duration: 0.15, ease: [0.2, 0, 0, 1] }}
+ transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.2, 0, 0, 1] }}
  onKeyDown={(e) => {
  if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -3419,23 +3473,25 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  autoFocus
  value={engagementSearch}
  onChange={(e) => setEngagementSearch(e.target.value)}
- onKeyDown={(e) => { if (e.key === "Enter" && searching && found[0]) pick(found[0]); }}
+ onKeyDown={(e) => { if (e.key === "Enter" && found[0]) { e.preventDefault(); pickClient(found[0]); } }}
  placeholder="Search clients"
  aria-label="Search clients"
  />
  </label>
  )}
- <div role="listbox" aria-label={engMenu === "client" && !searching ? `${sel?.client} engagements` : "Engagements"} className="la-eng-list">
- {searching ? (
+ <div role="listbox" aria-label={engMenu === "client" ? "Clients" : `${sel?.client ?? ""} engagements`} className="la-eng-list">
+ {engMenu === "client" ? (
  <>
- {found.map((e, i) => engRow(e, true, i))}
+ {found.map((c) => opt(`c-${c}`, sel?.client === c, <Building2 size={14} strokeWidth={1.5} />, c, countLabel(engsOfClient(c).length), () => pickClient(c)))}
  {found.length === 0 && <div className="la-eng-empty">No clients match “{engagementSearch.trim()}”</div>}
  </>
  ) : sel ? (
  <>
- {engMenu === "client" && opt("client-only", clientOnly, <Building2 size={14} strokeWidth={1.5} />, "Client only", "Client-level work, no engagement", () => pickClientOnly(sel.client))}
- {clientEngs.map((e, i) => engRow(e, false, i))}
- {engMenu === "engagement" && clientEngs.length === 0 && <div className="la-eng-empty">No engagements for this client yet</div>}
+ {engs.map((e, i) => opt(`${e.id}-${i}`, sel.id === e.id, <Briefcase size={14} strokeWidth={1.5} />,
+ [engagementTypeLabel(e.id) || "Engagement", e.yearEnd].filter(Boolean).join(" · "), e.id, () => pick(e)))}
+ {opt("no-eng", !sel.id, <Building2 size={14} strokeWidth={1.5} />, "No engagement", "Work at client level", () => pick(clientLevel(sel.client)))}
+ <div className="la-eng-div" role="presentation" />
+ {opt("create", false, <Plus size={14} strokeWidth={1.5} />, "Create engagement", "", () => { close(false); navigate("/engagements/create-new"); }, "is-create")}
  </>
  ) : null}
  </div>
@@ -3570,19 +3626,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const isXero = src.includes("xero") || connStr.includes("xero");
  const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
  if (!LUKA_EXTRAS) {
- // Frame: one small icon with a green "connected" dot; the name shows on hover only
- const conn = selectedEngagement && !selectedEngagement.id ? null : isXero ? "xero" : isQBO ? "quickbooks" : selectedEngagement ? engagementConnection(selectedEngagement.id) : null;
- if (!conn) return null;
- const name = conn === "xero" ? "Xero" : "QuickBooks";
+ // Frame: source status after Client › Engagement: Connected (logo), CSV only, or No data. Plain text, no chip.
+ if (!selectedEngagement) return null;
+ const st = lukaSourceStatus(selectedEngagement.client, selectedEngagement.id, isXero ? "xero" : isQBO ? "quickbooks" : null);
+ const name = st === "xero" ? "Xero" : st === "quickbooks" ? "QuickBooks" : "";
+ const label = name ? `Connected to ${name}` : st === "csv" ? "Trial balance from CSV upload only" : "No accounting data yet";
  return (
  <Tooltip>
  <TooltipTrigger asChild>
- <span className={cn("la-conn", `is-${conn}`)} tabIndex={0} aria-label={`Connected to ${name}`}>
- <img src={conn === "xero" ? xeroIcon : quickbooksIcon} alt="" />
- <span className="la-conn-dot" aria-hidden="true" />
+ <span className={cn("la-src", `is-${st}`)} tabIndex={0} aria-label={`Source: ${label}`}>
+ {name ? <img src={st === "xero" ? xeroIcon : quickbooksIcon} alt="" /> : st === "csv" ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <Database size={16} strokeWidth={1.5} aria-hidden="true" />}
+ <span className="la-src-txt">{name ? "Connected" : st === "csv" ? "CSV only" : "No data"}</span>
  </span>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{name}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
  </Tooltip>
  );
  }
