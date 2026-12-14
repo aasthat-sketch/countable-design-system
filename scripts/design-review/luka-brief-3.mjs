@@ -51,5 +51,20 @@ if (SEC === "1") {
     await shot(`${k}-full`);
   }
 }
+if (SEC === "2") {
+  for (const path of ["/dashboard", "/engagements/AUD-NPM-Dec312025/checklist/aud-form-410"]) {
+    await open(path); await pinRail();
+    const k = path === "/dashboard" ? "dash" : "eng";
+    const sel = ".la-new-c"; const props = ["backgroundColor", "color", "filter", "height", "borderRadius"];
+    const icon = () => L(`${sel} svg`).first().evaluate((e) => getComputedStyle(e).color);
+    out[k] = { rest: await css(sel, props), icon: await icon() };
+    await shot(`${k}-1-rest`, await railClip(140));
+    await L(sel).hover(); await p.waitForTimeout(250);
+    out[k].hover = await css(sel, props); await shot(`${k}-2-hover`, await railClip(140));
+    await p.mouse.down(); await p.waitForTimeout(150);
+    out[k].pressed = await css(sel, props); await shot(`${k}-3-pressed`, await railClip(140));
+    await p.mouse.move(900, 450); await p.mouse.up(); await p.waitForTimeout(200);
+  }
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

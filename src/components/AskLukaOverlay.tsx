@@ -3436,7 +3436,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  );
  };
- // The design system's primary button (small: 32px)
+ // The design system's primary button (small: 32px), filled with Luka's purple (luka-alive.css)
  const renderNewThreadBtn = () => (
  <Button type="button" variant="default" size="sm" className="la-new-c" onClick={handleNewThread}>
  <Plus strokeWidth={1.5} aria-hidden="true" />New thread
