@@ -77,6 +77,8 @@ import {
  ThumbsDown,
  Volume2,
  Flag,
+ Share2,
+ Link2,
  MessageSquareWarning,
  CircleAlert,
  BookPlus,
@@ -996,6 +998,77 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  </div>
  );
 };
+/* Share thread (mock): add people from the firm, everyone can view, copy the link */
+const FIRM_PEOPLE = [
+ { name: "Priya Shah", email: "priya.shah@firm.example" },
+ { name: "Marcus Lee", email: "marcus.lee@firm.example" },
+ { name: "Elena Ruiz", email: "elena.ruiz@firm.example" },
+ { name: "Tom Becker", email: "tom.becker@firm.example" },
+ { name: "Grace Okafor", email: "grace.okafor@firm.example" },
+];
+const ShareThread = ({ threadName }: { threadName: string }) => {
+ const [open, setOpen] = useState(false);
+ const [q, setQ] = useState("");
+ const [people, setPeople] = useState<string[]>(["Priya Shah", "Marcus Lee"]);
+ const matches = q.trim() ? FIRM_PEOPLE.filter((p) => !people.includes(p.name) && `${p.name} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase())) : [];
+ const add = (name: string) => { setPeople((l) => [...l, name]); setQ(""); };
+ const copyLink = () => {
+ const url = `${window.location.origin}${window.location.pathname}#thread=${encodeURIComponent(threadName)}`;
+ navigator.clipboard?.writeText(url).then(() => toast.success("Link copied"), () => toast.error("Couldn't copy the link"));
+ };
+ const initials = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2);
+ return (
+ <PopoverPrimitive.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <PopoverPrimitive.Trigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Share thread"><Share2 size={18} strokeWidth={1.5} /></button>
+ </PopoverPrimitive.Trigger>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Share thread</p></TooltipContent>
+ </Tooltip>
+ <PopoverPrimitive.Portal>
+ <PopoverPrimitive.Content side="bottom" align="end" sideOffset={6} collisionPadding={16} className="la-usage-pop la-share-pop" aria-label="Share thread">
+ <div className="la-share-field">
+ <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+ <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add people from your firm" aria-label="Add people from your firm"
+ onKeyDown={(e) => { if (e.key === "Enter" && matches[0]) { e.preventDefault(); add(matches[0].name); } }} />
+ </div>
+ {matches.length > 0 && (
+ <ul className="la-share-list is-results" aria-label="People in your firm">
+ {matches.map((p) => (
+ <li key={p.name}>
+ <button type="button" className="la-share-row is-add" onClick={() => add(p.name)}>
+ <span className="la-share-av" aria-hidden="true">{initials(p.name)}</span>
+ <span className="la-share-txt"><span className="la-share-name">{p.name}</span><span className="la-share-mail">{p.email}</span></span>
+ </button>
+ </li>
+ ))}
+ </ul>
+ )}
+ <p className="la-share-label">People with access</p>
+ <ul className="la-share-list" aria-label="People with access">
+ <li className="la-share-row">
+ <span className="la-share-av" aria-hidden="true">{DEMO_USER_FIRST_NAME[0]}</span>
+ <span className="la-share-txt"><span className="la-share-name">{DEMO_USER_FIRST_NAME} (you)</span></span>
+ <span className="la-share-role">Owner</span>
+ </li>
+ {people.map((n) => (
+ <li key={n} className="la-share-row">
+ <span className="la-share-av" aria-hidden="true">{initials(n)}</span>
+ <span className="la-share-txt"><span className="la-share-name">{n}</span></span>
+ <span className="la-share-role">Can view</span>
+ </li>
+ ))}
+ </ul>
+ <div className="la-share-foot">
+ <button type="button" className="la-share-copy" onClick={copyLink}><Link2 size={16} strokeWidth={1.5} aria-hidden="true" />Copy link</button>
+ </div>
+ </PopoverPrimitive.Content>
+ </PopoverPrimitive.Portal>
+ </PopoverPrimitive.Root>
+ );
+};
 const fmtMsgTime = (t: number) => {
  const d = new Date(t);
  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
@@ -1625,6 +1698,8 @@ export function AskLukaOverlay({
  // Dev-only mode switch (A: icon-only segmented toggle, B: one selector with a menu)
  const [modeSwitch, setModeSwitch] = useState(() => getLukaDev().mode);
  useEffect(() => subscribeLukaDev((d) => setModeSwitch(d.mode)), []);
+ const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
+ useEffect(() => subscribeLukaDev((d) => setShareOn(d.share !== "off")), []);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
@@ -2764,8 +2839,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }));
  };
  const openDetails = () => {
+ // LUKA_EXTRAS widens Luka for Details; the frame opens it inside Luka's current size, like the document panel
+ if (LUKA_EXTRAS) {
  if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
  setIsFullscreen(true);
+ } else if (preDocRailCollapsed.current === null) {
+ // Like the document panel: the rail folds to its strip while the panel is open, so the chat keeps its room
+ preDocRailCollapsed.current = threadsSidebarCollapsed;
+ setThreadsSidebarCollapsed(true);
+ }
  if (filePreview) {
  setPreviewView("chat");
  if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
@@ -2775,6 +2857,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
  const closeDetails = () => {
  setDetailsOpen(false);
+ if (!LUKA_EXTRAS && !filePreview && preDocRailCollapsed.current !== null) { setThreadsSidebarCollapsed(preDocRailCollapsed.current); preDocRailCollapsed.current = null; }
  if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
  prePreviewFullscreen.current = null;
  };
@@ -4428,6 +4511,21 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </DropdownMenuContent>
  </DropdownMenu>
  )
+ )}
+ {/* Frame: Details and Share, styled like the window controls, just left of them */}
+ {!LUKA_EXTRAS && activeTab === "threads" && openThreadInfo && (
+ <div className="la-bar-acts">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className={cn("la-icon-btn", detailsOpen && "is-on")} aria-label="Details" aria-expanded={detailsOpen} aria-controls="la-details-sheet"
+ onClick={() => (detailsOpen ? closeDetails() : openDetails())}>
+ <Info size={18} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Details</p></TooltipContent>
+ </Tooltip>
+ {shareOn && <ShareThread threadName={openThreadInfo.name} />}
+ </div>
  )}
  {(!LUKA_EXTRAS || (!previewActive && !detailsOpen)) && <span className="la-winctl-space" aria-hidden="true" />}
  </div>
@@ -6423,8 +6521,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </>
  )}
  {/* Thread Details: the same side slot as the preview; its width animates 0 ↔ 320px (200ms) */}
- {/* LUKA_EXTRAS: Details side panel */}
- {LUKA_EXTRAS && openThreadInfo && !pbcViewingDoc && (
+ {/* Details side panel (frame: every artifact, newest first, then the thread's info) */}
+ {openThreadInfo && !pbcViewingDoc && (
  <aside
  id="la-details-sheet"
  className={cn("la-details", detailsOpen && "is-open")}
@@ -6444,6 +6542,39 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close details</p></TooltipContent>
  </Tooltip>
  </div>
+ {!LUKA_EXTRAS ? (
+ <div className="la-details-body">
+ <section className="la-details-group" aria-labelledby="la-details-art">
+ <h3 id="la-details-art" className="la-details-label">Artifacts</h3>
+ {threadFiles.length ? (
+ <ul className="la-details-files">
+ {[...threadFiles].reverse().map((file) => (
+ <li key={file.name}>
+ <button type="button" className="la-details-file" onClick={() => reopenFile(file)}>
+ <span className="la-details-file-ic" aria-hidden="true">{file.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}</span>
+ <span className="la-details-file-txt">
+ <span className="la-details-file-name">{file.name}</span>
+ <span className="la-details-file-meta">{file.source === "luka" ? "Generated by Luka" : "Uploaded"} · {versionsOf(file)[0]}</span>
+ </span>
+ </button>
+ </li>
+ ))}
+ </ul>
+ ) : (
+ <p className="la-details-empty">No files yet</p>
+ )}
+ </section>
+ <section className="la-details-group" aria-labelledby="la-details-thread">
+ <h3 id="la-details-thread" className="la-details-label">Thread</h3>
+ <dl className="la-details-list">
+ <dt>Client</dt><dd>{detailsEng?.client ?? selectedEngagement?.client ?? "Not set"}</dd>
+ <dt>Engagement</dt><dd>{detailsEngId ?? "Not set"}</dd>
+ <dt>Started</dt><dd>{fmtDateTime(railThread?.createdAt ?? openThreadInfo.lastActivityAt)}</dd>
+ <dt>Last activity</dt><dd>{formatRelative(openThreadInfo.lastActivityAt)}</dd>
+ </dl>
+ </section>
+ </div>
+ ) : (
  <div className="la-details-body">
  <p className="la-details-name">{openThreadInfo.name}</p>
  <dl className="la-details-list">
@@ -6479,6 +6610,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <dt>Credits used</dt><dd>{fmtCredits(thisThreadCredits ?? 0)}</dd>
  </dl>
  </div>
+ )}
  </div>
  </aside>
  )}

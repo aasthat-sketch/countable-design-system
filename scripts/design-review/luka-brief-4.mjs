@@ -98,5 +98,43 @@ if (SEC === "3") {
   await p.mouse.up(); await p.waitForTimeout(600); out.afterDragRelease = await pane();
   await shot("4-after-drag-collapse");
 }
+if (SEC === "4") {
+  await openBankThread();
+  const btns = await L(".la-bar-r button").evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e.querySelector("svg")); return { label: e.getAttribute("aria-label"), x: r.x, w: r.width, h: r.height, cy: r.y + r.height / 2, icon: s.width, color: getComputedStyle(e).color }; }));
+  const win = await L(".la-winctl button").first().boundingBox();
+  out.bar = { btns, winFirstX: win.x, winCy: win.y + win.height / 2, gapToWin: win.x - (btns.at(-1).x + btns.at(-1).w), gapBetween: btns[1] && btns[1].x - (btns[0].x + btns[0].w) };
+  const bar = await L(".la-bar").boundingBox();
+  await shot("1-header", { x: bar.x, y: bar.y, width: bar.width, height: bar.height });
+  for (const [lab, tip] of [["Share thread", "Share thread"], ["Details", "Details"]]) {
+    await away(); await p.waitForTimeout(400);
+    { const bb = await L(`.la-bar-r [aria-label="${lab}"]`).boundingBox(); await p.mouse.move(900, 600); await p.waitForTimeout(500); await p.mouse.move(bb.x + 16, bb.y + 16, { steps: 5 }); await p.waitForTimeout(1200); }
+    out[`tip_${lab}`] = await p.locator("[role=tooltip]", { hasText: tip }).count();
+    await shot(`0-tip-${lab.split(" ")[0].toLowerCase()}`, { x: bar.x + bar.width - 320, y: bar.y, width: 320, height: bar.height + 40 });
+  }
+  await away();
+  // Details
+  await L('.la-bar-r [aria-label="Details"]').click(); await p.waitForTimeout(700);
+  out.details = { railCollapsed: !!(await L(".la-rail.is-collapsed").count()), chatW: (await box(".la-body > div")).w, files: await L(".la-details-files .la-details-file-name").allInnerTexts(), meta: await L(".la-details-files .la-details-file-meta").allInnerTexts(), info: await L(".la-details-group .la-details-list").innerText(), w: (await box(".la-details")).w };
+  await shot("2-details");
+  await L(".la-details-file").first().click(); await p.waitForTimeout(900);
+  out.detailsClickOpens = await pane();
+  await L('.la-bar-r [aria-label="Details"]').click(); await p.waitForTimeout(500); await L('.la-details [aria-label="Close details"]').click(); await p.waitForTimeout(600);
+  out.afterCloseDetails = { railCollapsed: !!(await L(".la-rail.is-collapsed").count()), detailsOpen: await L(".la-details.is-open").count() };
+  await shot("3-details-file-opened");
+  // Share
+  await L('.la-bar-r [aria-label="Share thread"]').click(); await p.waitForTimeout(500);
+  await p.keyboard.type("gr"); await p.waitForTimeout(300);
+  out.shareResults = await p.locator(".la-share-list.is-results .la-share-name").allInnerTexts();
+  await p.screenshot({ path: `${OUT}/4-share-search.png`, clip: { x: 880, y: 50, width: 560, height: 480 } });
+  await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  out.shareAccess = await p.locator(".la-share-list:not(.is-results) .la-share-row").allInnerTexts();
+  await p.screenshot({ path: `${OUT}/5-share-popover.png`, clip: { x: 880, y: 50, width: 560, height: 480 } });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  // Dev switch off hides Share
+  await p.locator(".luka-dev [role=radiogroup][aria-label='Share'] button", { hasText: "Off" }).click(); await p.waitForTimeout(300);
+  out.shareOff = await L('.la-bar-r [aria-label="Share thread"]').count();
+  await p.locator(".luka-dev [role=radiogroup][aria-label='Share'] button", { hasText: "On" }).click(); await p.waitForTimeout(300);
+  out.shareOn = await L('.la-bar-r [aria-label="Share thread"]').count();
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();
