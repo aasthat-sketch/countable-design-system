@@ -2866,3 +2866,12 @@
 .luka-alive.luka-alive.la-frame .la-new-c:active { background: var(--la-accent); filter: brightness(0.9); }
 .luka-alive.luka-alive.la-frame .la-new-c:focus-visible { outline: none; box-shadow: var(--la-focus); }
 @media (prefers-reduced-motion: reduce) { .luka-alive.luka-alive.la-frame .la-new-c { transition: none; } }
+
+/* ---------- Clear all (frame build): a small text link at the end of the filter chip row ---------- */
+.luka-alive.la-frame .la-chips { align-items: center; }
+.luka-alive.la-frame .la-chips-clear {
+  height: 28px; padding: 0 6px; border: 0; border-radius: 8px; background: transparent;
+  font-size: 13px; font-weight: 500; color: var(--la-accent); white-space: nowrap;
+}
+.luka-alive.la-frame .la-chips-clear:hover { text-decoration: underline; text-underline-offset: 2px; }
+.luka-alive.la-frame .la-chips-clear:focus-visible { outline: none; box-shadow: var(--la-focus); }

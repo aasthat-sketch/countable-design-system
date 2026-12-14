@@ -140,6 +140,7 @@ import {
  DropdownMenuSub,
  DropdownMenuSubContent,
  DropdownMenuSubTrigger,
+ DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
@@ -3029,6 +3030,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const [railClient, setRailClient] = useState<string | null>(null);
  const railQueryRef = useRef<HTMLInputElement>(null);
  const railSearchBtnRef = useRef<HTMLButtonElement>(null);
+ const railFilterBtnRef = useRef<HTMLButtonElement>(null);
  const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
@@ -3406,6 +3408,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
  const railFilterOn = !!railRange || !!railClient;
+ const clearRailFilters = () => { setRailRange(null); setRailClient(null); };
  const renderModeSeg = (iconOnly = false) => (
  <div className={cn("la-seg2", iconOnly && "is-icons")} role="tablist" aria-label="Luka mode">
  {MODE_TABS.map(({ id, icon: Icon }) => {
@@ -3467,7 +3470,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Tooltip>
  <TooltipTrigger asChild>
  <DropdownMenuTrigger asChild>
- <button type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn ? "Filter chats (filters on)" : "Filter chats"}>
+ <button ref={railFilterBtnRef} type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn ? "Filter chats (filters on)" : "Filter chats"}>
  <ListFilter size={18} strokeWidth={1.5} />
  {railFilterOn && <span className="la-filter-dot" aria-hidden="true" />}
  </button>
@@ -3493,6 +3496,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </DropdownMenuSubContent>
  </DropdownMenuSub>
+ <DropdownMenuSeparator />
+ <DropdownMenuItem disabled={!railFilterOn} onSelect={clearRailFilters}>
+ <span className="flex-1 truncate">Clear filters</span>
+ </DropdownMenuItem>
  </DropdownMenuContent>
  </DropdownMenu>
  </>);
@@ -3546,6 +3553,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <button type="button" aria-label={`Remove filter: ${railClient}`} onClick={() => setRailClient(null)}><X size={12} strokeWidth={1.75} /></button>
  </span>
  )}
+ <button type="button" className="la-chips-clear" onClick={() => { clearRailFilters(); requestAnimationFrame(() => railFilterBtnRef.current?.focus()); }}>Clear all</button>
  </div>
  )}
  </div>

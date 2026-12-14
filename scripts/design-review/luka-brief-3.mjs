@@ -86,5 +86,35 @@ if (SEC === "3") {
   out.popover = await p.locator(".la-act-pop").getAttribute("aria-label");
   await shot("popover");
 }
+if (SEC === "4") {
+  await open("/dashboard"); await pinRail();
+  const fbtn = L(".la-rail-top .la-filter-btn");
+  const menuItem = (t) => p.locator('[role="menuitem"]', { hasText: t });
+  await fbtn.click(); await p.waitForTimeout(300);
+  out.clearDisabledEmpty = await menuItem("Clear filters").getAttribute("data-disabled");
+  await shot("0-menu-no-filters", await railClip(380)).catch(() => {});
+  await p.screenshot({ path: `${OUT}/0-menu-no-filters.png`, clip: { x: 700, y: 50, width: 400, height: 320 } });
+  await menuItem("Last 30 days").click(); await p.waitForTimeout(300);
+  await fbtn.click(); await p.waitForTimeout(300);
+  await menuItem("By client").hover(); await p.waitForTimeout(400);
+  await p.locator('[role="menu"]').last().locator('[role="menuitem"]').first().click(); await p.waitForTimeout(400);
+  out.active = { chips: await L(".la-rail-top .la-chipf").count(), dot: await L(".la-rail-top .la-filter-dot").count(), clearAll: await L(".la-rail-top .la-chips-clear").count(), clearAllCss: await css(".la-rail-top .la-chips-clear", ["fontSize", "color", "height"]) };
+  await shot("1-filters-active", await railClip(260));
+  await fbtn.click(); await p.waitForTimeout(300);
+  out.clearEnabledActive = await menuItem("Clear filters").getAttribute("data-disabled");
+  await p.screenshot({ path: `${OUT}/2-menu-with-filters.png`, clip: { x: 700, y: 50, width: 400, height: 320 } });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+  // Single chip ×
+  await L(".la-rail-top .la-chipf button").first().click(); await p.waitForTimeout(300);
+  out.afterOneX = { chips: await L(".la-rail-top .la-chipf").count(), clearAll: await L(".la-rail-top .la-chips-clear").count() };
+  await L(".la-rail-top .la-chips-clear").click(); await p.waitForTimeout(500);
+  out.cleared = { chips: await L(".la-rail-top .la-chipf").count(), row: await L(".la-rail-top .la-chips").count(), dot: await L(".la-rail-top .la-filter-dot").count(), focus: await p.evaluate(() => document.activeElement?.getAttribute("aria-label")) };
+  await away(); await p.waitForTimeout(200);
+  await shot("3-cleared", await railClip(260));
+  // Clear filters from the menu
+  await fbtn.click(); await p.waitForTimeout(300); await menuItem("Last 7 days").click(); await p.waitForTimeout(300);
+  await fbtn.click(); await p.waitForTimeout(300); await menuItem("Clear filters").click(); await p.waitForTimeout(400);
+  out.menuClear = { chips: await L(".la-rail-top .la-chipf").count(), dot: await L(".la-rail-top .la-filter-dot").count() };
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();
