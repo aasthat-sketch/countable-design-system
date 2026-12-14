@@ -2838,13 +2838,33 @@
 .luka-alive .la-more-bar { flex: none; padding: 0 10px 4px; }
 .luka-alive .la-fly-more { flex: none; width: 291px; }
 
-/* ---------- Rail layout B (dev toggle): icon-only Threads/Workspaces with New thread on the same row;
-   search and filter on the row below, right-aligned above Pinned. Everything else matches A. ---------- */
-.luka-alive.la-frame .la-ptop.is-b .la-ptop-row { display: flex; align-items: center; gap: 8px; }
+/* ---------- Panel top (frame build): [mode control] [New thread] on one row; search and filter on the row
+   below, right-aligned above Pinned. Mode control (dev switch): A = icon-only segmented toggle, B = one selector. ---------- */
+.luka-alive.la-frame .la-ptop .la-ptop-row { display: flex; align-items: center; gap: 8px; }
 .luka-alive.la-frame .la-seg2.is-icons { flex: none; height: 40px; }
 .luka-alive.la-frame .la-seg2.is-icons .la-seg2-btn { flex: none; width: 40px; padding: 0; }
-.luka-alive.la-frame .la-ptop.is-b .la-new-c { margin-right: 0; margin-left: auto; }
-.luka-alive.la-frame .la-ptop.is-b .la-tools.is-icons { justify-content: flex-end; }
+.luka-alive.la-frame .la-ptop .la-ptop-row .la-new-c { margin: 0; }
+.luka-alive.la-frame .la-ptop .la-tools.is-icons { justify-content: flex-end; }
+/* A: the tooltips carry each mode's definition, so they wrap */
+.la-tooltip.la-tooltip-wrap { max-width: 240px; white-space: normal; }
+/* B: the current mode's name + chevron; open = the selected background */
+.luka-alive.la-frame .la-mode-pick {
+  display: inline-flex; align-items: center; gap: 4px; flex: none; height: 32px; padding: 0 8px 0 10px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--la-text); font-size: 14px; font-weight: 500; white-space: nowrap;
+  transition: background 0.12s var(--la-ease);
+}
+.luka-alive.la-frame .la-mode-pick svg.lucide { width: 16px; height: 16px; color: var(--la-text-2); transition: transform 0.15s var(--la-ease); }
+.luka-alive.la-frame .la-mode-pick:hover { background: var(--la-hover-bg); }
+.luka-alive.la-frame .la-mode-pick[aria-expanded="true"] { background: rgba(91, 95, 219, 0.1); }
+.luka-alive.la-frame .la-mode-pick[aria-expanded="true"] svg.lucide { transform: rotate(180deg); }
+.luka-alive.la-frame .la-mode-pick:focus-visible { outline: none; box-shadow: var(--la-focus); }
+@media (prefers-reduced-motion: reduce) { .luka-alive.la-frame .la-mode-pick, .luka-alive.la-frame .la-mode-pick svg.lucide { transition: none; } }
+/* B menu: title in primary text, definition in secondary text below, check on the current mode */
+.la-mode-menu .la-mode-item { align-items: flex-start; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
+.la-mode-menu .la-mode-item-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.la-mode-menu .la-mode-item-title { font-size: 14px; font-weight: 500; line-height: 20px; color: #181b1f; }
+.la-mode-menu .la-mode-item-def { font-size: 12.5px; line-height: 17px; color: #4f545a; white-space: normal; }
+.la-mode-menu .la-mode-item svg.lucide { margin-top: 2px; }
 
 /* ---------- Window controls (frame build): the same button as the rail icons ----------
    32×32, radius 8, 18px icon at 1.5 stroke, secondary grey, primary text + neutral hover, the shared focus ring

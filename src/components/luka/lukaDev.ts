@@ -1,18 +1,18 @@
 /**
- * Dev-only review toggles (prototype): preview the platform Luka button states, the signed-in role, the rail layout and the report icon.
+ * Dev-only review toggles (prototype): preview the platform Luka button states, the signed-in role, the mode switch and the report icon.
  * Shown in dev builds, or on any build with ?lukaDev in the URL (kept for the session once seen).
  */
 export type LukaButtonPreview = "live" | "off" | "on" | "working" | "attention";
 export type LukaRole = "super-admin" | "user";
-export type LukaRailLayout = "a" | "b";
+export type LukaModeSwitch = "a" | "b";
 export type LukaReportIcon = "flag" | "message" | "circle";
-type DevState = { button: LukaButtonPreview; role: LukaRole; rail: LukaRailLayout; report: LukaReportIcon };
+type DevState = { button: LukaButtonPreview; role: LukaRole; mode: LukaModeSwitch; report: LukaReportIcon };
 
 const KEY = "luka-dev-v1";
 const FLAG = "luka-dev-on";
 const listeners = new Set<(s: DevState) => void>();
 let state: DevState = (() => {
-  try { return { button: "live", role: "super-admin", rail: "a", report: "flag", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin", rail: "a", report: "flag" }; }
+  try { return { button: "live", role: "super-admin", mode: "a", report: "flag", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin", mode: "a", report: "flag" }; }
 })();
 
 export const lukaDevEnabled = () => {

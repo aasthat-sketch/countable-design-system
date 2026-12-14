@@ -116,5 +116,40 @@ if (SEC === "4") {
   await fbtn.click(); await p.waitForTimeout(300); await menuItem("Clear filters").click(); await p.waitForTimeout(400);
   out.menuClear = { chips: await L(".la-rail-top .la-chipf").count(), dot: await L(".la-rail-top .la-filter-dot").count() };
 }
+if (SEC === "5") {
+  await open("/dashboard");
+  const pick = async (m) => { await p.locator(".luka-dev [role=radiogroup][aria-label='Mode switch'] button", { hasText: m }).click(); await p.waitForTimeout(300); };
+  // Collapsed rail: the current mode's icon only; click opens the rail
+  if (!(await L(".la-rail.is-collapsed").count())) { await L(".la-panel-btn.is-on").click(); await p.waitForTimeout(500); }
+  await away(); await p.waitForTimeout(400);
+  out.collapsed = { modeIcons: await L(".la-fly .la-mode-one button").count(), label: await L(".la-fly .la-mode-one button").getAttribute("aria-label") };
+  const strip = await L(".la-rail").boundingBox();
+  await shot("5-collapsed", { x: strip.x, y: strip.y, width: 120, height: 300 });
+  await L(".la-fly .la-mode-one button").click({ force: true }); await p.waitForTimeout(600); await away(); await p.waitForTimeout(300);
+  out.collapsedClickOpens = !(await L(".la-rail.is-collapsed").count());
+  for (const m of ["A", "B"]) {
+    await pick(m);
+    const row = await box(".la-rail-top .la-ptop-row"); const ctl = await box(m === "A" ? ".la-rail-top .la-seg2" : ".la-rail-top .la-mode-pick"); const nt = await box(".la-rail-top .la-new-c");
+    const icons = await L(".la-rail-top .la-tools.is-icons button").evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().right)));
+    out[m] = { row, ctl, newThread: nt, gapCtlToNew: nt.x - (ctl.x + ctl.w), sameLine: Math.abs(ctl.cy - nt.cy) < 1, iconsRight: icons, railRight: Math.round((await L(".la-ptop.la-rail-top").boundingBox()).x + 291) };
+    await shot(`${m === "A" ? 1 : 3}-${m}`, await railClip(240));
+    if (m === "A") {
+      for (const [i, n] of [[0, "threads"], [1, "workspace"]]) {
+        await away(); await p.waitForTimeout(600); const bb = await L(".la-rail-top .la-seg2-btn").nth(i).boundingBox(); await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2, { steps: 4 }); await p.waitForTimeout(900);
+        out.A[`tip_${n}`] = await p.locator("[role=tooltip]").first().textContent({ timeout: 3000 }).catch(async () => ({ none: true, btns: await L(".la-rail-top .la-seg2-btn").count(), coll: await L(".la-rail.is-collapsed").count() }));
+        await shot(`2-A-tooltip-${n}`, await railClip(240)); await away(); await p.waitForTimeout(300);
+      }
+    } else {
+      out.B.label = await L(".la-rail-top .la-mode-pick").innerText();
+      await L(".la-rail-top .la-mode-pick").click(); await p.waitForTimeout(400);
+      out.B.items = await p.locator(".la-mode-menu [role=menuitem]").evaluateAll((els) => els.map((e) => ({ title: e.querySelector(".la-mode-item-title").textContent, def: e.querySelector(".la-mode-item-def").textContent, titleColor: getComputedStyle(e.querySelector(".la-mode-item-title")).color, defColor: getComputedStyle(e.querySelector(".la-mode-item-def")).color, check: !!e.querySelector("svg") })));
+      await p.screenshot({ path: `${OUT}/4-B-menu-open.png`, clip: { x: (await L(".la-rail").boundingBox()).x, y: 50, width: 360, height: 300 } });
+      await p.locator(".la-mode-menu [role=menuitem]").nth(1).hover(); await p.waitForTimeout(200);
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      out.B.focusBack = await p.evaluate(() => document.activeElement?.className);
+    }
+  }
+  await pick("A");
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

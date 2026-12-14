@@ -1613,9 +1613,9 @@ export function AskLukaOverlay({
  const [threadsSidebarCollapsed, setThreadsSidebarCollapsed] = useState(() => !readRailPinned());
  const [showAllRecents, setShowAllRecents] = useState(false);
  const [recentsFit, setRecentsFit] = useState(8);
- // Dev-only rail layout switch (A / B)
- const [railLayout, setRailLayout] = useState(() => getLukaDev().rail);
- useEffect(() => subscribeLukaDev((d) => setRailLayout(d.rail)), []);
+ // Dev-only mode switch (A: icon-only segmented toggle, B: one selector with a menu)
+ const [modeSwitch, setModeSwitch] = useState(() => getLukaDev().mode);
+ useEffect(() => subscribeLukaDev((d) => setModeSwitch(d.mode)), []);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
@@ -3409,25 +3409,48 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
  const railFilterOn = !!railRange || !!railClient;
  const clearRailFilters = () => { setRailRange(null); setRailClient(null); };
- const renderModeSeg = (iconOnly = false) => (
- <div className={cn("la-seg2", iconOnly && "is-icons")} role="tablist" aria-label="Luka mode">
- {MODE_TABS.map(({ id, icon: Icon }) => {
- const btn = (
- <button key={id} type="button" role="tab" aria-selected={activeTab === id} aria-label={iconOnly ? MODE_SHORT[id] : undefined} className={cn("la-seg2-btn", activeTab === id && "is-on")} onClick={() => switchTab(id)}>
- <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
- {!iconOnly && <span>{MODE_SHORT[id]}</span>}
- </button>
- );
- return iconOnly ? (
+ const MODE_DEF: Record<"threads" | "workspace", string> = {
+ threads: "Chat and get work done across engagements",
+ workspace: "Autopilot that drives an engagement to completion",
+ };
+ // Mode switch A: icon-only segmented toggle (Threads | Workspaces), each with its definition as the tooltip
+ const renderModeSeg = () => (
+ <div className="la-seg2 is-icons" role="tablist" aria-label="Luka mode">
+ {MODE_TABS.map(({ id, icon: Icon }) => (
  <Tooltip key={id}>
- <TooltipTrigger asChild>{btn}</TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{MODE_SHORT[id]}</p></TooltipContent>
+ <TooltipTrigger asChild>
+ <button type="button" role="tab" aria-selected={activeTab === id} aria-label={MODE_SHORT[id]} className={cn("la-seg2-btn", activeTab === id && "is-on")} onClick={() => switchTab(id)}>
+ <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip la-tooltip-wrap"><p>{MODE_SHORT[id]}: {MODE_DEF[id].toLowerCase()}</p></TooltipContent>
  </Tooltip>
- ) : btn;
- })}
+ ))}
  </div>
  );
- // Collapsed: only the active mode's icon; clicking it switches mode
+ // Mode switch B: one compact selector (current mode name + chevron); the menu gives each mode's definition
+ const renderModePick = () => (
+ <DropdownMenu>
+ <DropdownMenuTrigger asChild>
+ <button type="button" className="la-mode-pick" aria-label={`Mode: ${MODE_SHORT[activeTab === "workspace" ? "workspace" : "threads"]}`}>
+ <span>{MODE_SHORT[activeTab === "workspace" ? "workspace" : "threads"]}</span>
+ <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ </DropdownMenuTrigger>
+ <DropdownMenuContent align="start" sideOffset={6} className="la-mode-menu w-[264px]">
+ {MODE_TABS.map(({ id }) => (
+ <DropdownMenuItem key={id} className="la-mode-item" onSelect={() => switchTab(id)}>
+ <span className="la-mode-item-txt">
+ <span className="la-mode-item-title">{MODE_SHORT[id]}</span>
+ <span className="la-mode-item-def">{MODE_DEF[id]}</span>
+ </span>
+ {activeTab === id && <Check size={16} strokeWidth={1.5} className="ml-2 shrink-0" aria-label="Current mode" />}
+ </DropdownMenuItem>
+ ))}
+ </DropdownMenuContent>
+ </DropdownMenu>
+ );
+ // Collapsed: only the active mode's icon. In the threads strip a click opens the sidebar; in the workspace strip it switches to Threads
  const renderModeOne = (where: "fly" | "ws") => {
  const cur = MODE_TABS.find((m) => m.id === activeTab) ?? MODE_TABS[0];
  const other = cur.id === "threads" ? "workspace" : "threads";
@@ -3436,11 +3459,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-mode is-strip la-mode-one">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className={where === "fly" ? "la-mode-btn la-nav-row is-on la-strip-only" : "la-strip-btn is-on"} aria-label={`${MODE_SHORT[cur.id]}. Switch to ${MODE_SHORT[other]}`} onClick={() => switchTab(other)}>
+ <button type="button" className={where === "fly" ? "la-mode-btn la-nav-row is-on la-strip-only" : "la-strip-btn is-on"} aria-label={where === "fly" ? `${MODE_SHORT[cur.id]}. Open sidebar` : `${MODE_SHORT[cur.id]}. Switch to ${MODE_SHORT[other]}`} onClick={where === "fly" ? pinRailOpen : () => switchTab(other)}>
  {where === "fly" ? <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span> : <Icon size={18} strokeWidth={1.5} aria-hidden="true" />}
  </button>
  </TooltipTrigger>
- <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Switch to {MODE_SHORT[other]}</p></TooltipContent>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{where === "fly" ? MODE_SHORT[cur.id] : `Switch to ${MODE_SHORT[other]}`}</p></TooltipContent>
  </Tooltip>
  </div>
  );
@@ -3450,12 +3473,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Button type="button" variant="default" size="sm" className="la-new-c" onClick={handleNewThread}>
  <Plus strokeWidth={1.5} aria-hidden="true" />New thread
  </Button>
- );
- const renderRailTools = () => (
- <div className="la-tools">
- {renderNewThreadBtn()}
- {renderRailIcons()}
- </div>
  );
  const renderRailIcons = () => (<>
  <Tooltip>
@@ -3561,17 +3578,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  </AnimatePresence>
  );
- // Rail layout (dev toggle). A: labelled Threads/Workspaces, then New thread with search and filter.
- // B: icon-only toggle with New thread on the same row, then search and filter right-aligned above Pinned.
+ // Panel top: [mode control] [New thread] on one row, then search and filter right-aligned, then the search and filter bar.
+ // Mode control (dev switch): A = icon-only segmented toggle, B = one selector with a menu
  const renderPanelTop = (where: "rail" | "fly") => (
- <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly", railLayout === "b" && "is-b")}>
- {railLayout === "b" ? (<>
- <div className="la-ptop-row">{renderModeSeg(true)}{renderNewThreadBtn()}</div>
+ <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
+ <div className="la-ptop-row">{modeSwitch === "b" ? renderModePick() : renderModeSeg()}{renderNewThreadBtn()}</div>
  <div className="la-tools is-icons">{renderRailIcons()}</div>
- </>) : (<>
- {renderModeSeg()}
- {renderRailTools()}
- </>)}
  {renderRailFind()}
  </div>
  );
