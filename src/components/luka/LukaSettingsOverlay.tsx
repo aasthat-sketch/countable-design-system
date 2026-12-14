@@ -2265,12 +2265,12 @@ const AppearanceTab = () => {
  </div>
  );
 };
-// Demo usage. Bars: purple under 60%, amber 60–85%, red 85%+ (the same levels as the usage dial)
+// Demo usage. Bars: purple under 60%, warning 60–85%, red 85%+ (the same levels as the usage dial)
 const USAGE_ROWS = [
  { key: "me", title: "My usage", used: 62, reset: "Resets daily at 12:00 AM" },
  { key: "firm", title: "Firm usage", used: 25, reset: "Resets Jan 1" },
 ];
-const usageLevel = (pct: number) => (pct >= 85 ? "hsl(var(--destructive))" : pct >= 60 ? "hsl(var(--connection-warning))" : "#5B5FDB");
+const usageLevel = (pct: number) => (pct >= 85 ? "hsl(var(--destructive))" : pct >= 60 ? "var(--la-warning)" : "#5B5FDB");
 const DialogUsageTab = () => {
  const [role, setRole] = useState(() => getLukaDev().role);
  useEffect(() => subscribeLukaDev((d) => setRole(d.role)), []);

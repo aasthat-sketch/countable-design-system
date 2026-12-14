@@ -181,7 +181,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {lukaWindow.minimized && (
  <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
  )}
- {/* Needs attention: an amber dot, the notification badge's size and place. Working: the orb pulses */}
+ {/* Needs attention: a warning dot, the notification badge's size and place. Working: the orb pulses */}
  {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-hdr-badge is-attention" />}
  </Button>
 

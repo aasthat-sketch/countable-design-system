@@ -3256,7 +3256,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePreviewPct ?? usagePct },
  ];
  const usageToday = USAGE_LIMITS[0].pct;
- // One rule for the dial and the popover bars: Luka purple under 60%, amber 60–85%, red 85% and above
+ // One rule for the dial and the popover bars: Luka purple under 60%, warning 60–85%, red 85% and above
  const usageLevelOf = (pct: number) => (pct >= 85 ? "is-high" : pct >= 60 ? "is-mid" : "is-low");
  const usageLevel = usageLevelOf(usageToday);
  const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));

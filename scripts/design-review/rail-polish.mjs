@@ -83,5 +83,36 @@ if (SEC === "3") {
     out[k].same = ["borderTopColor", "borderTopWidth", "borderRadius", "boxShadow"].every((x) => out[k].composer[x] === out[k].searchFocused[x]);
   }
 }
+if (SEC === "4") {
+  await open("/dashboard");
+  // The Warning toast's icon colour, rendered by the platform's own toaster
+  out.toastIcon = await p.evaluate(async () => {
+    const el = document.createElement("div"); el.className = "text-amber-500"; document.body.appendChild(el);
+    const c = getComputedStyle(el).color; el.remove(); return c;
+  });
+  out.laWarning = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--la-warning").trim());
+  out.dial = await L(".la-usage-dial-arc").first().evaluate((e) => getComputedStyle(e).stroke);
+  const dialBtn = L(".la-usage-dial").first().locator("xpath=ancestor::button[1]");
+  await shot("1-dial", { ...(await dialBtn.boundingBox()), x: (await dialBtn.boundingBox()).x - 12, y: (await dialBtn.boundingBox()).y - 12, width: 56, height: 56 });
+  await dialBtn.click(); await p.waitForTimeout(500);
+  out.miniBars = await p.locator(".la-usage-mini-row").evaluateAll((rows) => rows.map((r) => [r.className, getComputedStyle(r.querySelector(".la-usage-mini-bar > span")).backgroundColor]));
+  const pop = await p.locator(".la-usage-mini").boundingBox();
+  await p.screenshot({ path: `${OUT}/2-usage-popover.png`, clip: { x: pop.x - 70, y: pop.y - 10, width: pop.width + 80, height: pop.height + 80 } });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+  // Settings › Usage bars
+  await L('[aria-label="Settings"]').first().click(); await p.waitForTimeout(700);
+  await p.locator('[role="tab"]', { hasText: "Usage" }).click(); await p.waitForTimeout(500);
+  out.settingsBars = await p.locator('[role="meter"]').evaluateAll((ms) => ms.map((m) => [m.getAttribute("aria-valuenow"), getComputedStyle(m.querySelector("div")).backgroundColor]));
+  const dlg = await p.locator('[role="dialog"]').last().boundingBox();
+  await p.screenshot({ path: `${OUT}/3-settings-usage.png`, clip: dlg });
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  // Needs-attention dot on the platform Luka button (dev preview)
+  await p.locator('.luka-dev [role="radio"]', { hasText: "Attention" }).evaluate((e) => e.click()); await p.waitForTimeout(400);
+  out.badge = await p.locator(".luka-hdr-badge.is-attention").evaluate((e) => getComputedStyle(e).backgroundColor);
+  const hb = await p.locator(".luka-hdr-btn").boundingBox();
+  await p.screenshot({ path: `${OUT}/4-needs-attention.png`, clip: { x: hb.x - 16, y: hb.y - 12, width: hb.width + 32, height: hb.height + 24 } });
+  await p.locator('.luka-dev [role="radio"]', { hasText: "Live" }).evaluate((e) => e.click());
+  out.allMatch = [out.dial, out.badge, ...out.miniBars.filter((r) => r[0].includes("is-mid")).map((r) => r[1]), ...out.settingsBars.filter((r) => +r[0] >= 60 && +r[0] < 85).map((r) => r[1])].every((c) => c === out.toastIcon);
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

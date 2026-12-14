@@ -7,6 +7,8 @@
 /* Luka's accent, shared with the usage popover (it renders outside the panel root) */
 .luka-alive,
 .la-usage-mini { --la-accent: #5b5fdb; }
+/* Warning: the design system's Warning toast colour (amber-500), for the usage dial, usage bars and the needs-attention dot */
+:root { --la-warning: theme("colors.amber.500"); }
 
 .luka-alive {
   --la-accent-hi: #6569de;
@@ -2397,17 +2399,17 @@
 @keyframes la-msg-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 /* ---------- Usage dial (frame build) and popover bars: colour by level ---------- */
-/* Under 60% Luka purple, 60–85% amber, 85%+ red. Colour is never alone: tooltip, aria-label and % say it */
+/* Under 60% Luka purple, 60–85% warning, 85%+ red. Colour is never alone: tooltip, aria-label and % say it */
 .luka-alive .la-usage-dial { overflow: visible; }
 .luka-alive .la-usage-dial .la-usage-dial-track { fill: none; stroke: hsl(var(--border)); stroke-width: 1.5; }
 .luka-alive .la-usage-dial .la-usage-dial-arc { fill: none; stroke-width: 1.5; stroke-linecap: round; }
 .luka-alive .la-usage-dial .la-usage-dial-needle { stroke-width: 1.5; stroke-linecap: round; transform-origin: 8px 8px; }
 .luka-alive .la-usage-dial.is-low { --la-usage-c: var(--la-accent); }
-.luka-alive .la-usage-dial.is-mid { --la-usage-c: hsl(var(--connection-warning)); }
+.luka-alive .la-usage-dial.is-mid { --la-usage-c: var(--la-warning); }
 .luka-alive .la-usage-dial.is-high { --la-usage-c: hsl(var(--destructive)); }
 .luka-alive .la-usage-dial :is(.la-usage-dial-arc, .la-usage-dial-needle) { stroke: var(--la-usage-c); }
 .la-usage-mini .la-usage-mini-row.is-low .la-usage-mini-bar > span { background: var(--la-accent); }
-.la-usage-mini .la-usage-mini-row.is-mid .la-usage-mini-bar > span { background: hsl(var(--connection-warning)); }
+.la-usage-mini .la-usage-mini-row.is-mid .la-usage-mini-bar > span { background: var(--la-warning); }
 .la-usage-mini .la-usage-mini-row.is-high .la-usage-mini-bar > span { background: hsl(var(--destructive)); }
 /* Changes animate: arc length, needle turn, colour, bar width (300ms ease-out); instant under reduced motion */
 @media (prefers-reduced-motion: no-preference) {
@@ -2702,7 +2704,7 @@
 
 /* ---------- Platform top bar Luka button: Off / On / Working / Needs attention ----------
    Same colours throughout. On: the pill brightens (no longer pressed in) and keeps the dot under it.
-   Working: the orb pulses with the chat orb's pulse. Needs attention: an amber dot where the notification badge sits. */
+   Working: the orb pulses with the chat orb's pulse. Needs attention: a warning dot where the notification badge sits. */
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open,
 .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open:hover {
   background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
@@ -2717,7 +2719,7 @@
   width: 16px;
   height: 16px;
   box-sizing: border-box;
-  background: #f59e0b; /* the platform's amber-500 (worksheets); the darker warning token reads brown on the purple pill */
+  background: var(--la-warning);
   border: 2px solid #fff;
 }
 @media (prefers-reduced-motion: reduce) {
