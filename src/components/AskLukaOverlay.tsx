@@ -1401,6 +1401,7 @@ export function AskLukaOverlay({
  const [savedFiles, setSavedFiles] = useState<Record<string, true>>({});
  const [splitChatPct, setSplitChatPct] = useState(LUKA_EXTRAS ? 40 : 45);
  const [splitDragging, setSplitDragging] = useState(false);
+ const [splitLimit, setSplitLimit] = useState(false);
  const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
  const [isFullscreen, setIsFullscreen] = useState(false);
@@ -2688,29 +2689,38 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  useEffect(() => () => { if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current); }, []);
 
- // Draggable split divider: chat and preview each keep at least 320px
+ // Drag handle on the file panel's left edge: the panel keeps at least 320px, the chat at least 360px.
+ // Dragging past the panel's minimum turns the edge red; releasing there collapses the panel.
  const startSplitDrag = (e: React.PointerEvent<HTMLDivElement>) => {
  const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
  e.preventDefault();
  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
  setSplitDragging(true);
+ let limit = false;
  const move = (ev: PointerEvent) => {
- const minPct = (420 / main.width) * 100; // chat keeps 420px
- const maxPct = 100 - (321 / main.width) * 100; // preview keeps 320px beside the 1px divider
+ const minPct = (360 / main.width) * 100; // chat keeps 360px
+ const maxPct = 100 - (321 / main.width) * 100; // panel keeps 320px beside the 1px handle
  const pct = ((ev.clientX - main.left) / main.width) * 100;
+ const over = !LUKA_EXTRAS && main.right - ev.clientX < 320;
+ if (over !== limit) { limit = over; setSplitLimit(over); }
  setSplitChatPct(Math.min(maxPct, Math.max(minPct, pct)));
  };
  const up = () => {
  setSplitDragging(false);
  window.removeEventListener("pointermove", move);
  window.removeEventListener("pointerup", up);
+ if (limit) {
+ setSplitLimit(false);
+ setSplitChatPct(LUKA_EXTRAS ? 40 : 45); // reopens at the default width
+ collapsePreview();
+ }
  };
  window.addEventListener("pointermove", move);
  window.addEventListener("pointerup", up);
  };
  const nudgeSplit = (e: React.KeyboardEvent<HTMLDivElement>) => {
  const main = (e.currentTarget.parentElement as HTMLElement).getBoundingClientRect();
- const minPct = (420 / main.width) * 100; // chat keeps 420px
+ const minPct = (360 / main.width) * 100; // chat keeps 360px
  const step = e.shiftKey ? 10 : 2;
  let next: number | null = null;
  if (e.key === "ArrowLeft") next = splitChatPct - step;
@@ -4079,7 +4089,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ? { borderColor: "var(--la-line)" }
  : filePreview
  ? {
- width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : previewView === "tab" ? "calc(100% - 44px)" : detailsOpen ? "calc(100% - 320px)" : "100%",
+ width: previewView === "focus" ? "0%" : previewView === "split" ? (LUKA_EXTRAS ? `${splitChatPct}%` : `clamp(min(360px, 100% - 321px), ${splitChatPct}%, 100% - 321px)`) : previewView === "tab" ? "calc(100% - 44px)" : detailsOpen ? "calc(100% - 320px)" : "100%",
  transition: splitDragging || reduceMotion ? "none" : "width 200ms cubic-bezier(0.2, 0, 0, 1)",
  }
  : undefined
@@ -5729,10 +5739,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <>
  {/* Draggable divider (split only) */}
  <div
- className={cn("la-split-div", previewView === "split" && "is-on", splitDragging && "is-dragging")}
+ className={cn("la-split-div", previewView === "split" && "is-on", splitDragging && "is-dragging", splitLimit && "is-limit")}
  role="separator"
  aria-orientation="vertical"
- aria-label="Resize chat and preview"
+ aria-label={splitLimit ? "Release to collapse the file panel" : "Resize file panel"}
  aria-valuemin={0}
  aria-valuemax={100}
  aria-valuenow={Math.round(splitChatPct)}
@@ -5744,7 +5754,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <section
  ref={filePaneRef}
  tabIndex={-1}
- className={cn("la-file-pane", `is-${previewView}`)}
+ className={cn("la-file-pane", `is-${previewView}`, splitLimit && "is-limit")}
  aria-label={`Document: ${filePreview.name}`}
  aria-hidden={previewView === "chat" || undefined}
  {...(previewView === "chat" ? { inert: "" } : {})}

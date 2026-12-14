@@ -2697,3 +2697,14 @@
 .luka-alive .la-bar-ctx .la-crumb-initials:hover { background: var(--la-pill); }
 .luka-alive .la-bar-ctx .la-crumb-initials:focus-visible { outline: none; box-shadow: var(--la-focus); }
 @media (prefers-reduced-motion: reduce) { .luka-alive .la-bar-ctx .la-crumb-initials { transition: none; } }
+
+/* ---------- File panel resize handle (frame build) ----------
+   Hover: a subtle neutral line (indigo stays for selected states). Past the panel's 320px minimum the
+   handle and the panel edge turn the error red; releasing there collapses the panel. */
+.luka-alive.la-frame .la-split-div.is-on:hover,
+.luka-alive.la-frame .la-split-div.is-dragging { background: var(--la-muted); box-shadow: 0 0 0 0.5px var(--la-muted); }
+.luka-alive.la-frame .la-split-div:focus-visible { background: var(--la-muted); box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-split-div.is-limit,
+.luka-alive.la-frame .la-split-div.is-limit:hover { background: hsl(var(--destructive)); box-shadow: 0 0 0 1px hsl(var(--destructive)); }
+.luka-alive.la-frame .la-file-pane.is-limit { box-shadow: inset 2px 0 0 hsl(var(--destructive)); }
+.luka-alive.la-frame .la-file-pane.is-limit .la-file-in { opacity: 0.7; }
