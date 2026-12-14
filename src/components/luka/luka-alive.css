@@ -1996,7 +1996,6 @@
 .luka-alive.la-frame .la-done-steps,
 .luka-alive.la-frame .la-reply-src,
 .luka-alive.la-frame .la-refs,
-.luka-alive.la-frame .la-convo .la-file-card,
 .luka-alive.la-frame .la-msg-chips,
 .luka-alive.la-frame .la-wchips,
 .luka-alive.la-frame .la-tb-ask .la-ri-dot { display: none; }
@@ -2188,6 +2187,86 @@
 .luka-alive.luka-alive .la-c-row .luka-send-btn { width: 32px; height: 32px; }
 .luka-alive.luka-alive .la-c-row .luka-send-btn svg.lucide { width: 18px; height: 18px; color: #fff; }
 .luka-alive.luka-alive .la-hint { margin-top: 8px; font-size: 12px; line-height: 16px; color: #6b7076; }
+
+
+/* ---------- Document panel (frame build) ----------
+   Luka's top bar spans the whole window above .la-body, so it stays in every panel state.
+   Two control groups: Luka's window controls (round, top bar) and the document panel's own
+   (small hairline squares, in the panel header). */
+.luka-alive .la-body { position: relative; display: flex; flex: 1; min-width: 0; min-height: 0; }
+.luka-alive.la-frame .la-file-pane { background: var(--la-white); }
+
+/* File cards open the document; the open one reads as selected (neutral, not indigo) */
+.luka-alive.la-frame .la-file-card.is-open { border-color: rgba(24, 27, 31, 0.4); background: var(--la-tint-5); }
+
+/* Header, one row: icon · name · version · Download · Save · panel controls */
+.luka-alive.la-frame .la-file-head { gap: 10px; height: 56px; padding: 0 12px 0 16px; }
+.luka-alive.la-frame .la-file-head .la-file-ic { width: 28px; height: 28px; border-radius: 7px; }
+.luka-alive.la-frame .la-file-head .la-file-ic svg.lucide { width: 16px; height: 16px; }
+.luka-alive.la-frame .la-file-id { flex-direction: row; align-items: center; gap: 8px; }
+.luka-alive.la-frame .la-file-title { font-size: 14px; flex: 0 1 auto; }
+.luka-alive.la-frame .la-file-sub { flex: none; }
+.luka-alive.la-frame .la-file-sub :is(.la-file-ro, .la-file-facts) { display: none; }
+.luka-alive.la-frame .la-file-actions { gap: 6px; }
+.luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri) { height: 28px; }
+.luka-alive .la-doc-ctl { display: flex; align-items: center; gap: 4px; margin-left: 4px; padding-left: 8px; box-shadow: inset 1px 0 0 var(--la-line); }
+.luka-alive .la-doc-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 6px;
+  border: 1px solid var(--la-field-line);
+  background: var(--la-white);
+  color: #6b7076;
+  transition: background-color 0.15s var(--la-ease), color 0.15s var(--la-ease), border-color 0.15s var(--la-ease);
+}
+.luka-alive .la-doc-btn svg.lucide { width: 16px; height: 16px; }
+.luka-alive .la-doc-btn:hover { background: var(--la-hover-bg); color: var(--la-icon-hover); border-color: rgba(24, 27, 31, 0.16); }
+.luka-alive .la-doc-btn.is-on { background: var(--la-pill); color: var(--la-icon-hover); }
+.luka-alive .la-doc-btn:focus-visible { outline: 2px solid var(--la-accent); outline-offset: 1px; box-shadow: none; }
+/* Narrow panel: Download and Save stay icon-only; the name keeps the room */
+@container (max-width: 560px) {
+  .luka-alive.la-frame .la-file-actions :is(.la-btn-sec, .la-btn-pri) { width: 28px; padding: 0; justify-content: center; }
+  .luka-alive.la-frame .la-file-actions :is(.la-btn-txt, .la-btn-caret) { display: none; }
+}
+
+/* Collapsed: a slim tab on Luka's right edge (doc icon + short name) */
+.luka-alive .la-doc-tab {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 0;
+  background: var(--la-rail-bg);
+  box-shadow: inset 1px 0 0 var(--la-line);
+  color: var(--la-text-2);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms cubic-bezier(0.2, 0, 0, 1), background-color 0.15s var(--la-ease);
+}
+.luka-alive .la-doc-tab:hover { background: var(--la-pill); color: var(--la-text); }
+.luka-alive .la-doc-tab:focus-visible { outline: 2px solid var(--la-accent); outline-offset: -2px; box-shadow: none; }
+.luka-alive .la-doc-tab-name {
+  writing-mode: vertical-rl;
+  max-height: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.luka-alive .la-file-pane.is-tab .la-doc-tab { opacity: 1; pointer-events: auto; }
+.luka-alive .la-file-pane.is-tab .la-file-in { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .la-doc-tab, .luka-alive .la-doc-btn { transition: none; }
+}
+.luka-alive .la-file-pane:focus { outline: none; box-shadow: none; }
 
 /* ---------- Top bar: Client › Engagement + accounting connection (frame build) ---------- */
 /* The row under the top bar no longer holds the picker; it hides when it has nothing left */
@@ -2573,3 +2652,4 @@
 .luka-alive.luka-alive.la-frame .la-find-field input,
 .luka-alive.luka-alive.la-frame .la-find-field input:focus,
 .luka-alive.luka-alive.la-frame .la-find-field input:focus-visible { border: 0; box-shadow: none; outline: 0; padding: 0; border-radius: 0; background: transparent; }
+

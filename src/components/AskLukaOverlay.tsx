@@ -89,6 +89,8 @@ import {
  Info,
  Columns2,
  PanelRightClose,
+ Expand,
+ Shrink,
  FileX,
  RotateCw,
  AlertCircle,
@@ -116,6 +118,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
+import { LukaComposer } from "@/components/luka/composer/LukaComposer";
 import {
  DropdownMenu,
  DropdownMenuContent,
@@ -417,7 +420,9 @@ const STATEMENT_ROWS: StatementRow[] = [
 ];
 const STATEMENT_PAGE_SIZE = 10;
 const fmtAmount = (n: number) => {
- const s = "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+ // Whole amounts drop the ".00"; cents show only when there are cents
+ const whole = Number.isInteger(n);
+ const s = "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 });
  return n < 0 ? `(${s})` : s;
 };
 
@@ -1383,10 +1388,15 @@ export function AskLukaOverlay({
  // File preview pane (demo): opens beside the chat inside the Luka window
  const [filePreview, setFilePreview] = useState<(DemoFile & { version: number }) | null>(null);
  const prePreviewFullscreen = useRef<boolean | null>(null);
- // File preview view state: chat only → split (chat | preview) → focus (preview fills Luka)
- const [previewView, setPreviewView] = useState<"chat" | "split" | "focus">("chat");
+ // Document panel state: chat only → split (chat | document) → focus (document fills Luka's content area);
+ // "tab" is collapsed to a slim tab on Luka's right edge
+ const [previewView, setPreviewView] = useState<"chat" | "split" | "focus" | "tab">("chat");
+ // The file card that opened the panel gets focus back when it closes; the rail folds while a document is open
+ const previewOpener = useRef<HTMLElement | null>(null);
+ const preDocRailCollapsed = useRef<boolean | null>(null);
+ const filePaneRef = useRef<HTMLElement | null>(null);
  const [savedFiles, setSavedFiles] = useState<Record<string, true>>({});
- const [splitChatPct, setSplitChatPct] = useState(40);
+ const [splitChatPct, setSplitChatPct] = useState(LUKA_EXTRAS ? 40 : 45);
  const [splitDragging, setSplitDragging] = useState(false);
  const previewCloseTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const aiConvBottomRef = useRef<HTMLDivElement>(null);
@@ -1829,8 +1839,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  el.style.overflowY = el.scrollHeight > maxHeight ? 'auto' : 'hidden';
  }, []);
 
- const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
- const val = e.target.value;
+ const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => handleInputValue(e.target.value);
+ const handleInputValue = (val: string) => {
  setInputValue(val);
  if (val.includes("/")) {
  setShowPromptWindow(true);
@@ -2044,6 +2054,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  selectedEngagement,
  activeThreadId,
  activeFlow: activeFlow === "account-reconciliation" || activeFlow === "tax-payable" ? activeFlow : null,
+ filePreview: previewView !== "chat" ? filePreview : null,
+ previewView,
  };
  try {
  localStorage.setItem(LUKA_POPOUT_KEY + id, JSON.stringify(snapshot));
@@ -2068,7 +2080,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }
  try { tab.opener = null; } catch { /* ignore */ }
  onOpenChange(false);
- }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeThreadId, activeFlow, onOpenChange]);
+ }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeThreadId, activeFlow, onOpenChange, filePreview, previewView]);
 
  // In a popped-out tab: restore the snapshot once, then drop it from storage and the URL
  useEffect(() => {
@@ -2100,6 +2112,12 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (snap.selectedEngagement) setSelectedEngagement(snap.selectedEngagement);
  if (snap.activeThreadId) setActiveThreadId(snap.activeThreadId);
  if (snap.activeFlow) setActiveFlow(snap.activeFlow);
+ // The document panel reopens in the same state (open, collapsed or expanded)
+ if (snap.filePreview && ["split", "focus", "tab"].includes(snap.previewView)) {
+ setFilePreview(snap.filePreview);
+ setPreviewView(snap.previewView);
+ if (snap.previewView !== "tab") setThreadsSidebarCollapsed(true);
+ }
  } catch { /* ignore a bad snapshot */ }
  }, [open]);
 
@@ -2422,11 +2440,22 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  /* One side panel at a time: the preview and Details share the slot beside the chat.
     Swapping keeps the window size; the chat edge slides (200ms) while the content changes. */
+ // Focus moves to the panel region (screen readers hear "Document: name"); no tooltip pops on open
+ const focusPanel = () => window.setTimeout(() => filePaneRef.current?.focus({ preventScroll: true }), 220);
  const openFilePreview = (file: DemoFile, version = 0) => {
  if (previewCloseTimer.current) { clearTimeout(previewCloseTimer.current); previewCloseTimer.current = null; }
- if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
+ const opener = document.activeElement as HTMLElement | null;
+ if (opener?.closest?.(".la-file-card")) previewOpener.current = opener;
  setFilePreview({ ...file, version });
+ if (!LUKA_EXTRAS) {
+ // Frame: the panel opens inside Luka's current size; maximizing stays Luka's own control
+ if (preDocRailCollapsed.current === null) { preDocRailCollapsed.current = threadsSidebarCollapsed; setThreadsSidebarCollapsed(true); }
+ if (previewView === "tab") setPreviewView("split");
+ focusPanel();
+ } else {
+ if (prePreviewFullscreen.current === null) prePreviewFullscreen.current = isFullscreen;
  setIsFullscreen(true);
+ }
  if (previewView !== "chat") return;
  // Mount at the current chat width first, then animate to the split (and fold Details) next frame
  requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -2456,15 +2485,31 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPreviewView("chat");
  if (prePreviewFullscreen.current !== null) setIsFullscreen(prePreviewFullscreen.current);
  prePreviewFullscreen.current = null;
+ if (preDocRailCollapsed.current !== null) { setThreadsSidebarCollapsed(preDocRailCollapsed.current); preDocRailCollapsed.current = null; }
+ // Focus goes back to the file card that opened the document
+ const opener = previewOpener.current;
+ previewOpener.current = null;
+ window.setTimeout(() => { if (opener?.isConnected) opener.focus(); }, 0);
  if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current);
  previewCloseTimer.current = setTimeout(() => { previewCloseTimer.current = null; setFilePreview(null); }, 220);
  };
  const closeFilePreviewRef = useRef(closeFilePreview);
  closeFilePreviewRef.current = closeFilePreview;
- // One step back: Focus → Split → Chat only
+ // One step back. Frame: Expanded → Split → collapsed tab (Esc never closes the document or Luka).
+ // LUKA_EXTRAS: Focus → Split → Chat only
  const stepBackPreview = () => {
  if (previewView === "focus") setPreviewView("split");
- else if (previewView === "split") closeFilePreview();
+ else if (previewView === "split") { if (LUKA_EXTRAS) closeFilePreview(); else collapsePreview(); }
+ };
+ const collapsePreview = () => {
+ setPreviewView("tab");
+ if (preDocRailCollapsed.current !== null) { setThreadsSidebarCollapsed(preDocRailCollapsed.current); preDocRailCollapsed.current = null; }
+ window.setTimeout(() => filePaneRef.current?.querySelector<HTMLElement>(".la-doc-tab")?.focus(), 0);
+ };
+ const expandFromTab = () => {
+ if (preDocRailCollapsed.current === null) { preDocRailCollapsed.current = threadsSidebarCollapsed; setThreadsSidebarCollapsed(true); }
+ setPreviewView("split");
+ focusPanel();
  };
  const previewActive = !!filePreview && previewView !== "chat";
  // Last file viewed in the preview (and its version), so "Show preview" can reopen it
@@ -2792,7 +2837,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const stepBackPreviewRef = useRef(stepBackPreview);
  stepBackPreviewRef.current = stepBackPreview;
  useEffect(() => {
- if (!previewActive || railPeek || settingsOpen) return;
+ if (!previewActive || previewView === "tab" || railPeek || settingsOpen) return;
  const onKey = (e: KeyboardEvent) => {
  if (e.key !== "Escape" || e.defaultPrevented) return;
  if (document.querySelector('[role="menu"][data-state="open"], [role="dialog"][data-state="open"]')) return;
@@ -2800,7 +2845,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  window.addEventListener("keydown", onKey);
  return () => window.removeEventListener("keydown", onKey);
- }, [previewActive, railPeek, settingsOpen]);
+ }, [previewActive, previewView, railPeek, settingsOpen]);
 
  const pinRailOpen = useCallback(() => {
  setRailPeek(false);
@@ -3796,18 +3841,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
  </Tooltip>}
- {(!standalone || previewActive) && <Tooltip>
+ {/* LUKA_EXTRAS: with a file open this opens the file in a new tab. Frame: always Luka's pop out */}
+ {(LUKA_EXTRAS ? (!standalone || previewActive) : !standalone) && <Tooltip>
  <TooltipTrigger asChild>
  <button
  type="button"
- onClick={previewActive ? popOutFile : handleOpenNewWindow}
+ onClick={LUKA_EXTRAS && previewActive ? popOutFile : handleOpenNewWindow}
  className="la-icon-btn"
- aria-label={previewActive ? "Open file in new tab" : "Pop out"}
+ aria-label={!LUKA_EXTRAS ? "Pop out" : previewActive ? "Open file in new tab" : "Pop out"}
  >
  <SquareArrowOutUpRight size={20} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{!LUKA_EXTRAS ? "Pop out" : previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
  </Tooltip>}
  <Tooltip>
  <TooltipTrigger asChild>
@@ -3819,28 +3865,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>
  </div>
  {/* Main area */}
- <div className="la-main relative flex flex-row flex-1" style={{ minWidth: 0 }}>
+ <div className="la-main relative flex flex-col flex-1" style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
- {/* Chat column — shrinks to 40% when doc viewer is open */}
- <div
- ref={chatColRef}
- className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1 min-w-0", !pbcViewingDoc && (filePreview || detailsOpen) && previewView !== "focus" && "has-min")}
- style={
- pbcViewingDoc
- ? { borderColor: "var(--la-line)" }
- : filePreview
- ? {
- width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : detailsOpen ? "calc(100% - 320px)" : "100%",
- transition: splitDragging || reduceMotion ? "none" : "width 200ms cubic-bezier(0.2, 0, 0, 1)",
- }
- : undefined
- }
- aria-hidden={(filePreview && previewView === "focus") || undefined}
- {...(filePreview && previewView === "focus" ? { inert: "" } : {})}
- >
-
- {/* Header */}
+ {/* Luka's top bar: full width above the chat and the document panel, so it stays in every panel state */}
  <div className="la-bar">
  {/* Left: menu toggle */}
  <div className="la-bar-l">
@@ -3911,7 +3939,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
  <div className="la-bar-r">
- {!previewActive && activeTab === "threads" && threadFiles.length > 0 && (
+ {/* LUKA_EXTRAS: reopen a file from the top bar. Frame: the top bar holds only Luka's controls */}
+ {LUKA_EXTRAS && !previewActive && activeTab === "threads" && threadFiles.length > 0 && (
  threadFiles.length === 1 ? (
  <Tooltip>
  <TooltipTrigger asChild>
@@ -3948,9 +3977,29 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </DropdownMenu>
  )
  )}
- {!previewActive && !detailsOpen && <span className="la-winctl-space" aria-hidden="true" />}
+ {(!LUKA_EXTRAS || (!previewActive && !detailsOpen)) && <span className="la-winctl-space" aria-hidden="true" />}
  </div>
  </div>
+ <div className="la-body">
+ {/* Chat column — shrinks to 40% when doc viewer is open */}
+ <div
+ ref={chatColRef}
+ className={cn("relative flex flex-col min-h-0", pbcViewingDoc ? "w-[40%] border-r shrink-0" : filePreview ? "la-chat-col shrink-0" : "flex-1 min-w-0", !pbcViewingDoc && LUKA_EXTRAS && (filePreview || detailsOpen) && previewView !== "focus" && "has-min")}
+ style={
+ pbcViewingDoc
+ ? { borderColor: "var(--la-line)" }
+ : filePreview
+ ? {
+ width: previewView === "focus" ? "0%" : previewView === "split" ? `${splitChatPct}%` : previewView === "tab" ? "calc(100% - 44px)" : detailsOpen ? "calc(100% - 320px)" : "100%",
+ transition: splitDragging || reduceMotion ? "none" : "width 200ms cubic-bezier(0.2, 0, 0, 1)",
+ }
+ : undefined
+ }
+ aria-hidden={(filePreview && previewView === "focus") || undefined}
+ {...(filePreview && previewView === "focus" ? { inert: "" } : {})}
+ >
+
+
 
  {activeTab === "threads" ? (
  <>
@@ -4999,8 +5048,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
  {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
- <div ref={glideRef} className="la-glide">
- <div className="la-composer-wrap">
+ <div ref={glideRef} className="la-glide">{(() => {
+ // The "/" prompt menu and the Attach tray are shared by both composers
+ const promptWin = (<>
  {/* Prompt Window */}
  <AnimatePresence>
  {showPromptWindow && (
@@ -5070,59 +5120,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </motion.div>
  )}
  </AnimatePresence>
-
- <div className="luka-input-wrapper">
- {composerRefs.length > 0 && (
- <div className="la-refs" aria-label="Attached">
- {composerRefs.map((ref) => (
- <span key={ref} className="la-ref">
- <FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}
- <button type="button" className="la-ref-x" aria-label={`Remove ${ref}`} onClick={() => { setComposerRefs((r) => r.filter((x) => x !== ref)); inputRef.current?.focus(); }}>
- <X size={12} strokeWidth={1.75} />
- </button>
- </span>
- ))}
- </div>
- )}
- <textarea
- ref={inputRef}
- value={inputValue}
- onChange={handleInputChange}
- onKeyDown={handleInputKeyDown}
- placeholder="Ask Luka anything"
- rows={1}
- className="luka-input luka-input-autoresize"
- />
- <div className="la-c-row flex items-center justify-between">
- <div className="flex items-center gap-2">
- {/* + Button with Tray */}
- <div ref={plusTrayRef} style={{ position: "relative" }}>
- <Tooltip>
- <TooltipTrigger asChild>
- <motion.button
- onClick={() => setShowPlusTray(prev => !prev)}
- className={cn("la-chip", showPlusTray && "is-open")}
- aria-label="Add files and connectors"
- style={{
- width: 30, height: 30, borderRadius: 8,
- display: "flex", alignItems: "center", justifyContent: "center",
- background: showPlusTray ? "hsl(var(--muted))" : "hsl(var(--background))",
- border: `1px solid ${showPlusTray ? "hsl(var(--primary) / 0.3)" : "hsl(var(--border) / 0.6)"}`,
- boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)",
- color: "hsl(0 0% 0%)", cursor: "pointer",
- transition: "background 0.2s, border-color 0.2s",
- }}
- >
- <motion.div animate={{ rotate: showPlusTray ? 45 : 0 }} transition={{ duration: 0.2 }}>
- <Plus size={15} strokeWidth={2.2} />
- </motion.div>
- </motion.button>
- </TooltipTrigger>
- <TooltipContent side="top" sideOffset={6} className="la-tooltip">
- Add files & connectors
- </TooltipContent>
- </Tooltip>
-
+ </>);
+ const plusTray = (
  <AnimatePresence>
  {showPlusTray && (
  <motion.div
@@ -5146,6 +5145,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {/* Upload & Repository */}
  <div style={{ padding: "6px 0" }}>
  <motion.button
+ // Demo: attaches the October bank statement
+ onClick={() => { const f = "Bank statement – October 2026.pdf"; setComposerRefs((r) => (r.includes(f) ? r : [...r, f])); setShowPlusTray(false); inputRef.current?.focus(); }}
  whileHover={{ backgroundColor: "hsl(var(--muted) / 0.5)" }}
  style={{
  width: "100%", display: "flex", alignItems: "center", gap: 10,
@@ -5249,6 +5250,64 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </motion.div>
  )}
  </AnimatePresence>
+ );
+ if (LUKA_EXTRAS) return (
+ <div className="la-composer-wrap">
+ {promptWin}
+
+ <div className="luka-input-wrapper">
+ {composerRefs.length > 0 && (
+ <div className="la-refs" aria-label="Attached">
+ {composerRefs.map((ref) => (
+ <span key={ref} className="la-ref">
+ <FileSpreadsheet size={14} strokeWidth={1.5} aria-hidden="true" />{ref}
+ <button type="button" className="la-ref-x" aria-label={`Remove ${ref}`} onClick={() => { setComposerRefs((r) => r.filter((x) => x !== ref)); inputRef.current?.focus(); }}>
+ <X size={12} strokeWidth={1.75} />
+ </button>
+ </span>
+ ))}
+ </div>
+ )}
+ <textarea
+ ref={inputRef}
+ value={inputValue}
+ onChange={handleInputChange}
+ onKeyDown={handleInputKeyDown}
+ placeholder="Ask Luka anything"
+ rows={1}
+ className="luka-input luka-input-autoresize"
+ />
+ <div className="la-c-row flex items-center justify-between">
+ <div className="flex items-center gap-2">
+ {/* + Button with Tray */}
+ <div ref={plusTrayRef} style={{ position: "relative" }}>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <motion.button
+ onClick={() => setShowPlusTray(prev => !prev)}
+ className={cn("la-chip", showPlusTray && "is-open")}
+ aria-label="Add files and connectors"
+ style={{
+ width: 30, height: 30, borderRadius: 8,
+ display: "flex", alignItems: "center", justifyContent: "center",
+ background: showPlusTray ? "hsl(var(--muted))" : "hsl(var(--background))",
+ border: `1px solid ${showPlusTray ? "hsl(var(--primary) / 0.3)" : "hsl(var(--border) / 0.6)"}`,
+ boxShadow: "0 1px 3px hsla(0,0%,0%,0.06)",
+ color: "hsl(0 0% 0%)", cursor: "pointer",
+ transition: "background 0.2s, border-color 0.2s",
+ }}
+ >
+ <motion.div animate={{ rotate: showPlusTray ? 45 : 0 }} transition={{ duration: 0.2 }}>
+ <Plus size={15} strokeWidth={2.2} />
+ </motion.div>
+ </motion.button>
+ </TooltipTrigger>
+ <TooltipContent side="top" sideOffset={6} className="la-tooltip">
+ Add files & connectors
+ </TooltipContent>
+ </Tooltip>
+
+ {plusTray}
  </div>
  <div ref={modelDropdownRef} style={{ position: "relative" }}>
  <Tooltip>
@@ -5508,7 +5567,28 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  <div className="la-hint">{LUKA_EXTRAS ? "Type / for prompts" : "Luka can make mistakes. Always review what I present."}</div>
  </div>
- </div>
+ );
+ return (
+ <LukaComposer
+ value={inputValue}
+ onValueChange={handleInputValue}
+ inputRef={inputRef}
+ onKeyDown={handleInputKeyDown}
+ onSend={() => sendDemo()}
+ running={!!activeRunStart}
+ onStop={stopDemo}
+ context={{ client: selectedEngagement?.client, period: selectedEngagement?.yearEnd ? `FY ${selectedEngagement.yearEnd}` : undefined }}
+ attachments={composerRefs}
+ onRemoveAttachment={(ref) => { setComposerRefs((r) => r.filter((x) => x !== ref)); inputRef.current?.focus(); }}
+ onAttach={() => setShowPlusTray((prev) => !prev)}
+ attachOpen={showPlusTray}
+ attachWrapRef={plusTrayRef}
+ attachMenu={plusTray}
+ >
+ {promptWin}
+ </LukaComposer>
+ );
+ })()}</div>
  )}
  {/* Empty thread: space below the composer matches the space above the orb, centring the pair */}
  {lukaHome && <div className="la-home-spacer" aria-hidden="true" />}
@@ -5570,17 +5650,38 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  tabIndex={previewView === "split" ? 0 : -1}
  onPointerDown={previewView === "split" ? startSplitDrag : undefined}
  onKeyDown={nudgeSplit}
- onDoubleClick={() => setSplitChatPct(40)}
+ onDoubleClick={() => setSplitChatPct(LUKA_EXTRAS ? 40 : 45)}
  />
  <section
+ ref={filePaneRef}
+ tabIndex={-1}
  className={cn("la-file-pane", `is-${previewView}`)}
- aria-label={`Preview: ${filePreview.name}`}
+ aria-label={`Document: ${filePreview.name}`}
  aria-hidden={previewView === "chat" || undefined}
  {...(previewView === "chat" ? { inert: "" } : {})}
  >
- <div className="la-file-in">
- {/* Row 1 — toolbar: view controls left; Luka's window controls float in on the right (.la-winctl) */}
- <div className="la-file-bar">
+ {/* Collapsed: a slim tab on Luka's right edge; click to reopen the split */}
+ {!LUKA_EXTRAS && (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className="la-doc-tab"
+ aria-label={`Open document: ${filePreview.name}`}
+ tabIndex={previewView === "tab" ? 0 : -1}
+ aria-hidden={previewView !== "tab" || undefined}
+ onClick={expandFromTab}
+ >
+ {/\.xlsx?$/i.test(filePreview.name) ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <FileText size={16} strokeWidth={1.5} aria-hidden="true" />}
+ <span className="la-doc-tab-name">{filePreview.name.replace(/\.(pdf|xlsx?)$/i, "")}</span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="left" sideOffset={6} className="la-tooltip"><p>{filePreview.name}</p></TooltipContent>
+ </Tooltip>
+ )}
+ <div className="la-file-in" {...(previewView === "tab" ? { inert: "" } : {})}>
+ {/* LUKA_EXTRAS: row 1 toolbar (view controls left; Luka's window controls float in on the right). Frame: the panel controls sit in the file header */}
+ {LUKA_EXTRAS && <div className="la-file-bar">
  <Tooltip>
  <TooltipTrigger asChild>
  <button
@@ -5602,9 +5703,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close preview</p></TooltipContent>
  </Tooltip>
- </div>
+ </div>}
 
- {/* Row 2 — file header */}
+ {/* File header: icon · name · version · Download · Save · panel controls */}
  <div className="la-file-head">
  <span className="la-file-ic" aria-hidden="true">{fpEditable ? <FileSpreadsheet size={18} strokeWidth={1.5} /> : <FileText size={18} strokeWidth={1.5} />}</span>
  <div className="la-file-id">
@@ -5618,7 +5719,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
  <button type="button" className="la-file-ver" aria-label={`Version: ${versionText(filePreview, filePreview.version)}. Choose version`}>
- {versionText(filePreview, filePreview.version)}
+ {LUKA_EXTRAS ? versionText(filePreview, filePreview.version) : fpVersions[filePreview.version]?.replace(/^Version\s*/i, "v")}
  <ChevronDown size={14} strokeWidth={1.5} />
  </button>
  </DropdownMenuTrigger>
@@ -5707,6 +5808,41 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>
  );
  })()}
+ {/* Document panel controls: act on this panel only (Luka's window controls stay in the top bar) */}
+ {!LUKA_EXTRAS && (
+ <div className="la-doc-ctl" role="group" aria-label="Document panel">
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-doc-btn" aria-label="Collapse document" onClick={collapsePreview}>
+ <PanelRightClose size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse document</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ className={cn("la-doc-btn", previewView === "focus" && "is-on")}
+ aria-label={previewView === "focus" ? "Restore document" : "Expand document"}
+ aria-pressed={previewView === "focus"}
+ onClick={() => setPreviewView(previewView === "focus" ? "split" : "focus")}
+ >
+ {previewView === "focus" ? <Shrink size={16} strokeWidth={1.5} /> : <Expand size={16} strokeWidth={1.5} />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{previewView === "focus" ? "Restore document" : "Expand document"}</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-doc-btn" aria-label="Close document" onClick={closeFilePreview}>
+ <X size={16} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close document</p></TooltipContent>
+ </Tooltip>
+ </div>
+ )}
  </div>
  </div>
  {fpEditable && wpGrid ? (
@@ -6023,6 +6159,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  </div>
  )}
+ </div>
  </div>
  </motion.div>
 
