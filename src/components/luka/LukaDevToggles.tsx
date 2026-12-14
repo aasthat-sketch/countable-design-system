@@ -1,0 +1,23 @@
+import { useEffect, useState } from "react";
+import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, type LukaButtonPreview, type LukaRole } from "./lukaDev";
+
+/** Dev-only: a small fixed panel to preview the Luka button states and switch role (super admin / user). */
+export function LukaDevToggles() {
+  const [s, setS] = useState(getLukaDev);
+  useEffect(() => subscribeLukaDev(setS), []);
+  if (!lukaDevEnabled()) return null;
+  const group = <T extends string>(label: string, value: T, opts: [T, string][], set: (v: T) => void) => (
+    <div className="luka-dev-row" role="radiogroup" aria-label={label}>
+      <span className="luka-dev-label">{label}</span>
+      {opts.map(([v, t]) => (
+        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? "is-on" : ""} onClick={() => set(v)}>{t}</button>
+      ))}
+    </div>
+  );
+  return (
+    <div className="luka-dev" aria-label="Dev preview">
+      {group<LukaButtonPreview>("Luka button", s.button, [["live", "Live"], ["off", "Off"], ["on", "On"], ["working", "Working"], ["attention", "Attention"]], (button) => setLukaDev({ button }))}
+      {group<LukaRole>("Role", s.role, [["super-admin", "Super admin"], ["user", "User"]], (role) => setLukaDev({ role }))}
+    </div>
+  );
+}

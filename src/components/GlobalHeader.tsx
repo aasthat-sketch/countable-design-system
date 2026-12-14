@@ -15,6 +15,8 @@ import { Input as SearchInput } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
+import { LukaDevToggles } from "@/components/luka/LukaDevToggles";
+import { getLukaDev, subscribeLukaDev, lukaDevEnabled } from "@/components/luka/lukaDev";
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
 import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
@@ -29,6 +31,14 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen() || new URLSearchParams(window.location.search).has(LUKA_POPOUT_PARAM));
  const [lukaWindow, setLukaWindowState] = useState(() => getLukaWindow());
  useEffect(() => subscribeLukaWindow(setLukaWindowState), []);
+ // Luka button state: off / on (open) / working / needs attention. A dev-only toggle can preview each one.
+ const [lukaDev, setLukaDevState] = useState(() => getLukaDev());
+ useEffect(() => subscribeLukaDev(setLukaDevState), []);
+ const lukaBtn = (() => {
+ const pv = lukaDevEnabled() ? lukaDev.button : "live";
+ if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
+ return { on: askLukaOpen, working: lukaWindow.status === "working", attention: lukaWindow.status === "ready" };
+ })();
  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
  const [notifSearch, setNotifSearch] = useState("");
  const [notifOpen, setNotifOpen] = useState(false);
@@ -156,9 +166,9 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Button */}
  <Button 
- className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${askLukaOpen ? " is-open" : ""}${lukaWindow.status === "working" ? " is-working" : ""}`}
+ className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}`}
  onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
- aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaWindow.status === "working" ? "Luka, a thread is working" : lukaWindow.status === "ready" ? "Luka, a thread is ready" : "Luka"}
+ aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Luka, a thread is working" : lukaBtn.attention ? "Luka, a thread needs your attention" : lukaBtn.on ? "Luka, open" : "Luka"}
  >
  <span className="luka-hdr-sweep" aria-hidden="true" />
  <span className="luka-hdr-orb" aria-hidden="true" />
@@ -167,12 +177,8 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {lukaWindow.minimized && (
  <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
  )}
- {!lukaWindow.minimized && (lukaWindow.status === "working" || lukaWindow.status === "ready") && (
- <span
- aria-hidden="true"
- className={`luka-hdr-badge${lukaWindow.status === "working" ? " is-working" : ""}`}
- />
- )}
+ {/* Needs attention: an amber dot, the notification badge's size and place. Working: the orb pulses */}
+ {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-hdr-badge is-attention" />}
  </Button>
 
  {/* Font size accessibility toggle */}
@@ -520,6 +526,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Overlay */}
  <AskLukaOverlay open={askLukaOpen} onOpenChange={(o) => { setAskLukaOpen(o); setLukaOpen(o); }} />
+ <LukaDevToggles />
 
  {/* Time Tracker Modal */}
  {ttModalOpen && <TimeTrackerModal onClose={() => setTtModalOpen(false)} />}
