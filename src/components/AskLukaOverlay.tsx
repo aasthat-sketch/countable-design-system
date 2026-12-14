@@ -4008,13 +4008,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
  <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
  <div className="la-fly-top">
- <button type="button" className="la-strip-btn la-fly-menu" aria-label={railPeek ? "Close menu" : "Open menu"} aria-expanded={railPeek} onClick={toggleRailPeek}>
+ {/* The panel icon is the only pin: click keeps the sidebar open; hover still opens it over the chat */}
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-strip-btn la-fly-menu la-panel-btn" aria-label="Keep sidebar open" aria-pressed={false} onClick={pinRailOpen}>
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
+ </TooltipTrigger>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Keep sidebar open</p></TooltipContent>
+ </Tooltip>
  {LUKA_EXTRAS && <span className="la-fly-label la-fly-title">Threads</span>}
- <button type="button" className="la-strip-btn la-fly-pin la-fly-fade" aria-label="Keep menu open" tabIndex={railPeek ? 0 : -1} onClick={pinRailOpen}>
- <Pin size={16} strokeWidth={1.5} />
- </button>
  </div>
  <div className="la-fly-mid">
  {LUKA_EXTRAS && renderModeSwitch("strip")}
@@ -4156,11 +4159,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {activeTab === "threads" && !threadsSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Collapse menu" onClick={unpinRail}>
+ <button type="button" className="la-icon-btn la-panel-btn is-on" aria-label="Close sidebar" aria-pressed={true} onClick={unpinRail}>
  <PanelLeft size={16} strokeWidth={1.5} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Collapse menu</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close sidebar</p></TooltipContent>
  </Tooltip>
  ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
  <Tooltip>

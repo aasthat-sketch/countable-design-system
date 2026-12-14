@@ -114,5 +114,35 @@ if (SEC === "4") {
   await p.locator('.luka-dev [role="radio"]', { hasText: "Live" }).evaluate((e) => e.click());
   out.allMatch = [out.dial, out.badge, ...out.miniBars.filter((r) => r[0].includes("is-mid")).map((r) => r[1]), ...out.settingsBars.filter((r) => +r[0] >= 60 && +r[0] < 85).map((r) => r[1])].every((c) => c === out.toastIcon);
 }
+if (SEC === "5") {
+  const P = ["width", "height", "borderRadius", "backgroundColor", "color", "boxShadow"];
+  const ic = (sel) => L(`${sel} svg`).first().evaluate((e) => getComputedStyle(e).color);
+  for (const path of ["/dashboard", "/engagements/AUD-NPM-Dec312025/checklist/aud-form-410"]) {
+    await open(path);
+    const k = path === "/dashboard" ? "dash" : "eng";
+    if (!(await L(".la-rail.is-collapsed").count())) { await L('[aria-label="Close sidebar"]').click(); await away(); await p.waitForTimeout(600); }
+    const sel = ".la-fly-menu";
+    const clipAt = async (s) => { const r = await L(s).boundingBox(); return { x: r.x - 16, y: r.y - 16, width: 200, height: 96 }; };
+    out[k] = { pinButtons: await L(".la-fly-pin").count(), inactive: { ...(await css(sel, P)), icon: await ic(sel) } };
+    await shot(`${k}-1-inactive`, await clipAt(sel));
+    await L(sel).hover(); await p.waitForTimeout(700);
+    out[k].hover = { ...(await css(sel, P)), icon: await ic(sel), tip: await p.locator(".la-tooltip").last().innerText().catch(() => null), peekOpen: await L(".la-fly.is-open").count() };
+    await shot(`${k}-2-hover`, { ...(await clipAt(sel)), width: 330 });
+    await L(sel).click(); await p.waitForTimeout(600); await away(); await p.waitForTimeout(400);
+    const on = '[aria-label="Close sidebar"]';
+    out[k].pinned = { collapsed: await L(".la-rail.is-collapsed").count(), ...(await css(on, P)), icon: await ic(on), pressed: await L(on).getAttribute("aria-pressed") };
+    await shot(`${k}-3-pinned`, await clipAt(on));
+    await L(on).hover(); await p.waitForTimeout(700);
+    out[k].pinnedTip = await p.locator(".la-tooltip").last().innerText().catch(() => null);
+    await shot(`${k}-3b-pinned-hover`, { ...(await clipAt(on)), width: 260, height: 110 });
+    await L(on).focus(); await p.keyboard.press("Shift+Tab"); await p.keyboard.press("Tab"); await p.waitForTimeout(200);
+    out[k].focus = (await css(on, ["boxShadow"])).boxShadow;
+    await shot(`${k}-4-focus`, await clipAt(on));
+    await L(on).click(); await p.waitForTimeout(600); await away(); await p.waitForTimeout(500);
+    out[k].afterUnpin = { collapsed: await L(".la-rail.is-collapsed").count(), peek: await L(".la-fly.is-open").count() };
+    await L(".la-fly-mid").hover(); await p.waitForTimeout(400); out[k].hoverPeekAgain = await L(".la-fly.is-open").count();
+    await away(); await p.waitForTimeout(600);
+  }
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

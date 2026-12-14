@@ -2815,3 +2815,15 @@
 .la-act-pop .la-act-pop-send:disabled { opacity: 0.5; }
 .la-act-pop .la-act-pop-send:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.3); }
 .la-act-pop .la-act-pop-done { font-size: 13px; line-height: 18px; margin: 4px 2px; }
+
+/* ---------- Panel icon: the only pin (frame build) ----------
+   32×32, radius 8. Unpinned: muted icon, no background. Hover: primary text + neutral hover background.
+   Pinned: the selected background + primary text. Focus: the existing ring. */
+.luka-alive.luka-alive.luka-alive .la-panel-btn { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; }
+.luka-alive.luka-alive.luka-alive .la-panel-btn:not(.is-on),
+.luka-alive.luka-alive.luka-alive .la-fly .la-panel-btn:not(.is-on) svg.lucide { color: var(--la-muted, #7d8288); }
+.luka-alive.luka-alive.luka-alive .la-panel-btn:not(.is-on):hover { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive.luka-alive.luka-alive .la-fly .la-panel-btn:not(.is-on):hover svg.lucide { color: var(--la-text); }
+.luka-alive.luka-alive.luka-alive .la-panel-btn.is-on { background: rgba(91, 95, 219, 0.1); color: var(--la-text); }
+.luka-alive.luka-alive.luka-alive .la-panel-btn.is-on:hover { background: rgba(91, 95, 219, 0.1); }
+.luka-alive.luka-alive.luka-alive .la-panel-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
