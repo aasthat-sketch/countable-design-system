@@ -1427,6 +1427,36 @@ export function AskLukaOverlay({
  const [settingsOpen, setSettingsOpen] = useState(false);
  // Frame: Settings maximizes Luka and opens over Luka only; closing puts Luka back to its earlier size
  const [settingsHost, setSettingsHost] = useState<HTMLDivElement | null>(null);
+ // Scroll areas show a thin scrollbar on hover and while scrolling (class set briefly on the element that scrolled)
+ const lukaRootRef = useRef<HTMLDivElement | null>(null);
+ useEffect(() => {
+ const timers = new WeakMap<Element, number>();
+ const onScroll = (e: Event) => {
+ const el = e.target;
+ if (!(el instanceof HTMLElement) || !el.closest(".la-scroll-scope")) return;
+ el.classList.add("la-scrolling");
+ window.clearTimeout(timers.get(el));
+ timers.set(el, window.setTimeout(() => el.classList.remove("la-scrolling"), 800));
+ };
+ // Hover: Chrome doesn't repaint a scrollbar on :hover, so mark the scroll areas under the pointer
+ let hovered: HTMLElement[] = [];
+ const onOver = (e: Event) => {
+ const next: HTMLElement[] = [];
+ for (let el = e.target instanceof HTMLElement ? e.target : null; el && el.closest(".la-scroll-scope"); el = el.parentElement) {
+ if (el.scrollHeight > el.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(el).overflowY)) next.push(el);
+ }
+ hovered.forEach((el) => { if (!next.includes(el)) el.classList.remove("la-sb-hover"); });
+ next.forEach((el) => el.classList.add("la-sb-hover"));
+ hovered = next;
+ };
+ document.addEventListener("scroll", onScroll, true);
+ document.addEventListener("pointerover", onOver, true);
+ return () => {
+ document.removeEventListener("scroll", onScroll, true);
+ document.removeEventListener("pointerover", onOver, true);
+ hovered.forEach((el) => el.classList.remove("la-sb-hover"));
+ };
+ }, []);
  const [analysisPhase, setAnalysisPhase] = useState<"idle" | "analyzing" | "ready">("idle");
  const [pap501Phase, setPap501Phase] = useState<"source-select" | "upload" | "analyzing" | "artifact">("source-select");
  const [pap501SourceType, setPap501SourceType] = useState<'connected' | 'upload' | null>(null);
@@ -3680,7 +3710,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {!LUKA_EXTRAS && !standalone && (
  <motion.div
  ref={setSettingsHost}
- className="fixed z-[51] overflow-hidden"
+ className="la-scroll-scope fixed z-[51] overflow-hidden"
  initial={false}
  animate={{ width: lukaWidth }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
@@ -3698,7 +3728,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }
  exit={{ x: "110%", opacity: 0.6 }}
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
- className={cn("luka-alive fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
+ ref={lukaRootRef}
+ className={cn("luka-alive la-scroll-scope fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
  style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined }}
  aria-hidden={isMinimized || undefined}
  >

@@ -2653,3 +2653,20 @@
 .luka-alive.luka-alive.la-frame .la-find-field input:focus,
 .luka-alive.luka-alive.la-frame .la-find-field input:focus-visible { border: 0; box-shadow: none; outline: 0; padding: 0; border-radius: 0; background: transparent; }
 
+
+/* ---------- Scrollbars: Luka's scroll areas only (rail, chat, right panel, Settings) ----------
+   Hidden at rest; a thin 6px bar in the neutral muted token on hover or while scrolling.
+   The track is always 6px and transparent, so nothing shifts when the bar appears. */
+.luka-alive.luka-alive.la-scroll-scope *,
+.la-scroll-scope.la-scroll-scope.la-scroll-scope * { scrollbar-width: auto; scrollbar-color: auto; }
+.la-scroll-scope.la-scroll-scope *::-webkit-scrollbar { width: 6px; height: 6px; background: transparent; }
+.la-scroll-scope.la-scroll-scope.la-scroll-scope :is(.la-reel, .la-fly-list, .la-act-list)::-webkit-scrollbar { display: block; }
+.la-scroll-scope.la-scroll-scope *::-webkit-scrollbar-track,
+.la-scroll-scope.la-scroll-scope *::-webkit-scrollbar-corner { background: transparent; }
+.la-scroll-scope.la-scroll-scope *::-webkit-scrollbar-thumb { background: transparent; border-radius: 3px; }
+.la-scroll-scope.la-scroll-scope :is(.la-sb-hover, .la-scrolling)::-webkit-scrollbar-thumb { background: var(--la-muted, #7d8288); }
+@supports not selector(::-webkit-scrollbar) {
+  .luka-alive.luka-alive.la-scroll-scope *,
+  .la-scroll-scope.la-scroll-scope.la-scroll-scope * { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+  .la-scroll-scope.la-scroll-scope.la-scroll-scope :is(.la-sb-hover, .la-scrolling) { scrollbar-color: var(--la-muted, #7d8288) transparent; }
+}
