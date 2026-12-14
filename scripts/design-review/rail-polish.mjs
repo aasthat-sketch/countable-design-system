@@ -66,5 +66,22 @@ if (SEC === "2") {
     await shot(`${k}-3-focus`, await railClip());
   }
 }
+if (SEC === "3") {
+  const P = ["borderTopColor", "borderTopWidth", "borderRadius", "boxShadow", "outlineStyle"];
+  for (const path of ["/dashboard", "/engagements/AUD-NPM-Dec312025/checklist/aud-form-410"]) {
+    await open(path); await pinRail();
+    const k = path === "/dashboard" ? "dash" : "eng";
+    await L("textarea").last().click(); await p.waitForTimeout(250);
+    out[k] = { composer: await css(".luka-input-wrapper", P) };
+    await shot(`${k}-1-composer-focused`, { ...(await L(".luka-input-wrapper").boundingBox()), y: (await L(".luka-input-wrapper").boundingBox()).y - 8, height: 112 });
+    await L('[aria-label="Search chats"]').click(); await p.waitForTimeout(400);
+    out[k].searchFocused = await css(".la-find-field", P);
+    out[k].searchInput = await css(".la-find-field input", ["outlineStyle", "boxShadow", "borderTopWidth"]);
+    await shot(`${k}-2-search-focused`, await railClip());
+    await L("textarea").last().click(); await p.waitForTimeout(250);
+    out[k].searchRest = await css(".la-find-field", P);
+    out[k].same = ["borderTopColor", "borderTopWidth", "borderRadius", "boxShadow"].every((x) => out[k].composer[x] === out[k].searchFocused[x]);
+  }
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

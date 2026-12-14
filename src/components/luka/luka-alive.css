@@ -24,6 +24,7 @@
   --la-panel-bg: #fcfcfd;
   --la-rail-bg: #f8f8fa;
   --la-border-accent: rgba(91, 95, 219, 0.28);
+  --la-field-focus-line: rgba(91, 95, 219, 0.4); /* focused text fields: the message box and Search chats */
   --la-ease: cubic-bezier(0.2, 0, 0, 1);
   --la-focus: 0 0 0 3px rgba(91, 95, 219, 0.14);
   --la-orb: radial-gradient(circle at 34% 30%, #ffffff 0%, #e4e4fa 24%, #a9abee 58%, #5b5fdb 100%);
@@ -2162,7 +2163,7 @@
   transition: border-color 0.15s var(--la-ease);
 }
 .luka-alive.luka-alive .luka-input-wrapper:focus-within {
-  border-color: rgba(91, 95, 219, 0.4);
+  border-color: var(--la-field-focus-line);
   box-shadow: none;
 }
 /* 22px line + 14px/10px padding = 46px; controls row 48px; borders 2px → 96px at rest */
@@ -2614,9 +2615,10 @@
 .luka-alive.la-frame .la-find-in { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; }
 .luka-alive.la-frame .la-find-field {
   display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 4px 0 10px;
-  border: 1px solid var(--la-field-line); border-radius: 8px; background: var(--la-white); color: var(--la-muted);
+  border: 1px solid var(--la-field-line); border-radius: 12px; background: var(--la-white); color: var(--la-muted);
 }
-.luka-alive.la-frame .la-find-field:focus-within { border-color: var(--la-border-accent); box-shadow: var(--la-focus); }
+/* Focused: the same treatment as the focused message box (border, no ring, 12px radius) */
+.luka-alive.la-frame .la-find-field:focus-within { border-color: var(--la-field-focus-line); box-shadow: none; }
 .luka-alive.la-frame .la-find-field svg.lucide { width: 16px; height: 16px; flex: none; }
 .luka-alive.la-frame .la-find-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 14px; color: var(--la-text); }
 .luka-alive.la-frame .la-find-field input::placeholder { color: var(--la-muted); }
