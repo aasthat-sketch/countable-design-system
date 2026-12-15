@@ -3415,7 +3415,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <>
  {pinned.length > 0 && (
  <>
- <div className="la-sec" data-sec="pinned"><Pin size={14} strokeWidth={1.5} />Pinned</div>
+ <div className="la-sec is-first" data-sec="pinned">{LUKA_EXTRAS && <Pin size={14} strokeWidth={1.5} />}Pinned</div>
  {pinned.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
@@ -3430,7 +3430,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </>
  )}
- <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents{!LUKA_EXTRAS && renderRecentsFilter()}</div>
+ <div className={cn("la-sec", pinned.length === 0 && "is-first")} data-sec="recents">{LUKA_EXTRAS && <Clock size={14} strokeWidth={1.5} />}Recents{!LUKA_EXTRAS && renderRecentsFilter()}</div>
  {!LUKA_EXTRAS && railFilterOn && recents.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
  {visibleRecents.map(({ t, i }) => (
  <ThreadRow

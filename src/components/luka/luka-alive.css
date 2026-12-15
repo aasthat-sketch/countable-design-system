@@ -3179,3 +3179,16 @@
 .la-srch .la-srch-foot kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 4px; border: 1px solid #e6e7e9; border-radius: 4px; background: #fff; font: inherit; font-size: 11px; color: #4f545a; }
 /* One highlight: the pointer moves the highlighted row, so plain hover adds no second one */
 .la-srch .la-menu-row:hover:not([data-highlighted]) { background: transparent; }
+
+/* ---------- Rail sections (frame): Claude-style headings and rhythm ----------
+   12px medium muted heading (thread names are 14px), no icon; 24px above each heading except the first,
+   8px from the heading to its first row. Row height is unchanged. */
+.luka-alive.luka-alive.la-frame .la-sec {
+  padding: 24px 12px 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--la-muted);
+}
+.luka-alive.luka-alive.la-frame .la-sec.is-first { padding-top: 18px; }
+.luka-alive.luka-alive.la-frame .la-fly-list-in > .la-sec.is-first { padding-top: 12px; }
