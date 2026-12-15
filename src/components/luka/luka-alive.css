@@ -3338,3 +3338,14 @@
   .luka-pill, .luka-pill .luka-pill-orb { animation: none !important; transition: none; }
   .luka-pill:active { transform: none; }
 }
+
+/* ---------- Luka reply actions: Copy · Read aloud · Share | Feedback · Report ----------
+   Two groups 12px apart (no divider), 4px between icons inside a group. */
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-luka { gap: 12px; }
+.luka-alive .la-msg-acts.is-luka > .la-msg-grp { display: flex; align-items: center; gap: 4px; }
+/* Share this response: the popover's title */
+.la-share-pop .la-share-title { margin: 0; padding: 2px 6px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: #181b1f; }
+/* A response opened from a shared link: a short lavender highlight that fades */
+.luka-alive .la-msg:has(> .la-msg-acts.is-luka) { transition: background-color 600ms ease, box-shadow 600ms ease; }
+.luka-alive .la-msg.is-linked { border-radius: 12px; background-color: #e9e9fa; box-shadow: 0 0 0 8px #e9e9fa; }
+@media (prefers-reduced-motion: reduce) { .luka-alive .la-msg:has(> .la-msg-acts.is-luka) { transition: none; } }

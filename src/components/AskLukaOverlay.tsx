@@ -900,7 +900,7 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
 };
 
 /* ── Message actions ──────────────────────────────────────────────────────────
-   Luka's replies: Copy · Feedback · Read aloud · Report a bug, always shown, left-aligned.
+   Luka's replies: Copy · Read aloud · Share | Feedback · Report, always shown, left-aligned, two groups 12px apart.
    Your prompts: time · Copy · Save prompt · Edit, shown on hover or focus, right-aligned (space reserved). */
 const useCopy = (text: string) => {
  const [copied, setCopied] = useState(false);
@@ -944,6 +944,10 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  const [reportIcon, setReportIcon] = useState(() => getLukaDev().report);
  useEffect(() => subscribeLukaDev((s) => setReportIcon(s.report)), []);
  const ReportIcon = reportIcon === "message" ? MessageSquareWarning : reportIcon === "circle" ? CircleAlert : Flag;
+ // Share follows the dev Share switch (off hides it here and in the top bar)
+ const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
+ useEffect(() => subscribeLukaDev((s) => setShareOn(s.share !== "off")), []);
+ const rowRef = useRef<HTMLDivElement>(null);
  const fbBtn = useRef<HTMLButtonElement>(null);
  useEffect(() => () => { if (speaking) window.speechSynthesis?.cancel(); }, [speaking]);
  const speak = () => {
@@ -966,10 +970,25 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  return () => window.clearTimeout(t);
  }, [bugSent]);
  return (
- <div className="la-msg-acts is-luka" role="group" aria-label="Response actions">
+ <div ref={rowRef} className="la-msg-acts is-luka" role="group" aria-label="Response actions">
+ <div className="la-msg-grp" role="group" aria-label="Use">
  <ActBtn label={copied ? "Copied" : "Copy"} tip={copied ? "Copied" : "Copy"} onClick={copy}>
  {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
  </ActBtn>
+ <ActBtn label={speaking ? "Stop reading" : "Read aloud"} tip={speaking ? "Stop" : "Read aloud"} on={speaking} onClick={speak} aria-pressed={speaking}>
+ {speaking ? <Square size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
+ </ActBtn>
+ {shareOn && (
+ <SharePopover
+ label="Share response"
+ title="Share this response"
+ align="start"
+ link={() => responseLink(rowRef.current)}
+ trigger={<ActBtn label="Share response"><Share size={16} strokeWidth={1.5} /></ActBtn>}
+ />
+ )}
+ </div>
+ <div className="la-msg-grp" role="group" aria-label="Feedback">
  <PopoverPrimitive.Root open={fbOpen} onOpenChange={(o) => { setFbOpen(o); if (!o) setFbNote(""); }}>
  <PopoverPrimitive.Anchor asChild>
  <span className="inline-flex">
@@ -994,9 +1013,6 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  </form>
  </LukaPopoverContent>
  </PopoverPrimitive.Root>
- <ActBtn label={speaking ? "Stop reading" : "Read aloud"} tip={speaking ? "Stop" : "Read aloud"} on={speaking} onClick={speak} aria-pressed={speaking}>
- {speaking ? <Square size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
- </ActBtn>
  <PopoverPrimitive.Root open={bugOpen} onOpenChange={(o) => { setBugOpen(o); if (!o) { setBugText(""); setBugSent(false); } }}>
  <PopoverPrimitive.Trigger asChild>
  <ActBtn label="Report a problem" on={bugOpen}><ReportIcon size={16} strokeWidth={1.5} /></ActBtn>
@@ -1016,6 +1032,7 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  </LukaPopoverContent>
  </PopoverPrimitive.Root>
  </div>
+ </div>
  );
 };
 /* Share thread (mock): add people from the firm, everyone can view, copy the link */
@@ -1026,28 +1043,29 @@ const FIRM_PEOPLE = [
  { name: "Tom Becker", email: "tom.becker@firm.example" },
  { name: "Grace Okafor", email: "grace.okafor@firm.example" },
 ];
-const ShareThread = ({ threadName }: { threadName: string }) => {
+/* Share popover (mock): add people from the firm, everyone can view, copy the link. Used for the thread (top bar) and a single response. */
+const SharePopover = ({ label, title, align = "end", link, tip, trigger, onCloseAutoFocus }: { label: string; title?: string; align?: "start" | "end"; link: () => string; tip?: string; trigger: React.ReactElement; onCloseAutoFocus?: (e: Event) => void }) => {
  const [open, setOpen] = useState(false);
  const [q, setQ] = useState("");
  const [people, setPeople] = useState<string[]>(["Priya Shah", "Marcus Lee"]);
  const matches = q.trim() ? FIRM_PEOPLE.filter((p) => !people.includes(p.name) && `${p.name} ${p.email}`.toLowerCase().includes(q.trim().toLowerCase())) : [];
  const add = (name: string) => { setPeople((l) => [...l, name]); setQ(""); };
  const copyLink = () => {
- const url = `${window.location.origin}${window.location.pathname}#thread=${encodeURIComponent(threadName)}`;
- navigator.clipboard?.writeText(url).then(() => toast.success("Link copied"), () => toast.error("Couldn't copy the link"));
+ navigator.clipboard?.writeText(link()).then(() => toast.success("Link copied"), () => toast.error("Couldn't copy the link"));
  };
  const initials = (n: string) => n.split(" ").map((w) => w[0]).join("").slice(0, 2);
  return (
  <PopoverPrimitive.Root open={open} onOpenChange={(o) => { setOpen(o); if (!o) setQ(""); }}>
+ {tip ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <PopoverPrimitive.Trigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Share thread"><Share size={18} strokeWidth={1.5} /></button>
- </PopoverPrimitive.Trigger>
+ <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Share thread</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{tip}</p></TooltipContent>
  </Tooltip>
- <LukaPopoverContent side="bottom" align="end" className="la-share-pop" aria-label="Share thread">
+ ) : <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>}
+ <LukaPopoverContent side="bottom" align={align} className="la-share-pop" aria-label={title ?? label} onCloseAutoFocus={onCloseAutoFocus}>
+ {title && <p className="la-share-title">{title}</p>}
  <div className="la-menu-search">
  <Search size={14} strokeWidth={1.5} aria-hidden="true" />
  <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add people from your firm" aria-label="Add people from your firm"
@@ -1081,6 +1099,22 @@ const ShareThread = ({ threadName }: { threadName: string }) => {
  </LukaPopoverContent>
  </PopoverPrimitive.Root>
  );
+};
+const threadLink = (threadName: string) => `${window.location.origin}${window.location.pathname}#thread=${encodeURIComponent(threadName)}`;
+const ShareThread = ({ threadName }: { threadName: string }) => (
+ <SharePopover
+ label="Share thread"
+ link={() => threadLink(threadName)}
+ tip="Share thread"
+ trigger={<button type="button" className="la-icon-btn" aria-label="Share thread"><Share size={18} strokeWidth={1.5} /></button>}
+ />
+);
+/* A response link: the thread plus the response's place in it (nth Luka reply). Opening it scrolls to the response and highlights it. */
+const responseLink = (el: HTMLElement | null) => {
+ const all = [...document.querySelectorAll(".luka-alive .la-msg-acts.is-luka")];
+ const n = el ? all.indexOf(el) : -1;
+ const name = document.querySelector(".luka-alive")?.getAttribute("data-thread-name") ?? "";
+ return `${threadLink(name)}&msg=${Math.max(n, 0) + 1}`;
 };
 const fmtMsgTime = (t: number) => {
  const d = new Date(t);
@@ -3132,6 +3166,37 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setIsMinimized(false);
  };
 
+ // A shared response link (#thread=…&msg=n): open Luka on that thread, then scroll to the nth reply and highlight it
+ const linkGoRef = useRef<() => void>(() => {});
+ linkGoRef.current = () => {
+ const h = new URLSearchParams(window.location.hash.slice(1));
+ const name = h.get("thread");
+ const msg = Number(h.get("msg"));
+ if (!msg) return;
+ window.history.replaceState(null, "", window.location.pathname + window.location.search);
+ onOpenChange(true);
+ setIsMinimized(false);
+ const t = name ? [...pinnedThreads, ...recentThreads].find((x) => x.name === name) : undefined;
+ if (t && t.id !== activeThreadId) { setActiveTab("threads"); openThread(t.id); }
+ const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let tries = 0;
+ const find = () => {
+ const row = document.querySelectorAll<HTMLElement>(".luka-alive .la-msg-acts.is-luka")[msg - 1];
+ if (!row) { if (tries++ < 40) window.setTimeout(find, 100); return; }
+ const el = row.closest<HTMLElement>(".la-msg") ?? row.parentElement!;
+ el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+ el.classList.add("is-linked");
+ window.setTimeout(() => el.classList.remove("is-linked"), 2400);
+ };
+ window.setTimeout(find, 400);
+ };
+ useEffect(() => {
+ const go = () => linkGoRef.current();
+ go();
+ window.addEventListener("hashchange", go);
+ return () => window.removeEventListener("hashchange", go);
+ }, []);
+
  const startThreadRename = () => {
  if (!openThreadInfo) return;
  setThreadTitleDraft(openThreadInfo.name);
@@ -4402,6 +4467,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
  ref={lukaRootRef}
  className={cn("luka-alive la-scroll-scope fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
+ data-thread-name={openThreadInfo?.name ?? ""}
  style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined, ["--la-rail-w" as string]: `${railW}px` }}
  aria-hidden={isMinimized || undefined}
  >
