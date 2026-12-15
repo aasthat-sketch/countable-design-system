@@ -3256,3 +3256,18 @@
 .la-srch .la-srch-field:focus-within { border-color: rgba(91, 95, 219, 0.4); }
 .la-srch .la-srch-field > svg { flex: none; }
 @media (prefers-reduced-motion: reduce) { .la-srch .la-srch-field { transition: none; } }
+
+/* Type group headings in All: click to open that tab; "See all ›" shows on hover */
+.la-srch .la-srch-list .la-srch-grp {
+  width: 100%;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.la-srch .la-srch-list .la-srch-grp:hover { color: #181b1f; }
+.la-srch .la-srch-grp .la-srch-all { display: inline-flex; align-items: center; gap: 2px; opacity: 0; color: #4f545a; transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1); }
+.la-srch .la-srch-grp:hover .la-srch-all { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .la-srch .la-srch-grp .la-srch-all { transition: none; } }

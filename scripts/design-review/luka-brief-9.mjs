@@ -154,5 +154,47 @@ if (SEC === "4") {
   await p.mouse.move(10, 10);
   await dShot("6-search-threads-tab");
 }
+const types = () => dlg.locator(".la-srch-row").evaluateAll((els) => [...new Set(els.map((e) => e.dataset.type))]);
+const clickRow = async (q, tabName, type) => {
+  await openSearch(); await p.keyboard.type(q); await p.waitForTimeout(200);
+  if (tabName) { await dlg.locator("[role=tab]", { hasText: tabName }).click(); await p.waitForTimeout(250); }
+  const row = dlg.locator(`.la-srch-row[data-type="${type}"]`).first();
+  const title = (await row.locator(".la-menu-title").innerText()).split(" · ")[0];
+  await row.click(); await p.waitForTimeout(900);
+  return { title, closed: (await dlg.count()) === 0 };
+};
+if (SEC === "5") {
+  await openSearch();
+  // Every tab, by click
+  out.tabs = {};
+  for (const t of ["Threads", "Workspaces", "Artifacts", "Engagements", "Clients", "All"]) {
+    await dlg.locator("[role=tab]", { hasText: t }).click(); await p.waitForTimeout(250);
+    out.tabs[t] = { active: await dlg.locator("[role=tab][data-state=active]").innerText(), types: await types(), focus: await p.evaluate(() => document.activeElement?.className) };
+  }
+  // ← → still switch
+  await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200); out.arrow = await dlg.locator("[role=tab][data-state=active]").innerText();
+  await p.keyboard.press("ArrowLeft"); await p.waitForTimeout(200);
+  // All with a query: type groups; See all on hover; click switches
+  await p.keyboard.type("northline"); await p.waitForTimeout(300);
+  out.groups = await dlg.locator(".la-srch-grp").evaluateAll((els) => els.map((e) => e.firstChild.textContent));
+  const g = dlg.locator(".la-srch-grp", { hasText: "Artifacts" });
+  out.seeAllRest = await g.locator(".la-srch-all").evaluate((e) => getComputedStyle(e).opacity);
+  await g.hover(); await p.waitForTimeout(250);
+  out.seeAllHover = { opacity: await g.locator(".la-srch-all").evaluate((e) => getComputedStyle(e).opacity), text: await g.innerText() };
+  await dShot("5-search-all-groups");
+  await g.click(); await p.waitForTimeout(300);
+  out.afterGroupClick = { active: await dlg.locator("[role=tab][data-state=active]").innerText(), types: await types(), rows: await dlg.locator(".la-srch-row").count() };
+  await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+  // Every row type opens on click; actions run on click
+  out.thread = await clickRow("aged", null, "thread"); out.thread.activeRow = await L(".luka-thread-item.is-active").first().innerText().catch(() => "");
+  out.artifact = await clickRow("variance", null, "artifact"); out.artifact.preview = await L(".la-file-head").innerText().catch(() => "");
+  out.engagement = await clickRow("shipping", "Engagements", "engagement"); out.engagement.crumb = await L(".la-crumb").innerText().catch(() => "");
+  out.client = await clickRow("harbor", "Clients", "client"); out.client.crumb = await L(".la-crumb").innerText().catch(() => "");
+  out.workspace = await clickRow("year-end", null, "workspace"); out.workspace.mode = await p.evaluate(() => ({ switchToThreads: !!document.querySelector('.luka-alive [aria-label$="Switch to Threads"]'), eng: /AUD-NPM-Dec312025/.test(document.querySelector(".luka-alive")?.innerText || "") }));
+  await openSearch(); await dlg.locator(".la-srch-row[data-type=action]", { hasText: "New thread" }).click(); await p.waitForTimeout(800);
+  out.newThread = { closed: (await dlg.count()) === 0, mode: await p.evaluate(() => [...document.querySelectorAll(".luka-alive [role=tab][aria-selected=true]")].map((e) => e.getAttribute("aria-label")).join()), welcome: await L(".la-welcome, .la-home").count() };
+  await openSearch(); await dlg.locator(".la-srch-row[data-type=action]", { hasText: "New workspace" }).click(); await p.waitForTimeout(800);
+  out.newWorkspace = { closed: (await dlg.count()) === 0, modal: await p.getByText("Add Engagement to Workspace").count() };
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

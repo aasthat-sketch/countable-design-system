@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { Briefcase, Building2, FileSpreadsheet, FileText, LayoutGrid, MessageCircle, Plus, Search, X, Zap } from "lucide-react";
+import { Briefcase, Building2, ChevronRight, FileSpreadsheet, FileText, LayoutGrid, MessageCircle, Plus, Search, X, Zap } from "lucide-react";
 import { Dialog, DialogOverlay, DialogPortal } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
@@ -73,11 +73,12 @@ export default function LukaSearchDialog({
 
   const query = q.trim().toLowerCase();
   // Sections: [label, rows]. Empty: Recents (8, newest first) then Actions. Query: grouped (All) or flat (a type)
-  const sections = useMemo<{ label?: string; rows: Row[] }[]>(() => {
+  // `type` marks a type group in All: its heading switches to that tab
+  const sections = useMemo<{ label?: string; type?: LukaSearchType; rows: Row[] }[]>(() => {
     const ofTab = (it: LukaSearchItem) => tab === "all" || it.type === tab;
     if (!query) {
       const recents = items.filter((it) => it.at && ofTab(it)).sort((a, b) => (b.at ?? 0) - (a.at ?? 0)).slice(0, 8);
-      const out: { label?: string; rows: Row[] }[] = [{ label: "Recents", rows: recents.map((item) => ({ kind: "item", item })) }];
+      const out: { label?: string; type?: LukaSearchType; rows: Row[] }[] = [{ label: "Recents", rows: recents.map((item) => ({ kind: "item", item })) }];
       if (tab === "all") out.push({ label: "Actions", rows: actions.map((action) => ({ kind: "action", action })) });
       return out.filter((s) => s.rows.length);
     }
@@ -85,7 +86,7 @@ export default function LukaSearchDialog({
       // Title matches first, then context matches; each newest first
       .sort((a, b) => Number(!a.title.toLowerCase().includes(query)) - Number(!b.title.toLowerCase().includes(query)) || (b.at ?? 0) - (a.at ?? 0));
     if (tab !== "all") return hits.length ? [{ rows: hits.map((item) => ({ kind: "item", item })) }] : [];
-    return TABS.slice(1).map((t) => ({ label: t.group, rows: hits.filter((h) => h.type === t.key).slice(0, PER_GROUP).map((item) => ({ kind: "item" as const, item })) })).filter((s) => s.rows.length);
+    return TABS.slice(1).map((t) => ({ label: t.group, type: t.key as LukaSearchType, rows: hits.filter((h) => h.type === t.key).slice(0, PER_GROUP).map((item) => ({ kind: "item" as const, item })) })).filter((s) => s.rows.length);
   }, [items, actions, query, tab]);
   const flat = sections.flatMap((s) => s.rows);
 
@@ -123,6 +124,7 @@ export default function LukaSearchDialog({
       role: "option" as const,
       "aria-selected": on,
       "data-idx": i,
+      "data-type": r.kind === "item" ? r.item.type : "action",
       "data-highlighted": on ? "" : undefined,
       className: "la-menu-row la-srch-row",
       onMouseMove: () => { if (!on) setActive(i); },
@@ -181,13 +183,27 @@ export default function LukaSearchDialog({
           </div>
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="la-srch-tabs">
             <TabsList aria-label="Result type">
-              {TABS.map((t) => <TabsTrigger key={t.key} value={t.key} tabIndex={-1} onMouseDown={(e) => e.preventDefault()}>{t.label}</TabsTrigger>)}
+              {/* Switch on press and keep focus in the input (preventing the default also stops the tabs' own switch) */}
+              {TABS.map((t) => <TabsTrigger key={t.key} value={t.key} tabIndex={-1} onMouseDown={(e) => { e.preventDefault(); if (e.button === 0) setTab(t.key); }}>{t.label}</TabsTrigger>)}
             </TabsList>
           </Tabs>
           <div ref={listRef} id="la-srch-list" className="la-srch-list" role="listbox" aria-label="Results">
             {sections.map((s, si) => (
               <div key={s.label ?? si} role="group" aria-label={s.label}>
-                {s.label && <div className="la-menu-label" role="presentation">{s.label}</div>}
+                {s.type ? (
+                  // A type group in All: the heading opens that tab (See all on hover)
+                  <button
+                    type="button"
+                    tabIndex={-1}
+                    className="la-menu-label la-srch-grp"
+                    aria-label={`See all ${s.label}`}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => setTab(s.type!)}
+                  >
+                    <span>{s.label}</span>
+                    <span className="la-srch-all" aria-hidden="true">See all<ChevronRight size={14} strokeWidth={1.5} /></span>
+                  </button>
+                ) : s.label && <div className="la-menu-label" role="presentation">{s.label}</div>}
                 {s.rows.map(rowEl)}
               </div>
             ))}
