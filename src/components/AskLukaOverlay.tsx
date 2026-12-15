@@ -22,6 +22,7 @@ import WorkspaceEmptyState from "@/components/luka/workspace/WorkspaceEmptyState
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
 import EngagementWorkspaceShell from "@/components/luka/workspace/EngagementWorkspaceShell";
 import LukaSettingsOverlay from "@/components/luka/LukaSettingsOverlay";
+import LukaSearchDialog, { type LukaSearchItem, type LukaSearchAction } from "@/components/luka/LukaSearchDialog";
 import ReconciliationFlow from "@/components/luka/reconciliation/ReconciliationFlow";
 import TaxPayableFlow from "@/components/luka/TaxPayableFlow";
 import { PBCRequestFlow } from "@/components/luka/PBCRequestFlow";
@@ -391,6 +392,35 @@ const TB_QUESTIONS: { acct: string; name: string; options: [string, string] }[] 
  { acct: "2410", name: "Shareholder loan", options: ["Due to related parties", "Long-term debt"] },
 ];
 const TB_FILE: DemoFile = { name: "TB mapping FY2025.xlsx", versions: ["Version 1"], pages: 1, type: "Excel", uploaded: "Dec 8", engagement: "Northline Precision Manufacturing Inc. · AUD-NPM-Dec312025", source: "luka" };
+
+// Demo data only: search. Artifacts belong to a thread (opening one opens the thread, then the file);
+// workspaces are engagement workspaces (opening one switches Luka to Workspaces with that engagement).
+const searchFile = (name: string, versions: number, eng: string, uploaded: string, source?: "luka"): DemoFile => ({
+ name, versions: Array.from({ length: versions }, (_, i) => `Version ${versions - i}`), pages: name.endsWith(".pdf") ? 4 : 1,
+ type: name.endsWith(".pdf") ? "PDF" : "Excel", uploaded, engagement: eng, source,
+});
+const SEARCH_ARTIFACTS: { thread: string; eng: string; file: DemoFile }[] = [
+ { thread: "tbm", eng: "AUD-NPM-Dec312025", file: TB_FILE },
+ { thread: "r0", eng: "AUD-NPM-Dec312025", file: searchFile("Bank reconciliation workpaper Oct 2026.xlsx", 3, "AUD-NPM-Dec312025", "Nov 4", "luka") },
+ { thread: "r0", eng: "AUD-NPM-Dec312025", file: searchFile("Bank statement – October 2026.pdf", 3, "AUD-NPM-Dec312025", "Nov 3") },
+ { thread: "r2", eng: "AUD-US-Dec312024", file: searchFile("Aged AR analysis Q3 2024.xlsx", 2, "AUD-US-Dec312024", "Oct 18", "luka") },
+ { thread: "p2", eng: "AUD-US-Dec312024", file: searchFile("Variance analysis FY2024.xlsx", 1, "AUD-US-Dec312024", "Oct 12", "luka") },
+ { thread: "r9", eng: "AUD-NPM-Dec312025", file: searchFile("HST reconciliation Q3 2026.xlsx", 2, "AUD-NPM-Dec312025", "Oct 30", "luka") },
+ { thread: "r11", eng: "AUD-NPM-Dec312025", file: searchFile("Fixed asset additions FY2025.xlsx", 1, "AUD-NPM-Dec312025", "Oct 26", "luka") },
+ { thread: "r5", eng: "AUD-SL-Mar312024", file: searchFile("Q3 management report.pdf", 1, "AUD-SL-Mar312024", "Sep 14") },
+ { thread: "r6", eng: "AUD-SL-Mar312024", file: searchFile("Bank to trial balance Mar 2024.xlsx", 3, "AUD-SL-Mar312024", "Sep 2", "luka") },
+];
+const SEARCH_WORKSPACES: { id: string; title: string; eng: string; hours: number }[] = [
+ { id: "ws-npm", title: "Year-end audit FY2025", eng: "AUD-NPM-Dec312025", hours: 3 },
+ { id: "ws-hfl-aud", title: "Audit fieldwork FY2024", eng: "AUD-US-Dec312024", hours: 30 },
+ { id: "ws-hfl-rev", title: "Review engagement FY2024", eng: "REV-HFL-Dec312024", hours: 5 * 24 },
+ { id: "ws-sl", title: "Audit close Mar 2024", eng: "AUD-SL-Mar312024", hours: 8 * 24 },
+];
+const SEARCH_ACTIONS: LukaSearchAction[] = [
+ { id: "new-thread", title: "New thread", icon: "thread" },
+ { id: "new-workspace", title: "New workspace", icon: "workspace" },
+];
+const SEARCH_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
 SEED_CONVOS[TB_THREAD_ID] = [
  { role: "user", text: "Map the trial balance to the financial statements" },
  { role: "tbmap" },
@@ -3114,8 +3144,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  /* ─── Collapsed rail: hover/focus peek overlay, pin to keep open ─── */
  const [railPeek, setRailPeek] = useState(false);
  // Left panel search and filters (demo data only)
- const [railSearchOpen, setRailSearchOpen] = useState(false);
- const [railQuery, setRailQuery] = useState("");
+ // Search dialog (frame): the rail's Search row, the collapsed strip's icon, or ⌘K / Ctrl+K
+ const [searchOpen, setSearchOpen] = useState(false);
+ const searchOpenerRef = useRef<HTMLElement | null>(null);
  const [railRange, setRailRange] = useState<7 | 30 | null>(null);
  const [railClient, setRailClient] = useState<string | null>(null);
  // Recents sort (default: last updated, newest first)
@@ -3123,8 +3154,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const [railSortDir, setRailSortDir] = useState<"desc" | "asc">("desc");
  // The filter menu opens beside the rail: its offset is the icon's distance to the rail edge + 8px
  const [railFilterOffset, setRailFilterOffset] = useState(8);
- const railQueryRef = useRef<HTMLInputElement>(null);
- const railSearchBtnRef = useRef<HTMLButtonElement>(null);
  const railFilterBtnRef = useRef<HTMLButtonElement>(null);
  const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
@@ -3362,7 +3391,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
 
  const renderThreadList = () => (() => {
- const q = (LUKA_EXTRAS ? threadSearch : railQuery).trim().toLowerCase();
+ const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase();
  // Frame: the engagement picker filters the list (threads with no engagement stay visible)
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
  // Frame: search matches the chat name and its content, within the active date and client filters
@@ -3432,7 +3461,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // Show more sits under the list, directly above the footer, and never scrolls away.
  // Collapsed: Recents shows as many rows as fit. Expanded: the full list scrolls; the button stays put.
  const recentsTotal = (() => {
- const q = (LUKA_EXTRAS ? threadSearch : railQuery).trim();
+ const q = (LUKA_EXTRAS ? threadSearch : "").trim();
  if (q || (!LUKA_EXTRAS && (!!railRange || !!railClient))) return 0;
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
  return recentThreads.filter((t) => !engFilter || !t.eng || t.eng === engFilter).length;
@@ -3561,14 +3590,62 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // where: "rail" = the open menu's top row; "strip" = the 64px collapsed strip (stacked)
  // Frame: left panel top. Threads / Workspaces switch, then [New thread] [search] [filter], then the search and filter bar
  const MODE_SHORT: Record<"threads" | "workspace", string> = { threads: "Threads", workspace: "Workspaces" };
- const openRailSearch = () => {
- setRailSearchOpen(true);
- requestAnimationFrame(() => railQueryRef.current?.focus());
+ const openSearch = (opener?: HTMLElement | null) => {
+ searchOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
+ setSearchOpen(true);
  };
- const closeRailSearch = () => {
- setRailSearchOpen(false);
- setRailQuery("");
- requestAnimationFrame(() => railSearchBtnRef.current?.focus());
+ // ⌘K / Ctrl+K opens search from anywhere in Luka (frame build)
+ useEffect(() => {
+ if (LUKA_EXTRAS || !open) return;
+ const onKey = (e: KeyboardEvent) => {
+ if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "k") return;
+ e.preventDefault();
+ if (!searchOpen) openSearch();
+ };
+ window.addEventListener("keydown", onKey);
+ return () => window.removeEventListener("keydown", onKey);
+ });
+ const shortDate = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+ const searchItems: LukaSearchItem[] = !LUKA_EXTRAS && searchOpen ? (() => {
+ const threadAt = (id: string) => [...pinnedThreads, ...recentThreads].find((t) => t.id === id)?.lastActivityAt.getTime() ?? 0;
+ const engCount = (c: string) => { const n = ENGAGEMENTS.filter((e) => e.client === c).length; return n === 0 ? "No engagements" : n === 1 ? "1 engagement" : `${n} engagements`; };
+ const yearEnd = (id: string) => ENGAGEMENTS.find((e) => e.id === id)?.yearEnd || undefined;
+ const recentClient: Record<string, number> = { "Northline Precision Manufacturing Inc.": 6, "Harbor Freight Logistics LLC": 50 };
+ return [
+ ...[...pinnedThreads, ...recentThreads].map((t): LukaSearchItem => ({ id: t.id, type: "thread", title: t.name, context: clientOfEng(t.eng) || undefined, meta: shortDate(t.lastActivityAt), at: t.lastActivityAt.getTime() })),
+ ...SEARCH_WORKSPACES.map((w): LukaSearchItem => ({ id: w.id, type: "workspace", title: w.title, context: clientOfEng(w.eng) || undefined, meta: yearEnd(w.eng), at: Date.now() - w.hours * 3_600_000 })),
+ ...SEARCH_ARTIFACTS.map((a): LukaSearchItem => ({ id: a.file.name, type: "artifact", title: a.file.name, context: clientOfEng(a.eng) || undefined, meta: `v${a.file.versions.length}`, sheet: a.file.type === "Excel", at: threadAt(a.thread) - 60_000 })),
+ ...ENGAGEMENTS.map((e): LukaSearchItem => ({ id: e.id, type: "engagement", title: e.id, context: e.client, meta: e.yearEnd || undefined, at: e.id === "AUD-NPM-Dec312025" ? Date.now() - 5 * 3_600_000 : undefined })),
+ ...lukaClients.map((c): LukaSearchItem => ({ id: c, type: "client", title: c, meta: engCount(c), at: recentClient[c] ? Date.now() - recentClient[c] * 3_600_000 : undefined })),
+ ];
+ })() : [];
+ const openSearchItem = (it: LukaSearchItem) => {
+ if (it.type === "thread") { switchTab("threads"); openThread(it.id); return; }
+ if (it.type === "workspace") {
+ const w = SEARCH_WORKSPACES.find((x) => x.id === it.id); if (!w) return;
+ switchTab("workspace");
+ setWorkspaceEngagement({ name: clientOfEng(w.eng), code: w.eng });
+ setHasWorkspaceEngagement(true);
+ return;
+ }
+ if (it.type === "artifact") {
+ const a = SEARCH_ARTIFACTS.find((x) => x.file.name === it.id); if (!a) return;
+ switchTab("threads"); openThread(a.thread);
+ window.setTimeout(() => openFilePreview({ ...a.file, engagement: `${clientOfEng(a.eng)} · ${a.eng}` }), 60);
+ return;
+ }
+ if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) setSelectedEngagement(e); return; }
+ setSelectedEngagement({ client: it.title, id: "", yearEnd: "", status: "Client" });
+ };
+ const runSearchAction = (a: LukaSearchAction) => {
+ if (a.id === "new-thread") { switchTab("threads"); handleNewThread(); return; }
+ switchTab("workspace"); setHasWorkspaceEngagement(false); setShowAddEngagementModal(true);
+ };
+ const askLukaFromSearch = (q: string) => {
+ switchTab("threads");
+ setInputValue(q);
+ // Focus lands in the composer once the dialog has closed
+ searchOpenerRef.current = inputRef.current;
  };
  const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
  const railFilterOn = !!railRange || !!railClient;
@@ -3686,19 +3763,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </LukaMenuContent>
  </LukaMenu>
  );
- const renderRailIcons = () => (<>
- <Tooltip>
- <TooltipTrigger asChild>
- <button ref={railSearchBtnRef} type="button" className={cn("la-icon-btn", railSearchOpen && "is-on")} aria-label="Search chats" aria-expanded={railSearchOpen} aria-controls="la-find" onClick={() => (railSearchOpen ? closeRailSearch() : openRailSearch())}>
- <Search size={18} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Search</p></TooltipContent>
- </Tooltip>
- </>);
  const renderRailFind = () => (
  <AnimatePresence initial={false}>
- {(railSearchOpen || railFilterOn) && (
+ {railFilterOn && (
  <motion.div
  key="find"
  id="la-find"
@@ -3709,29 +3776,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
  >
  <div className="la-find-in">
- {railSearchOpen && (
- <div className="la-find-field">
- <Search size={16} strokeWidth={1.5} aria-hidden="true" />
- <input
- ref={railQueryRef}
- type="text"
- placeholder="Search chats"
- aria-label="Search chats"
- value={railQuery}
- onChange={(e) => setRailQuery(e.target.value)}
- onKeyDown={(e) => {
- if (e.key !== "Escape") return;
- e.preventDefault();
- e.nativeEvent.stopImmediatePropagation();
- e.stopPropagation();
- closeRailSearch();
- }}
- />
- <button type="button" className="la-find-x" aria-label="Clear search" onClick={closeRailSearch}>
- <X size={14} strokeWidth={1.75} />
- </button>
- </div>
- )}
  {railFilterOn && (
  <div className="la-chips" role="list" aria-label="Active filters">
  {railRange && (
@@ -3754,12 +3798,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  </AnimatePresence>
  );
+ // Search row: full width under the mode / New thread row, with the shortcut on the right
+ const renderSearchRow = () => (
+ <button type="button" className="la-search-row" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" onClick={(e) => openSearch(e.currentTarget)}>
+ <Search size={18} strokeWidth={1.5} aria-hidden="true" />
+ <span className="la-search-row-lbl">Search</span>
+ <kbd className="la-kbd" aria-hidden="true">{SEARCH_KEY}</kbd>
+ </button>
+ );
  // Panel top: [mode control] [New thread] on one row, then search and filter right-aligned, then the search and filter bar.
  // Mode control (dev switch): A = icon-only segmented toggle, B = one selector with a menu
  const renderPanelTop = (where: "rail" | "fly") => (
  <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
  <div className="la-ptop-row">{modeSwitch === "b" ? renderModePick() : renderModeSeg()}{renderNewThreadBtn()}</div>
- <div className="la-tools is-icons">{renderRailIcons()}</div>
+ {renderSearchRow()}
  {renderRailFind()}
  </div>
  );
@@ -4323,6 +4375,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </TooltipTrigger>
  <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
+ </Tooltip>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-fly-row la-strip-only" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" onClick={(e) => openSearch(e.currentTarget)}>
+ <span className="la-fly-ico"><Search size={18} strokeWidth={1.5} /></span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Search <span className="la-tip-kbd">{SEARCH_KEY}</span></p></TooltipContent>
  </Tooltip>
  </>))}
  {LUKA_EXTRAS && (
@@ -6156,6 +6216,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )
  ) : (
  <WorkspaceView postAutomationActive={true} />
+ )}
+ {!LUKA_EXTRAS && (
+ <LukaSearchDialog
+ open={searchOpen}
+ onClose={() => setSearchOpen(false)}
+ container={settingsHost}
+ returnFocusRef={searchOpenerRef}
+ items={searchItems}
+ actions={SEARCH_ACTIONS}
+ onOpenItem={openSearchItem}
+ onAction={runSearchAction}
+ onAsk={askLukaFromSearch}
+ />
  )}
  <LukaSettingsOverlay
  variant={LUKA_EXTRAS ? "panel" : "dialog"}

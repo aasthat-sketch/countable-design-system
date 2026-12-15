@@ -2948,11 +2948,11 @@
 .la-menu.la-menu.la-menu[data-state="closed"] { animation: la-menu-out 150ms cubic-bezier(0.2, 0, 0, 1) forwards; }
 @media (prefers-reduced-motion: reduce) {
   .la-menu.la-menu.la-menu[data-state] { animation: none; }
-  .la-menu .la-menu-row { transition: none; }
+  :is(.la-menu, .la-srch) .la-menu-row { transition: none; }
 }
 
 /* Rows: 36px single line, 48px with a second line; radius 8; neutral hover */
-.la-menu .la-menu-row {
+:is(.la-menu, .la-srch) .la-menu-row {
   position: relative;
   display: flex;
   align-items: center;
@@ -2972,20 +2972,20 @@
   outline: none;
   transition: background 0.12s cubic-bezier(0.2, 0, 0, 1);
 }
-.la-menu .la-menu-row.is-two { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
-.la-menu .la-menu-row:hover,
-.la-menu .la-menu-row[data-highlighted],
-.la-menu .la-menu-row[data-state="open"],
-.la-menu .la-menu-row:focus-visible { background: rgba(24, 27, 31, 0.04); }   /* --la-tint-5 */
-.la-menu .la-menu-row.is-current { background: rgba(24, 27, 31, 0.06); }      /* --la-tint-9 */
-.la-menu .la-menu-row.is-current:is(:hover, [data-highlighted], :focus-visible) { background: rgba(24, 27, 31, 0.06); }
+:is(.la-menu, .la-srch) .la-menu-row.is-two { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+:is(.la-menu, .la-srch) .la-menu-row:hover,
+:is(.la-menu, .la-srch) .la-menu-row[data-highlighted],
+:is(.la-menu, .la-srch) .la-menu-row[data-state="open"],
+:is(.la-menu, .la-srch) .la-menu-row:focus-visible { background: rgba(24, 27, 31, 0.04); }   /* --la-tint-5 */
+:is(.la-menu, .la-srch) .la-menu-row.is-current { background: rgba(24, 27, 31, 0.06); }      /* --la-tint-9 */
+:is(.la-menu, .la-srch) .la-menu-row.is-current:is(:hover, [data-highlighted], :focus-visible) { background: rgba(24, 27, 31, 0.06); }
 /* Disabled (e.g. Clear filters with nothing on): muted, no hover */
-.la-menu .la-menu-row[data-disabled],
-.la-menu .la-menu-row:disabled { color: #7d8288; cursor: default; background: transparent; }
-.la-menu .la-menu-row[data-disabled] .la-menu-ic { color: #7d8288; }
+:is(.la-menu, .la-srch) .la-menu-row[data-disabled],
+:is(.la-menu, .la-srch) .la-menu-row:disabled { color: #7d8288; cursor: default; background: transparent; }
+:is(.la-menu, .la-srch) .la-menu-row[data-disabled] .la-menu-ic { color: #7d8288; }
 
 /* Leading icon: the neutral tile from the client building icon */
-.la-menu .la-menu-ic,
+:is(.la-menu, .la-srch) .la-menu-ic,
 .luka-alive .la-eng-ic {
   display: grid;
   place-items: center;
@@ -2996,22 +2996,22 @@
   background: rgba(24, 27, 31, 0.06);     /* --la-tint-10 */
   color: #4f545a;                         /* --la-icon */
 }
-.la-menu .la-menu-ic svg,
+:is(.la-menu, .la-srch) .la-menu-ic svg,
 .luka-alive .la-eng-ic svg { width: 14px; height: 14px; stroke-width: 1.5; }
-.la-menu .la-menu-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.la-menu .la-menu-title { font-size: 14px; font-weight: 500; line-height: 20px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.la-menu .la-menu-sub { font-size: 12px; font-weight: 400; line-height: 16px; color: #4f545a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.la-menu .la-menu-hint { flex: none; font-size: 12px; font-weight: 400; line-height: 16px; color: #4f545a; }
-.la-menu .la-menu-check { flex: none; color: #181b1f; }
-.la-menu .la-menu-chev { flex: none; margin-right: -4px; color: #4f545a; }
-.la-menu .la-menu-row.is-danger,
-.la-menu .la-menu-row.is-danger .la-menu-ic { color: hsl(var(--destructive)); }
+:is(.la-menu, .la-srch) .la-menu-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+:is(.la-menu, .la-srch) .la-menu-title { font-size: 14px; font-weight: 500; line-height: 20px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.la-menu, .la-srch) .la-menu-sub { font-size: 12px; font-weight: 400; line-height: 16px; color: #4f545a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(.la-menu, .la-srch) .la-menu-hint { flex: none; font-size: 12px; font-weight: 400; line-height: 16px; color: #4f545a; }
+:is(.la-menu, .la-srch) .la-menu-check { flex: none; color: #181b1f; }
+:is(.la-menu, .la-srch) .la-menu-chev { flex: none; margin-right: -4px; color: #4f545a; }
+:is(.la-menu, .la-srch) .la-menu-row.is-danger,
+:is(.la-menu, .la-srch) .la-menu-row.is-danger .la-menu-ic { color: hsl(var(--destructive)); }
 .la-menu .la-swatch { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 1px solid rgba(24, 27, 31, 0.14); }
 
 /* Divider: 1px line, 4px above and below */
-.la-menu .la-menu-div { height: 1px; margin: 4px 8px; background: #ececec; }
+:is(.la-menu, .la-srch) .la-menu-div { height: 1px; margin: 4px 8px; background: #ececec; }
 /* Section label: sentence case, 12px, muted; count in a neutral badge */
-.la-menu .la-menu-label {
+:is(.la-menu, .la-srch) .la-menu-label {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3024,7 +3024,7 @@
   text-transform: none;
   letter-spacing: normal;
 }
-.la-menu .la-menu-count {
+:is(.la-menu, .la-srch) .la-menu-count {
   display: inline-grid;
   place-items: center;
   min-width: 20px;
@@ -3038,7 +3038,7 @@
   color: #4f545a;
 }
 /* Inline row action: the small secondary button, the same on every row */
-.la-menu .la-menu-act {
+:is(.la-menu, .la-srch) .la-menu-act {
   display: inline-flex;
   align-items: center;
   flex: none;
@@ -3053,10 +3053,10 @@
   color: #181b1f;
   transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1);
 }
-.la-menu .la-menu-row:is(:hover, [data-highlighted], :focus-visible) .la-menu-act { border-color: rgba(24, 27, 31, 0.2); }
+:is(.la-menu, .la-srch) .la-menu-row:is(:hover, [data-highlighted], :focus-visible) .la-menu-act { border-color: rgba(24, 27, 31, 0.2); }
 
 /* Search field inside a menu: the same field and focus state as "Search clients" */
-.la-menu .la-menu-search {
+:is(.la-menu, .la-srch) .la-menu-search {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3069,13 +3069,13 @@
   color: #4f545a;
   transition: border-color 0.15s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s cubic-bezier(0.2, 0, 0, 1);
 }
-.la-menu .la-menu-search:focus-within { border-color: #5b5fdb; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
-.la-menu .la-menu-search svg { width: 14px; height: 14px; flex: none; }
-.la-menu .la-menu-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: #181b1f; }
-.la-menu .la-menu-search input:focus,
-.la-menu .la-menu-search input:focus-visible { outline: none; box-shadow: none; }
-.la-menu .la-menu-search input::placeholder { color: #4f545a; }
-@media (prefers-reduced-motion: reduce) { .la-menu .la-menu-search { transition: none; } }
+:is(.la-menu, .la-srch) .la-menu-search:focus-within { border-color: #5b5fdb; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+:is(.la-menu, .la-srch) .la-menu-search svg { width: 14px; height: 14px; flex: none; }
+:is(.la-menu, .la-srch) .la-menu-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: #181b1f; }
+:is(.la-menu, .la-srch) .la-menu-search input:focus,
+:is(.la-menu, .la-srch) .la-menu-search input:focus-visible { outline: none; box-shadow: none; }
+:is(.la-menu, .la-srch) .la-menu-search input::placeholder { color: #4f545a; }
+@media (prefers-reduced-motion: reduce) { :is(.la-menu, .la-srch) .la-menu-search { transition: none; } }
 
 /* ---- "Choose client" (and the engagement menu): the same numbers ---- */
 .luka-alive .la-eng-menu { padding: 8px; }
@@ -3119,3 +3119,63 @@
 .luka-alive.luka-alive.la-frame .la-sec .la-filter-btn:hover svg.lucide,
 .luka-alive.luka-alive.la-frame .la-sec .la-filter-btn[data-state="open"] svg.lucide { color: var(--la-icon-hover); }
 .luka-alive.la-frame .la-sec .la-filter-btn[data-state="open"] { background: var(--la-hover-bg); }
+
+/* ---------- Left rail: Search row (frame build) ----------
+   Full width under the mode / New thread row; the nav rows' height, radius and colours; the shortcut on the right */
+.luka-alive.la-frame .la-search-row {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; height: 40px; padding: 0 12px 0 11px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--la-text-2); font-size: 15px; font-weight: 400; text-align: left; white-space: nowrap;
+  transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
+}
+.luka-alive.la-frame .la-search-row:hover { background: var(--la-hover-bg); color: var(--la-text); }
+.luka-alive.la-frame .la-search-row:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-search-row svg.lucide { flex: none; color: currentColor; }
+.luka-alive.la-frame .la-search-row .la-search-row-lbl { flex: 1; min-width: 0; }
+.luka-alive.la-frame .la-search-row .la-kbd { flex: none; font: inherit; font-size: 12px; line-height: 16px; color: var(--la-muted); }
+.la-tooltip .la-tip-kbd { margin-left: 6px; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) { .luka-alive.la-frame .la-search-row { transition: none; } }
+
+/* ---------- Search dialog (frame build) ----------
+   Mounted in Settings' host, outside .luka-alive, so Luka's token values are written out.
+   Centred, min(720px, Luka width − 48px) wide, one fixed height; rows use the shared menu row style */
+.la-srch {
+  left: 50%; top: 50%; z-index: 50;
+  display: flex; flex-direction: column;
+  width: min(720px, calc(100% - 48px)); height: min(80%, 560px);
+  transform: translate(-50%, -50%);
+  background: #fff; color: #181b1f;
+  border: 1px solid #ececec; border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 14px; line-height: 20px;
+  overflow: hidden; outline: none;
+}
+.la-srch.fixed { width: min(720px, calc(100vw - 48px)); height: min(80vh, 560px); }
+@keyframes la-srch-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 4px)); } }
+@keyframes la-srch-out { to { opacity: 0; transform: translate(-50%, calc(-50% + 4px)); } }
+.la-srch[data-state="open"] { animation: la-srch-in 150ms cubic-bezier(0.2, 0, 0, 1); }
+.la-srch[data-state="closed"] { animation: la-srch-out 150ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@media (prefers-reduced-motion: reduce) { .la-srch[data-state] { animation: none; } }
+.la-srch .la-srch-top { display: flex; align-items: center; gap: 10px; flex: none; height: 56px; padding: 0 12px 0 18px; border-bottom: 1px solid #ececec; color: #4f545a; }
+.la-srch .la-srch-top > svg { flex: none; }
+.la-srch .la-srch-input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font: inherit; font-size: 16px; color: #181b1f; }
+.la-srch .la-srch-input:focus, .la-srch .la-srch-input:focus-visible { outline: none; box-shadow: none; }
+.la-srch .la-srch-input::placeholder { color: #7d8288; }
+.la-srch .la-srch-x { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; color: #4f545a; background: transparent; }
+.la-srch .la-srch-x:hover { background: rgba(24, 27, 31, 0.05); color: #181b1f; }
+.la-srch .la-srch-x:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+.la-srch .la-srch-tabs { flex: none; padding: 12px 16px 4px; }
+.la-srch .la-srch-list { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 8px; scrollbar-width: thin; }
+.la-srch .la-srch-row .la-menu-title { font-weight: 400; }
+.la-srch .la-srch-hit { background: none; color: inherit; font-weight: 500; }
+.la-srch .la-srch-ctx { color: #7d8288; }
+.la-srch .la-srch-empty { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 48px 16px; text-align: center; color: #4f545a; }
+.la-srch .la-srch-empty p { margin: 0; }
+.la-srch .la-srch-empty .la-menu-act { height: 32px; padding: 0 14px; font-size: 13px; cursor: pointer; }
+.la-srch .la-srch-empty .la-menu-act:hover { border-color: rgba(24, 27, 31, 0.2); }
+.la-srch .la-srch-empty .la-menu-act:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+.la-srch .la-srch-foot { display: flex; justify-content: flex-end; gap: 16px; flex: none; padding: 10px 16px; border-top: 1px solid #ececec; font-size: 12px; line-height: 16px; color: #7d8288; }
+.la-srch .la-srch-foot kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; margin-left: 4px; padding: 0 4px; border: 1px solid #e6e7e9; border-radius: 4px; background: #fff; font: inherit; font-size: 11px; color: #4f545a; }
+/* One highlight: the pointer moves the highlighted row, so plain hover adds no second one */
+.la-srch .la-menu-row:hover:not([data-highlighted]) { background: transparent; }
