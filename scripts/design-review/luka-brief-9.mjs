@@ -130,5 +130,29 @@ if (SEC === "3") {
   await L(".la-rail .la-sec-find .la-chips-clear").click(); await p.waitForTimeout(500);
   out.afterClearAll = { chips: await L(".la-rail .la-sec-find").count(), focus: await p.evaluate(() => document.activeElement?.getAttribute("aria-label")) };
 }
+const dlg = p.locator(".la-srch");
+const openSearch = async () => { await p.keyboard.press("Meta+k"); await dlg.waitFor(); await p.waitForTimeout(400); };
+const dShot = async (name) => { const r = await rect(dlg); await p.screenshot({ path: `${OUT}/${name}.png`, clip: { x: r.x - 12, y: r.y - 12, width: r.w + 24, height: r.h + 24 } }); };
+const css = (loc, props) => loc.evaluate((e, props) => Object.fromEntries(props.map((k) => [k, getComputedStyle(e)[k]])), props);
+if (SEC === "4") {
+  await openSearch();
+  out.field = { rest: await css(dlg.locator(".la-srch-field"), ["borderColor", "borderRadius", "height"]) };
+  await p.keyboard.type("bank"); await p.waitForTimeout(300);
+  out.field.focus = await css(dlg.locator(".la-srch-field"), ["borderColor"]);
+  out.tabs = { track: await css(dlg.locator("[role=tablist]"), ["backgroundColor"]), active: await css(dlg.locator("[role=tab][data-state=active]"), ["backgroundColor", "color"]) };
+  out.hit = await css(dlg.locator(".la-srch-hit").first(), ["fontWeight", "color", "backgroundColor"]);
+  out.ctx = await css(dlg.locator(".la-srch-ctx").first(), ["color"]);
+  out.groups = await dlg.locator(".la-menu-label").allInnerTexts();
+  await p.mouse.move(10, 10);
+  await dShot("5-search-all-groups");
+  const rows = dlg.locator(".la-srch-row");
+  await rows.nth(2).hover(); await p.waitForTimeout(250);
+  out.hovered = { idx: await rows.nth(2).getAttribute("data-highlighted"), bg: await css(rows.nth(2), ["backgroundColor"]), others: await dlg.locator(".la-srch-row[data-highlighted]").count() };
+  await dShot("7-search-hovered-row");
+  await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300);
+  out.threadsTab = { active: await dlg.locator("[role=tab][data-state=active]").innerText(), types: await rows.count() };
+  await p.mouse.move(10, 10);
+  await dShot("6-search-threads-tab");
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

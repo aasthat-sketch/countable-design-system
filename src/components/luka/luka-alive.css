@@ -3228,3 +3228,31 @@
 /* Active filters under the section heading, aligned with the heading text; 8px down to the first row */
 .luka-alive.la-frame .la-sec-find { margin-top: 0; }
 .luka-alive.la-frame .la-sec-find .la-find-in { padding: 0 8px 8px 12px; }
+
+/* ---------- Search dialog in Luka colours (portalled outside the panel root: literal values) ----------
+   Primary #5b5fdb (--la-accent), secondary lavender #e9e9fa (the mode switch's pill). */
+.la-srch .la-srch-tabs [role="tablist"] { background: #e9e9fa; color: #4f545a; }
+.la-srch .la-srch-tabs [role="tab"][data-state="active"] { background: #5b5fdb; color: #fff; }
+.la-srch .la-srch-tabs [role="tab"]:not([data-state="active"]):hover { color: #181b1f; }
+/* Highlighted row (the pointer moves the highlight, so this is also hover) */
+.la-srch .la-srch-list .la-menu-row[data-highlighted] { background: #e9e9fa; }
+/* Matched text: medium weight in the primary text colour */
+.la-srch .la-srch-list .la-srch-hit { font-weight: 500; color: #181b1f; }
+/* The input as a field, with the message box's border and focus colour */
+.la-srch .la-srch-top { gap: 8px; padding: 0 8px 0 12px; }
+.la-srch .la-srch-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #e3e5e8;
+  border-radius: 12px;
+  background: #fff;
+  transition: border-color 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+.la-srch .la-srch-field:focus-within { border-color: rgba(91, 95, 219, 0.4); }
+.la-srch .la-srch-field > svg { flex: none; }
+@media (prefers-reduced-motion: reduce) { .la-srch .la-srch-field { transition: none; } }

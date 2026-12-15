@@ -159,6 +159,8 @@ export default function LukaSearchDialog({
           <DialogPrimitive.Title className="sr-only">Search</DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">Search threads, workspaces, artifacts, engagements and clients</DialogPrimitive.Description>
           <div className="la-srch-top">
+            {/* A field like the message box: the same border, and the same focus colour */}
+            <div className="la-srch-field">
             <Search size={18} strokeWidth={1.5} aria-hidden="true" />
             <input
               ref={inputRef}
@@ -174,6 +176,7 @@ export default function LukaSearchDialog({
               autoComplete="off"
               spellCheck={false}
             />
+            </div>
             <DialogPrimitive.Close className="la-icon-btn la-srch-x" aria-label="Close search"><X size={18} strokeWidth={1.5} /></DialogPrimitive.Close>
           </div>
           <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="la-srch-tabs">
