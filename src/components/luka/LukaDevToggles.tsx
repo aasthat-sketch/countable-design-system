@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, type LukaButtonPreview, type LukaRole, type LukaModeSwitch, type LukaReportIcon, type LukaShare } from "./lukaDev";
+import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, setLukaIntroSeen, type LukaButtonStyle, type LukaButtonPreview, type LukaRole, type LukaModeSwitch, type LukaReportIcon, type LukaShare } from "./lukaDev";
 
 /** Dev-only: a small fixed panel to preview the Luka button states, switch role (super admin / user) and the mode switch (A / B) the report icon and Share. */
 export function LukaDevToggles() {
@@ -16,7 +16,12 @@ export function LukaDevToggles() {
   );
   return (
     <div className="luka-dev" aria-label="Dev preview">
-      {group<LukaButtonPreview>("Luka button", s.button, [["live", "Live"], ["off", "Off"], ["on", "On"], ["working", "Working"], ["attention", "Attention"]], (button) => setLukaDev({ button }))}
+      {group<LukaButtonStyle>("Luka button", s.btnStyle, [["current", "Current"], ["new", "New"]], (btnStyle) => setLukaDev({ btnStyle }))}
+      <div className="luka-dev-row">
+        <span className="luka-dev-label">Intro</span>
+        <button type="button" onClick={() => setLukaIntroSeen(false)}>Reset intro</button>
+      </div>
+      {group<LukaButtonPreview>("State", s.button, [["live", "Live"], ["off", "Off"], ["on", "On"], ["working", "Working"], ["attention", "Attention"]], (button) => setLukaDev({ button }))}
       {group<LukaRole>("Role", s.role, [["super-admin", "Super admin"], ["user", "User"]], (role) => setLukaDev({ role }))}
       {group<LukaModeSwitch>("Mode switch", s.mode, [["a", "A"], ["b", "B"]], (mode) => setLukaDev({ mode }))}
       {group<LukaReportIcon>("Report icon", s.report, [["flag", "Flag"], ["message", "Message-alert"], ["circle", "Circle-alert"]], (report) => setLukaDev({ report }))}

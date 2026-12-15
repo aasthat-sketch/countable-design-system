@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
+import { Anchor as PopoverAnchor } from "@radix-ui/react-popover";
 import userAvatar from "@/assets/user-avatar.png";
 import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
@@ -16,7 +17,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
 import { LukaDevToggles } from "@/components/luka/LukaDevToggles";
-import { getLukaDev, subscribeLukaDev, lukaDevEnabled } from "@/components/luka/lukaDev";
+import { getLukaDev, subscribeLukaDev, lukaDevEnabled, lukaButtonStyle, getLukaIntroSeen, setLukaIntroSeen, subscribeLukaIntro } from "@/components/luka/lukaDev";
 import { getLukaPrefs, subscribeLukaPrefs } from "@/components/luka/lukaPrefs";
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
 import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
@@ -43,6 +44,27 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
  return { on: askLukaOpen, working: lukaWindow.status === "working", attention: lukaWindow.status === "ready" };
  })();
+ // New top bar pill (dev switch: Current / New). ⌘J / Ctrl+J opens and closes Luka; a one-time intro sits under it.
+ const lukaNew = lukaButtonStyle(lukaDev) === "new";
+ const [introSeen, setIntroSeen] = useState(() => getLukaIntroSeen());
+ useEffect(() => subscribeLukaIntro(setIntroSeen), []);
+ const lukaPillRef = useRef<HTMLButtonElement>(null);
+ const openLukaFromButton = () => {
+  if (!getLukaIntroSeen()) setLukaIntroSeen(true);
+  if (getLukaWindow().minimized) requestLukaRestore(); else setAskLukaOpen(true);
+ };
+ useEffect(() => {
+  if (!lukaNew) return;
+  const onKey = (e: KeyboardEvent) => {
+   if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "j") return;
+   e.preventDefault();
+   if (getLukaOpen() && !getLukaWindow().minimized) { setAskLukaOpen(false); setLukaOpen(false); }
+   else openLukaFromButton();
+  };
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
+ }, [lukaNew]);
+ const lukaMod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘J" : "Ctrl+J";
  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
  const [notifSearch, setNotifSearch] = useState("");
  const [notifOpen, setNotifOpen] = useState(false);
@@ -168,8 +190,59 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {/* Right side - Credits, Theme, Notifications, Profile */}
  <div className="flex-1 flex items-center justify-end gap-3">
 
- {/* Ask Luka Button */}
- <Button 
+ {/* Ask Luka: new pill (left of the utility icons, then a divider) */}
+ {lukaNew && (
+ <>
+ <Popover open={!introSeen && !askLukaOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
+ <Tooltip>
+ <PopoverAnchor asChild>
+ <TooltipTrigger asChild>
+ <button
+ ref={lukaPillRef}
+ type="button"
+ className={`luka-pill${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}`}
+ onClick={openLukaFromButton}
+ aria-keyshortcuts={lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
+ aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
+ >
+ <span className="luka-hdr-orb luka-pill-orb" aria-hidden="true" />
+ <span className="luka-pill-txt">Ask Luka</span>
+ {lukaWindow.minimized && (
+ <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
+ )}
+ {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-pill-badge" />}
+ </button>
+ </TooltipTrigger>
+ </PopoverAnchor>
+ {introSeen && <TooltipContent>Ask Luka <span className="luka-pill-kbd">{lukaMod}</span></TooltipContent>}
+ </Tooltip>
+ <PopoverContent
+ side="bottom"
+ align="center"
+ sideOffset={10}
+ collisionPadding={12}
+ className="luka-intro w-[288px]"
+ role="dialog"
+ aria-labelledby="luka-intro-title"
+ aria-describedby="luka-intro-body"
+ onOpenAutoFocus={(e) => e.preventDefault()}
+ onInteractOutside={(e) => e.preventDefault()}
+ onCloseAutoFocus={(e) => e.preventDefault()}
+ >
+ <p id="luka-intro-title" className="text-sm font-semibold text-foreground">Meet Luka, your AI preparer</p>
+ <p id="luka-intro-body" className="mt-1 text-sm text-muted-foreground">Ask it to reconcile a bank account, map a trial balance or draft a workpaper.</p>
+ <div className="mt-3 flex items-center gap-2">
+ <Button size="sm" onClick={openLukaFromButton}>Try it</Button>
+ <Button size="sm" variant="ghost" onClick={() => { setLukaIntroSeen(true); lukaPillRef.current?.focus(); }}>Dismiss</Button>
+ </div>
+ </PopoverContent>
+ </Popover>
+ <span className="luka-pill-divider" aria-hidden="true" />
+ </>
+ )}
+
+ {/* Ask Luka Button (current) */}
+ {!lukaNew && <Button 
  className={`luka-hdr-btn relative h-8 rounded-full text-xs font-medium gap-1.5${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}${lukaAccent === "gradient" ? " is-accent-gradient" : ""}`}
  onClick={() => (getLukaWindow().minimized ? requestLukaRestore() : setAskLukaOpen(true))}
  aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Luka, a thread is working" : lukaBtn.attention ? "Luka, a thread needs your attention" : lukaBtn.on ? "Luka, open" : "Luka"}
@@ -183,7 +256,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  )}
  {/* Needs attention: a warning dot, the notification badge's size and place. Working: the orb pulses */}
  {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-hdr-badge is-attention" />}
- </Button>
+ </Button>}
 
  {/* Font size accessibility toggle */}
  <Tooltip>

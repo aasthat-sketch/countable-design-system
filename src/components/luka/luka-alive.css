@@ -3271,3 +3271,70 @@
 .la-srch .la-srch-grp .la-srch-all { display: inline-flex; align-items: center; gap: 2px; opacity: 0; color: #4f545a; transition: opacity 120ms cubic-bezier(0.2, 0, 0, 1); }
 .la-srch .la-srch-grp:hover .la-srch-all { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .la-srch .la-srch-grp .la-srch-all { transition: none; } }
+
+/* ---------- Platform top bar: new "Ask Luka" pill (dev switch: Current / New) ----------
+   Countable blue → Luka purple (the platform's existing AI gradient, #1C63A6 → #7A31D8), 36px, pill radius.
+   White 14px medium on #1C63A6 = 6.0:1 and on #7A31D8 = 6.4:1. A faint glow in the gradient colours lifts it off the navy bar. */
+.luka-pill {
+  --lp-glow: 0.2;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #1C63A6 0%, #7A31D8 100%);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: -6px 0 16px rgba(28, 99, 166, var(--lp-glow)), 6px 0 16px rgba(122, 49, 216, var(--lp-glow));
+  transition: box-shadow 0.2s ease, filter 0.2s ease, transform 0.12s ease;
+}
+.luka-pill:hover { --lp-glow: 0.3; filter: brightness(1.08); }
+.luka-pill:active { transform: scale(0.98); }
+.luka-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.luka-pill-txt { position: relative; }
+.luka-pill .luka-pill-orb { width: 18px; height: 18px; animation: la-pill-breathe 4s ease-in-out infinite; }
+@keyframes la-pill-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+/* On (Luka open): glow held at 30%, the indicator dot under the pill, no breathing */
+.luka-pill.is-open { --lp-glow: 0.3; }
+.luka-pill.is-open .luka-pill-orb { animation: none; }
+.luka-pill.is-open::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -8px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 50%;
+  background: #c4b5fd;
+  pointer-events: none;
+}
+/* Working: the orb pulses like the chat orb; the label stays "Ask Luka" */
+.luka-pill.is-working .luka-pill-orb { animation: la-orb-pulse 1.8s ease-in-out infinite; }
+/* Needs attention: amber dot, the notification badge's size and place (16px, 2px outside the corner) */
+.luka-pill-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--la-warning);
+  pointer-events: none;
+}
+.luka-pill .luka-hdr-count { top: -4px; right: -4px; }
+.luka-pill .luka-hdr-count.is-dot { top: -2px; right: -2px; }
+/* 1px divider between the pill and the utility icons; the bar's 12px gap sits on each side */
+.luka-pill-divider { width: 1px; height: 20px; flex: none; background: rgba(255, 255, 255, 0.15); }
+.luka-pill-kbd { margin-left: 6px; opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) {
+  .luka-pill, .luka-pill .luka-pill-orb { animation: none !important; transition: none; }
+  .luka-pill:active { transform: none; }
+}
