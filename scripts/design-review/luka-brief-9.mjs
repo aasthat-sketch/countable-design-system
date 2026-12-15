@@ -56,5 +56,33 @@ if (SEC === "1") {
   out.metrics = await metrics();
   await railShot("1-sections-open");
 }
+const rowsAfter = (sec) => p.evaluate((sec) => { const h = document.querySelector(`.luka-alive .la-rail [data-sec="${sec}"]`); let n = h?.nextElementSibling, c = 0; while (n && !n.classList.contains("la-sec")) { if (n.classList.contains("luka-thread-item")) c++; n = n.nextElementSibling; } return c; }, sec);
+const chev = (sec) => head(sec).locator(".la-sec-chev").evaluate((e) => getComputedStyle(e).transform);
+if (SEC === "2") {
+  const btn = head("pinned").locator(".la-sec-btn");
+  out.open = { expanded: await btn.getAttribute("aria-expanded"), rows: await rowsAfter("pinned"), chev: await chev("pinned"), color: await btn.evaluate((e) => getComputedStyle(e).color) };
+  await btn.hover(); await p.waitForTimeout(200);
+  out.hoverColor = await btn.evaluate((e) => getComputedStyle(e).color);
+  await btn.click(); await p.waitForTimeout(400); await away(); await p.waitForTimeout(200);
+  out.closed = { expanded: await btn.getAttribute("aria-expanded"), rows: await rowsAfter("pinned"), chev: await chev("pinned"), recentsRows: await rowsAfter("recents") };
+  out.metrics = await metrics();
+  await railShot("2-pinned-collapsed");
+  // Remembered for the session
+  await p.reload({ waitUntil: "load" }); await p.locator(".luka-hdr-btn").click({ timeout: 60000 }); await p.waitForTimeout(1500);
+  if (await L(".la-rail.is-collapsed").count()) { await L(".la-fly-mid").hover(); await p.waitForTimeout(500); await L(".la-fly-menu").click(); await p.waitForTimeout(500); }
+  out.afterReload = await head("pinned").locator(".la-sec-btn").getAttribute("aria-expanded");
+  // Keyboard: Enter and Space toggle
+  const b2 = head("pinned").locator(".la-sec-btn");
+  await b2.focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(300);
+  out.enter = await b2.getAttribute("aria-expanded");
+  await p.keyboard.press("Space"); await p.waitForTimeout(300);
+  out.space = await b2.getAttribute("aria-expanded");
+  // Recents collapsed: Show more goes too
+  const r = head("recents").locator(".la-sec-btn");
+  await r.click(); await p.waitForTimeout(300);
+  out.recentsClosed = { rows: await rowsAfter("recents"), showMore: await L(".la-rail .la-show-more").count() };
+  await r.click(); await p.waitForTimeout(300);
+  out.recentsReopen = { rows: await rowsAfter("recents"), showMore: await L(".la-rail .la-show-more").count() };
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

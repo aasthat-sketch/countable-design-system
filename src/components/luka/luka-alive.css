@@ -3192,3 +3192,26 @@
 }
 .luka-alive.luka-alive.la-frame .la-sec.is-first { padding-top: 18px; }
 .luka-alive.luka-alive.la-frame .la-fly-list-in > .la-sec.is-first { padding-top: 12px; }
+
+/* Section heading = button: click (Enter / Space) collapses or expands the section. Chevron right after the
+   text, down when open, right when collapsed (150ms). Hover: primary text. */
+.luka-alive.luka-alive.la-frame .la-sec-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin: -2px -4px;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.luka-alive.luka-alive.la-frame .la-sec-btn:hover { color: var(--la-text); }
+.luka-alive.luka-alive.la-frame .la-sec-btn:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.luka-alive.la-frame .la-sec .la-sec-btn svg.lucide { color: currentColor; transition: transform 150ms var(--la-ease); }
+.luka-alive.luka-alive.la-frame .la-sec .la-sec-btn[aria-expanded="false"] svg.lucide { transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive.luka-alive.la-frame .la-sec .la-sec-btn svg.lucide { transition: none; }
+}

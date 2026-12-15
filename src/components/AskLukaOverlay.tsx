@@ -414,6 +414,8 @@ const SEARCH_ACTIONS: LukaSearchAction[] = [
  { id: "new-thread", title: "New thread", icon: "thread" },
  { id: "new-workspace", title: "New workspace", icon: "workspace" },
 ];
+type RailSec = "pinned" | "recents";
+const SEC_CLOSED_KEY = "luka-rail-sections-closed";
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const EXPAND_KEY = IS_MAC ? "⇧⌘\\" : "Shift+Ctrl+\\";
 const SEARCH_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
@@ -3175,6 +3177,15 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const [railSortDir, setRailSortDir] = useState<"desc" | "asc">("desc");
  // The filter menu opens beside the rail: its offset is the icon's distance to the rail edge + 8px
  const [railFilterOffset, setRailFilterOffset] = useState(8);
+ // Collapsed rail sections (frame), remembered for the browser session
+ const [secClosed, setSecClosed] = useState<Record<RailSec, boolean>>(() => {
+ try { return { pinned: false, recents: false, ...JSON.parse(sessionStorage.getItem(SEC_CLOSED_KEY) || "{}") }; } catch { return { pinned: false, recents: false }; }
+ });
+ const toggleSec = (sec: RailSec) => setSecClosed((v) => {
+ const n = { ...v, [sec]: !v[sec] };
+ try { sessionStorage.setItem(SEC_CLOSED_KEY, JSON.stringify(n)); } catch { /* private mode */ }
+ return n;
+ });
  const railFilterBtnRef = useRef<HTMLButtonElement>(null);
  const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
@@ -3374,6 +3385,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const flyListRef = useRef<HTMLDivElement>(null);
  const jumpToSection = (sec: "pinned" | "recents") => {
  const wasOpen = railPeek;
+ if (!LUKA_EXTRAS && secClosed[sec]) toggleSec(sec);
  openRailPeek();
  // Scroll once the rail has finished opening, so the list has its final height
  setTimeout(() => {
@@ -3385,6 +3397,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  }, wasOpen || reduceMotion ? 0 : 230);
  };
 
+ // Frame: a section heading is a button that collapses or expands its rows; the chevron points down when open
+ const secHead = (sec: RailSec, label: string) => (
+ <button type="button" className="la-sec-btn" aria-expanded={!secClosed[sec]} onClick={() => toggleSec(sec)}>
+ <span className="la-sec-txt">{label}</span>
+ <ChevronDown className="la-sec-chev" size={14} strokeWidth={1.5} aria-hidden="true" />
+ </button>
+ );
  const renderThreadList = () => (() => {
  const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase();
  // Frame: the engagement picker filters the list (threads with no engagement stay visible)
@@ -3415,8 +3434,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <>
  {pinned.length > 0 && (
  <>
- <div className="la-sec is-first" data-sec="pinned">{LUKA_EXTRAS && <Pin size={14} strokeWidth={1.5} />}Pinned</div>
- {pinned.map(({ t, i }) => (
+ {LUKA_EXTRAS ? <div className="la-sec" data-sec="pinned"><Pin size={14} strokeWidth={1.5} />Pinned</div> : (
+ <div className="la-sec is-first" data-sec="pinned">{secHead("pinned", "Pinned")}</div>
+ )}
+ {(LUKA_EXTRAS || !secClosed.pinned) && pinned.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
  thread={t}
@@ -3430,9 +3451,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </>
  )}
- <div className={cn("la-sec", pinned.length === 0 && "is-first")} data-sec="recents">{LUKA_EXTRAS && <Clock size={14} strokeWidth={1.5} />}Recents{!LUKA_EXTRAS && renderRecentsFilter()}</div>
- {!LUKA_EXTRAS && railFilterOn && recents.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
- {visibleRecents.map(({ t, i }) => (
+ {LUKA_EXTRAS ? <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents</div> : (
+ <div className={cn("la-sec", pinned.length === 0 && "is-first")} data-sec="recents">{secHead("recents", "Recents")}{renderRecentsFilter()}</div>
+ )}
+ {!LUKA_EXTRAS && !secClosed.recents && railFilterOn && recents.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
+ {(LUKA_EXTRAS || !secClosed.recents) && visibleRecents.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
  thread={t}
@@ -3461,7 +3484,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
  return recentThreads.filter((t) => !engFilter || !t.eng || t.eng === engFilter).length;
  })();
- const renderShowMore = () => (showAllRecents || recentsTotal > recentsFit) ? (
+ const renderShowMore = () => (!LUKA_EXTRAS && secClosed.recents) ? null : (showAllRecents || recentsTotal > recentsFit) ? (
  <div className="la-more-bar">
  <button type="button" className="la-show-more" aria-expanded={showAllRecents} onClick={() => setShowAllRecents((v) => !v)}>
  <ChevronDown size={16} strokeWidth={1.5} style={{ transform: showAllRecents ? "rotate(180deg)" : undefined, transition: reduceMotion ? undefined : "transform .2s" }} />
