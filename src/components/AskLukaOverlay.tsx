@@ -416,6 +416,8 @@ const SEARCH_ACTIONS: LukaSearchAction[] = [
 ];
 type RailSec = "pinned" | "recents";
 const SEC_CLOSED_KEY = "luka-rail-sections-closed";
+type RailFilter = { range: 7 | 30 | null; client: string | null; sort: "updated" | "created" | "name"; dir: "desc" | "asc" };
+const RAIL_F0: RailFilter = { range: null, client: null, sort: "updated", dir: "desc" };
 const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 const EXPAND_KEY = IS_MAC ? "⇧⌘\\" : "Shift+Ctrl+\\";
 const SEARCH_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
@@ -3170,11 +3172,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // Search dialog (frame): the rail's Search row, the collapsed strip's icon, or ⌘K / Ctrl+K
  const [searchOpen, setSearchOpen] = useState(false);
  const searchOpenerRef = useRef<HTMLElement | null>(null);
- const [railRange, setRailRange] = useState<7 | 30 | null>(null);
- const [railClient, setRailClient] = useState<string | null>(null);
- // Recents sort (default: last updated, newest first)
- const [railSort, setRailSort] = useState<"updated" | "created" | "name">("updated");
- const [railSortDir, setRailSortDir] = useState<"desc" | "asc">("desc");
+ // Each rail section (Pinned, Recents) has its own date / client filter and sort (default: last updated, newest first)
+ const [railF, setRailF] = useState<Record<RailSec, RailFilter>>({ pinned: RAIL_F0, recents: RAIL_F0 });
+ const setSecF = (sec: RailSec, patch: (f: RailFilter) => Partial<RailFilter>) => setRailF((v) => ({ ...v, [sec]: { ...v[sec], ...patch(v[sec]) } }));
+ const secFilterOn = (sec: RailSec) => !!railF[sec].range || !!railF[sec].client;
+ const secSortOn = (sec: RailSec) => railF[sec].sort !== "updated" || railF[sec].dir !== "desc";
  // The filter menu opens beside the rail: its offset is the icon's distance to the rail edge + 8px
  const [railFilterOffset, setRailFilterOffset] = useState(8);
  // Collapsed rail sections (frame), remembered for the browser session
@@ -3186,7 +3188,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  try { sessionStorage.setItem(SEC_CLOSED_KEY, JSON.stringify(n)); } catch { /* private mode */ }
  return n;
  });
- const railFilterBtnRef = useRef<HTMLButtonElement>(null);
+ const railFilterBtnRefs = useRef<Partial<Record<RailSec, HTMLButtonElement | null>>>({});
  const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
@@ -3408,35 +3410,42 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase();
  // Frame: the engagement picker filters the list (threads with no engagement stay visible)
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
- // Frame: search matches the chat name and its content, within the active date and client filters
- const since = railRange ? Date.now() - railRange * 86_400_000 : 0;
  const textOf = (t: ThreadItem) => [t.name, clientOfEng(t.eng), ...(convos[t.id] ?? seedConvo(t)).map(demoMsgText)].join(" ").toLowerCase();
- const filtering = !LUKA_EXTRAS && (!!q || !!railRange || !!railClient);
+ const filtering = !LUKA_EXTRAS && (!!q || secFilterOn("recents"));
  const match = (t: ThreadItem) => (!q || (LUKA_EXTRAS ? t.name.toLowerCase().includes(q) : textOf(t).includes(q)))
  && (!engFilter || !t.eng || t.eng === engFilter);
- // Frame: the date and client filters and the sort apply to Recents only; Pinned stays as it is
- const matchRecent = (t: ThreadItem) => match(t)
- && (!railRange || t.lastActivityAt.getTime() >= since)
- && (!railClient || clientOfEng(t.eng) === railClient);
- const sortKey = (t: ThreadItem) => (railSort === "name" ? t.name.toLowerCase() : railSort === "created" ? t.createdAt.getTime() : t.lastActivityAt.getTime());
- const sortRecents = (a: { t: ThreadItem }, b: { t: ThreadItem }) => {
- const x = sortKey(a.t), y = sortKey(b.t);
- const c = typeof x === "string" ? x.localeCompare(y as string) : (x as number) - (y as number);
- return railSortDir === "asc" ? c : -c;
+ // Frame: each section's date and client filter and its sort apply to that section only
+ const passSec = (sec: RailSec, t: ThreadItem) => {
+ const f = railF[sec];
+ return (!f.range || t.lastActivityAt.getTime() >= Date.now() - f.range * 86_400_000) && (!f.client || clientOfEng(t.eng) === f.client);
  };
- const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
- const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => (LUKA_EXTRAS ? match(t) : matchRecent(t)));
- if (!LUKA_EXTRAS && railSortOn) recents.sort(sortRecents);
+ const sortSec = (sec: RailSec) => (a: { t: ThreadItem }, b: { t: ThreadItem }) => {
+ const f = railF[sec];
+ const key = (t: ThreadItem) => (f.sort === "name" ? t.name.toLowerCase() : f.sort === "created" ? t.createdAt.getTime() : t.lastActivityAt.getTime());
+ const x = key(a.t), y = key(b.t);
+ const c = typeof x === "string" ? x.localeCompare(y as string) : (x as number) - (y as number);
+ return f.dir === "asc" ? c : -c;
+ };
+ const pinnedAll = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const recentsAll = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const pinned = LUKA_EXTRAS ? pinnedAll : pinnedAll.filter(({ t }) => passSec("pinned", t));
+ const recents = LUKA_EXTRAS ? recentsAll : recentsAll.filter(({ t }) => passSec("recents", t));
+ if (!LUKA_EXTRAS && secSortOn("pinned")) pinned.sort(sortSec("pinned"));
+ if (!LUKA_EXTRAS && secSortOn("recents")) recents.sort(sortSec("recents"));
  const visibleRecents = q || filtering || showAllRecents ? recents : recents.slice(0, recentsFit);
  const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
+ // Frame: Pinned keeps its heading while its filter empties it, so the filter can be changed or cleared
+ const showPinned = LUKA_EXTRAS ? pinned.length > 0 : pinnedAll.length > 0;
  if (filtering && q && pinned.length === 0 && recents.length === 0) return <div className="la-empty-note" role="status">No chats found</div>;
  return (
  <>
- {pinned.length > 0 && (
+ {showPinned && (
  <>
  {LUKA_EXTRAS ? <div className="la-sec" data-sec="pinned"><Pin size={14} strokeWidth={1.5} />Pinned</div> : (
- <div className="la-sec is-first" data-sec="pinned">{secHead("pinned", "Pinned")}</div>
+ <div className="la-sec is-first" data-sec="pinned">{secHead("pinned", "Pinned")}{renderSecFilter("pinned")}</div>
  )}
+ {!LUKA_EXTRAS && !secClosed.pinned && renderSecChips("pinned")}
+ {!LUKA_EXTRAS && !secClosed.pinned && secFilterOn("pinned") && pinned.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
  {(LUKA_EXTRAS || !secClosed.pinned) && pinned.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
@@ -3452,9 +3461,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </>
  )}
  {LUKA_EXTRAS ? <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents</div> : (
- <div className={cn("la-sec", pinned.length === 0 && "is-first")} data-sec="recents">{secHead("recents", "Recents")}{renderRecentsFilter()}</div>
+ <div className={cn("la-sec", !showPinned && "is-first")} data-sec="recents">{secHead("recents", "Recents")}{renderSecFilter("recents")}</div>
  )}
- {!LUKA_EXTRAS && !secClosed.recents && railFilterOn && recents.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
+ {!LUKA_EXTRAS && !secClosed.recents && renderSecChips("recents")}
+ {!LUKA_EXTRAS && !secClosed.recents && secFilterOn("recents") && recents.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
  {(LUKA_EXTRAS || !secClosed.recents) && visibleRecents.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
@@ -3470,7 +3480,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {q && pinned.length === 0 && recents.length === 0 && (
  <div className="la-empty-note">No threads match “{threadSearch.trim()}”</div>
  )}
- {!q && engFilter && pinned.length === 0 && recents.length === 0 && (
+ {!q && engFilter && pinnedAll.length === 0 && recentsAll.length === 0 && (
  <div className="la-empty-note">No threads for this engagement yet</div>
  )}
  </>
@@ -3480,7 +3490,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // Collapsed: Recents shows as many rows as fit. Expanded: the full list scrolls; the button stays put.
  const recentsTotal = (() => {
  const q = (LUKA_EXTRAS ? threadSearch : "").trim();
- if (q || (!LUKA_EXTRAS && (!!railRange || !!railClient))) return 0;
+ if (q || (!LUKA_EXTRAS && secFilterOn("recents"))) return 0;
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
  return recentThreads.filter((t) => !engFilter || !t.eng || t.eng === engFilter).length;
  })();
@@ -3729,11 +3739,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // Focus lands in the composer once the dialog has closed
  searchOpenerRef.current = inputRef.current;
  };
- const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
- const railFilterOn = !!railRange || !!railClient;
- const railSortOn = railSort !== "updated" || railSortDir !== "desc";
- const clearRailFilters = () => { setRailRange(null); setRailClient(null); setRailSort("updated"); setRailSortDir("desc"); };
- const clearRailFilterChips = () => { setRailRange(null); setRailClient(null); };
+ // By client lists the clients that section's threads belong to
+ const secClients = (sec: RailSec) => [...new Set((sec === "pinned" ? pinnedThreads : recentThreads).map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
  const MODE_DEF: Record<"threads" | "workspace", string> = {
  threads: "Chat and get work done across engagements",
  workspace: "Autopilot that drives an engagement to completion",
@@ -3798,18 +3805,23 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" align="end" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
  </Tooltip>
  );
- // Recents header: filter and sort. Opens to the right of the left panel (8px outside its edge), level with the icon
- const renderRecentsFilter = () => (
+ // Section filter (Pinned, Recents): filter and sort that section only. Opens to the right of the left panel
+ // (8px outside its edge), level with the icon. Shown on hover of the heading row, always while a filter or sort is on.
+ const renderSecFilter = (sec: RailSec) => {
+ const f = railF[sec];
+ const on = secFilterOn(sec) || secSortOn(sec);
+ const name = sec === "pinned" ? "Pinned" : "Recents";
+ return (
  <LukaMenu onOpenChange={(o) => {
- const btn = railFilterBtnRef.current; const panel = btn?.closest(".la-rail, .la-fly");
+ const btn = railFilterBtnRefs.current[sec]; const panel = btn?.closest(".la-rail, .la-fly");
  if (o && btn && panel) setRailFilterOffset(Math.round(panel.getBoundingClientRect().right - btn.getBoundingClientRect().right + 8));
  }}>
  <Tooltip>
  <TooltipTrigger asChild>
  <LukaMenuTrigger asChild>
- <button ref={railFilterBtnRef} type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn || railSortOn ? "Filter and sort (on)" : "Filter and sort"}>
+ <button ref={(el) => { railFilterBtnRefs.current[sec] = el; }} type="button" className={cn("la-icon-btn la-filter-btn", on && "is-active")} aria-label={`Filter ${name}${on ? " (on)" : ""}`}>
  <ListFilter size={18} strokeWidth={1.5} />
- {(railFilterOn || railSortOn) && <span className="la-filter-dot" aria-hidden="true" />}
+ {on && <span className="la-filter-dot" aria-hidden="true" />}
  </button>
  </LukaMenuTrigger>
  </TooltipTrigger>
@@ -3817,13 +3829,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </Tooltip>
  <LukaMenuContent side="right" align="start" sideOffset={railFilterOffset} alignOffset={-9}>
  {([7, 30] as const).map((d) => (
- <LukaMenuItem key={d} title={`Last ${d} days`} checked={railRange === d} onSelect={() => setRailRange((v) => (v === d ? null : d))} />
+ <LukaMenuItem key={d} title={`Last ${d} days`} checked={f.range === d} onSelect={() => setSecF(sec, (v) => ({ range: v.range === d ? null : d }))} />
  ))}
  <LukaMenuSub>
  <LukaMenuSubTrigger title="By client" />
  <LukaMenuSubContent>
- {railClients.map((c) => (
- <LukaMenuItem key={c} title={c} checked={railClient === c} onSelect={() => setRailClient((v) => (v === c ? null : c))} />
+ {secClients(sec).map((c) => (
+ <LukaMenuItem key={c} title={c} checked={f.client === c} onSelect={() => setSecF(sec, (v) => ({ client: v.client === c ? null : c }))} />
  ))}
  </LukaMenuSubContent>
  </LukaMenuSub>
@@ -3832,54 +3844,56 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <LukaMenuSubTrigger title="Sort by" />
  <LukaMenuSubContent>
  {([["updated", "Last updated"], ["created", "Date created"], ["name", "Name"]] as const).map(([k, label]) => (
- <LukaMenuItem key={k} title={label} checked={railSort === k} onSelect={(e) => { e.preventDefault(); setRailSort(k); }} />
+ <LukaMenuItem key={k} title={label} checked={f.sort === k} onSelect={(e) => { e.preventDefault(); setSecF(sec, () => ({ sort: k })); }} />
  ))}
  <LukaMenuSeparator />
  {([["desc", "Descending"], ["asc", "Ascending"]] as const).map(([k, label]) => (
- <LukaMenuItem key={k} title={label} checked={railSortDir === k} onSelect={(e) => { e.preventDefault(); setRailSortDir(k); }} />
+ <LukaMenuItem key={k} title={label} checked={f.dir === k} onSelect={(e) => { e.preventDefault(); setSecF(sec, () => ({ dir: k })); }} />
  ))}
  </LukaMenuSubContent>
  </LukaMenuSub>
  <LukaMenuSeparator />
- <LukaMenuItem title="Clear filters" disabled={!railFilterOn && !railSortOn} onSelect={clearRailFilters} />
+ <LukaMenuItem title="Clear filters" disabled={!on} onSelect={() => setSecF(sec, () => RAIL_F0)} />
  </LukaMenuContent>
  </LukaMenu>
  );
- const renderRailFind = () => (
+ };
+ // Active filters as removable items under the section heading, with Clear all
+ const renderSecChips = (sec: RailSec) => {
+ const f = railF[sec];
+ return (
  <AnimatePresence initial={false}>
- {railFilterOn && (
+ {secFilterOn(sec) && (
  <motion.div
- key="find"
- id="la-find"
- className="la-find"
+ key={`find-${sec}`}
+ className="la-find la-sec-find"
  initial={{ height: 0, opacity: 0 }}
  animate={{ height: "auto", opacity: 1 }}
  exit={{ height: 0, opacity: 0 }}
  transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.2, 0, 0, 1] }}
  >
  <div className="la-find-in">
- {railFilterOn && (
- <div className="la-chips" role="list" aria-label="Active filters">
- {railRange && (
+ <div className="la-chips" role="list" aria-label={`Active ${sec === "pinned" ? "Pinned" : "Recents"} filters`}>
+ {f.range && (
  <span className="la-chipf" role="listitem">
- Last {railRange} days
- <button type="button" aria-label={`Remove filter: Last ${railRange} days`} onClick={() => setRailRange(null)}><X size={12} strokeWidth={1.75} /></button>
+ Last {f.range} days
+ <button type="button" aria-label={`Remove filter: Last ${f.range} days`} onClick={() => setSecF(sec, () => ({ range: null }))}><X size={12} strokeWidth={1.75} /></button>
  </span>
  )}
- {railClient && (
+ {f.client && (
  <span className="la-chipf" role="listitem">
- <span className="truncate">{railClient}</span>
- <button type="button" aria-label={`Remove filter: ${railClient}`} onClick={() => setRailClient(null)}><X size={12} strokeWidth={1.75} /></button>
+ <span className="truncate">{f.client}</span>
+ <button type="button" aria-label={`Remove filter: ${f.client}`} onClick={() => setSecF(sec, () => ({ client: null }))}><X size={12} strokeWidth={1.75} /></button>
  </span>
  )}
- <button type="button" className="la-chips-clear" onClick={() => { clearRailFilterChips(); requestAnimationFrame(() => railFilterBtnRef.current?.focus()); }}>Clear all</button>
+ <button type="button" className="la-chips-clear" onClick={() => { setSecF(sec, () => ({ range: null, client: null })); requestAnimationFrame(() => railFilterBtnRefs.current[sec]?.focus()); }}>Clear all</button>
  </div>
- )}
  </div>
  </motion.div>
  )}
  </AnimatePresence>
  );
+ };
  // Search row: full width under the mode / New thread row, with the shortcut on the right
  const renderSearchRow = () => (
  <button type="button" className="la-search-row" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" onClick={(e) => openSearch(e.currentTarget)}>
@@ -3894,7 +3908,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
  <div className="la-ptop-row">{modeSwitch === "b" ? renderModePick() : renderModeSeg()}{renderNewThreadBtn()}</div>
  {renderSearchRow()}
- {renderRailFind()}
  </div>
  );
 

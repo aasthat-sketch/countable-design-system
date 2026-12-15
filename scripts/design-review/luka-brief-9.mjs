@@ -84,5 +84,51 @@ if (SEC === "2") {
   await r.click(); await p.waitForTimeout(300);
   out.recentsReopen = { rows: await rowsAfter("recents"), showMore: await L(".la-rail .la-show-more").count() };
 }
+const opacity = (sec) => head(sec).locator(".la-filter-btn").evaluate((e) => getComputedStyle(e).opacity);
+const names = (sec) => p.evaluate((sec) => { const h = document.querySelector(`.luka-alive .la-rail [data-sec="${sec}"]`); const o = []; let n = h?.nextElementSibling; while (n && !n.classList.contains("la-sec")) { if (n.classList.contains("luka-thread-item")) o.push(n.textContent.trim().slice(0, 28)); n = n.nextElementSibling; } return o; }, sec);
+if (SEC === "3") {
+  await away(); await p.waitForTimeout(300);
+  out.rest = { pinned: await opacity("pinned"), recents: await opacity("recents") };
+  await railShot("1-sections-open");
+  await head("pinned").hover(); await p.waitForTimeout(300);
+  out.hoverPinned = { pinned: await opacity("pinned"), recents: await opacity("recents") };
+  // Composite: both heading rows hovered isn't possible, so shoot each
+  const pr = await rect(head("pinned")); const rr = await rect(head("recents"));
+  await p.screenshot({ path: `${OUT}/3a-filter-icon-pinned-hover.png`, clip: { x: rail.x, y: pr.y - 8, width: rail.w, height: pr.h + 16 } });
+  await head("recents").hover(); await p.waitForTimeout(300);
+  await p.screenshot({ path: `${OUT}/3b-filter-icon-recents-hover.png`, clip: { x: rail.x, y: rr.y - 8, width: rail.w, height: rr.h + 16 } });
+  // Pinned: sort by Name ascending → only Pinned reorders; dot keeps its icon visible
+  out.pinnedBefore = await names("pinned"); out.recentsBefore = await names("recents");
+  const pbtn = head("pinned").locator(".la-filter-btn");
+  await head("pinned").hover(); await pbtn.click(); await p.waitForTimeout(400);
+  const menu = p.locator(".la-menu").first();
+  const m = await rect(menu); const pb = await rect(pbtn);
+  out.pinnedMenu = { items: await menu.locator("[role=menuitem]").allInnerTexts(), gapFromRail: m.x - (rail.x + rail.w), topVsBtn: m.y - pb.y + 9 };
+  await menu.locator("[role=menuitem]", { hasText: "Sort by" }).hover(); await p.waitForTimeout(400);
+  const sub = p.locator(".la-menu").nth(1);
+  // Name, descending (the default direction): Pinned is alphabetical already, so this shows the reorder
+  await sub.locator("[role=menuitem]", { hasText: "Name" }).click(); await p.waitForTimeout(150);
+  await p.keyboard.press("Escape"); await p.keyboard.press("Escape"); await p.waitForTimeout(300); await away(); await p.waitForTimeout(300);
+  out.pinnedSorted = await names("pinned"); out.recentsUnchanged = (await names("recents")).join() === out.recentsBefore.join();
+  out.afterSort = { pinnedOpacity: await opacity("pinned"), dot: await pbtn.locator(".la-filter-dot").count(), recentsOpacity: await opacity("recents") };
+  // Recents: Last 7 days + a client → chips under Recents only
+  const rbtn = head("recents").locator(".la-filter-btn");
+  await head("recents").hover(); await rbtn.click(); await p.waitForTimeout(300);
+  await p.locator(".la-menu [role=menuitem]", { hasText: "Last 30 days" }).click(); await p.waitForTimeout(300);
+  await head("recents").hover(); await rbtn.click(); await p.waitForTimeout(300);
+  await p.locator(".la-menu [role=menuitem]", { hasText: "By client" }).hover(); await p.waitForTimeout(400);
+  out.recentsClients = await p.locator(".la-menu").nth(1).locator("[role=menuitem]").allInnerTexts();
+  await p.locator(".la-menu").nth(1).locator("[role=menuitem]").first().click(); await p.waitForTimeout(500); await away(); await p.waitForTimeout(300);
+  out.chips = { recents: await L('.la-rail [data-sec="recents"] + .la-sec-find').innerText().catch(() => ""), pinned: await L('.la-rail [data-sec="pinned"] + .la-sec-find').count() };
+  out.recentsFiltered = await names("recents");
+  out.pinnedStill = await names("pinned");
+  out.metrics = await metrics();
+  await railShot("4-recents-filtered");
+  // Remove one chip, then Clear all
+  await L(".la-rail .la-sec-find .la-chipf button").first().click(); await p.waitForTimeout(400);
+  out.afterRemove = await L(".la-rail .la-sec-find").innerText().catch(() => "");
+  await L(".la-rail .la-sec-find .la-chips-clear").click(); await p.waitForTimeout(500);
+  out.afterClearAll = { chips: await L(".la-rail .la-sec-find").count(), focus: await p.evaluate(() => document.activeElement?.getAttribute("aria-label")) };
+}
 console.log(JSON.stringify(out, null, 1));
 await b.close();

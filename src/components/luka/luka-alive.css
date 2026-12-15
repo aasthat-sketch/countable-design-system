@@ -3215,3 +3215,16 @@
 @media (prefers-reduced-motion: reduce) {
   .luka-alive.luka-alive.la-frame .la-sec .la-sec-btn svg.lucide { transition: none; }
 }
+
+/* Section filter: shown on hover of its heading row, on keyboard focus, while its menu is open,
+   and always while that section has a filter or sort on (with the dot) */
+.luka-alive.la-frame .la-sec .la-filter-btn { opacity: 0; transition: opacity 120ms var(--la-ease); }
+.luka-alive.la-frame .la-sec:hover .la-filter-btn,
+.luka-alive.la-frame .la-sec .la-filter-btn:focus-visible,
+.luka-alive.la-frame .la-sec .la-filter-btn[data-state="open"],
+.luka-alive.la-frame .la-sec .la-filter-btn.is-active { opacity: 1; }
+@media (hover: none) { .luka-alive.la-frame .la-sec .la-filter-btn { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .luka-alive.la-frame .la-sec .la-filter-btn { transition: none; } }
+/* Active filters under the section heading, aligned with the heading text; 8px down to the first row */
+.luka-alive.la-frame .la-sec-find { margin-top: 0; }
+.luka-alive.la-frame .la-sec-find .la-find-in { padding: 0 8px 8px 12px; }
