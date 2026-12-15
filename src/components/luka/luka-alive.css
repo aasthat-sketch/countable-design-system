@@ -3111,3 +3111,11 @@
 .la-share-pop .la-share-row:not(.is-add) { cursor: default; }
 .la-share-pop .la-share-row:not(.is-add):hover { background: transparent; }
 .la-share-pop .la-share-foot { margin-top: 4px; padding: 8px 2px 0; }
+
+/* ---------- Left rail: filter on the Recents header (frame build) ----------
+   The shared 32px icon button, right-aligned on the header line; negative margins keep the header's height */
+.luka-alive.la-frame .la-sec .la-filter-btn { margin: -8px -6px -8px auto; flex: none; }
+.luka-alive.luka-alive.la-frame .la-sec .la-filter-btn svg.lucide { color: var(--la-icon); }
+.luka-alive.luka-alive.la-frame .la-sec .la-filter-btn:hover svg.lucide,
+.luka-alive.luka-alive.la-frame .la-sec .la-filter-btn[data-state="open"] svg.lucide { color: var(--la-icon-hover); }
+.luka-alive.la-frame .la-sec .la-filter-btn[data-state="open"] { background: var(--la-hover-bg); }

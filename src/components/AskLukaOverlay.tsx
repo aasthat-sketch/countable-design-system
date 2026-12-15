@@ -3118,6 +3118,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const [railQuery, setRailQuery] = useState("");
  const [railRange, setRailRange] = useState<7 | 30 | null>(null);
  const [railClient, setRailClient] = useState<string | null>(null);
+ // Recents sort (default: last updated, newest first)
+ const [railSort, setRailSort] = useState<"updated" | "created" | "name">("updated");
+ const [railSortDir, setRailSortDir] = useState<"desc" | "asc">("desc");
+ // The filter menu opens beside the rail: its offset is the icon's distance to the rail edge + 8px
+ const [railFilterOffset, setRailFilterOffset] = useState(8);
  const railQueryRef = useRef<HTMLInputElement>(null);
  const railSearchBtnRef = useRef<HTMLButtonElement>(null);
  const railFilterBtnRef = useRef<HTMLButtonElement>(null);
@@ -3365,14 +3370,23 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const textOf = (t: ThreadItem) => [t.name, clientOfEng(t.eng), ...(convos[t.id] ?? seedConvo(t)).map(demoMsgText)].join(" ").toLowerCase();
  const filtering = !LUKA_EXTRAS && (!!q || !!railRange || !!railClient);
  const match = (t: ThreadItem) => (!q || (LUKA_EXTRAS ? t.name.toLowerCase().includes(q) : textOf(t).includes(q)))
- && (!engFilter || !t.eng || t.eng === engFilter)
+ && (!engFilter || !t.eng || t.eng === engFilter);
+ // Frame: the date and client filters and the sort apply to Recents only; Pinned stays as it is
+ const matchRecent = (t: ThreadItem) => match(t)
  && (!railRange || t.lastActivityAt.getTime() >= since)
  && (!railClient || clientOfEng(t.eng) === railClient);
+ const sortKey = (t: ThreadItem) => (railSort === "name" ? t.name.toLowerCase() : railSort === "created" ? t.createdAt.getTime() : t.lastActivityAt.getTime());
+ const sortRecents = (a: { t: ThreadItem }, b: { t: ThreadItem }) => {
+ const x = sortKey(a.t), y = sortKey(b.t);
+ const c = typeof x === "string" ? x.localeCompare(y as string) : (x as number) - (y as number);
+ return railSortDir === "asc" ? c : -c;
+ };
  const pinned = pinnedThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
- const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => match(t));
+ const recents = recentThreads.map((t, i) => ({ t, i })).filter(({ t }) => (LUKA_EXTRAS ? match(t) : matchRecent(t)));
+ if (!LUKA_EXTRAS && railSortOn) recents.sort(sortRecents);
  const visibleRecents = q || filtering || showAllRecents ? recents : recents.slice(0, recentsFit);
  const rowIcon = <MessageCircle size={16} strokeWidth={1.5} className="shrink-0" />;
- if (filtering && pinned.length === 0 && recents.length === 0) return <div className="la-empty-note" role="status">No chats found</div>;
+ if (filtering && q && pinned.length === 0 && recents.length === 0) return <div className="la-empty-note" role="status">No chats found</div>;
  return (
  <>
  {pinned.length > 0 && (
@@ -3392,7 +3406,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </>
  )}
- <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents</div>
+ <div className="la-sec" data-sec="recents"><Clock size={14} strokeWidth={1.5} />Recents{!LUKA_EXTRAS && renderRecentsFilter()}</div>
+ {!LUKA_EXTRAS && railFilterOn && recents.length === 0 && <div className="la-empty-note" role="status">No chats found</div>}
  {visibleRecents.map(({ t, i }) => (
  <ThreadRow
  key={t.id}
@@ -3557,7 +3572,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const railClients = [...new Set([...pinnedThreads, ...recentThreads].map((t) => clientOfEng(t.eng)).filter(Boolean) as string[])].sort();
  const railFilterOn = !!railRange || !!railClient;
- const clearRailFilters = () => { setRailRange(null); setRailClient(null); };
+ const railSortOn = railSort !== "updated" || railSortDir !== "desc";
+ const clearRailFilters = () => { setRailRange(null); setRailClient(null); setRailSort("updated"); setRailSortDir("desc"); };
+ const clearRailFilterChips = () => { setRailRange(null); setRailClient(null); };
  const MODE_DEF: Record<"threads" | "workspace", string> = {
  threads: "Chat and get work done across engagements",
  workspace: "Autopilot that drives an engagement to completion",
@@ -3622,28 +3639,24 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" align="end" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
  </Tooltip>
  );
- const renderRailIcons = () => (<>
- <Tooltip>
- <TooltipTrigger asChild>
- <button ref={railSearchBtnRef} type="button" className={cn("la-icon-btn", railSearchOpen && "is-on")} aria-label="Search chats" aria-expanded={railSearchOpen} aria-controls="la-find" onClick={() => (railSearchOpen ? closeRailSearch() : openRailSearch())}>
- <Search size={18} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Search</p></TooltipContent>
- </Tooltip>
- <LukaMenu>
+ // Recents header: filter and sort. Opens to the right of the left panel (8px outside its edge), level with the icon
+ const renderRecentsFilter = () => (
+ <LukaMenu onOpenChange={(o) => {
+ const btn = railFilterBtnRef.current; const panel = btn?.closest(".la-rail, .la-fly");
+ if (o && btn && panel) setRailFilterOffset(Math.round(panel.getBoundingClientRect().right - btn.getBoundingClientRect().right + 8));
+ }}>
  <Tooltip>
  <TooltipTrigger asChild>
  <LukaMenuTrigger asChild>
- <button ref={railFilterBtnRef} type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn ? "Filter chats (filters on)" : "Filter chats"}>
+ <button ref={railFilterBtnRef} type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn || railSortOn ? "Filter and sort (on)" : "Filter and sort"}>
  <ListFilter size={18} strokeWidth={1.5} />
- {railFilterOn && <span className="la-filter-dot" aria-hidden="true" />}
+ {(railFilterOn || railSortOn) && <span className="la-filter-dot" aria-hidden="true" />}
  </button>
  </LukaMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Filter</p></TooltipContent>
  </Tooltip>
- <LukaMenuContent align="end">
+ <LukaMenuContent side="right" align="start" sideOffset={railFilterOffset} alignOffset={-9}>
  {([7, 30] as const).map((d) => (
  <LukaMenuItem key={d} title={`Last ${d} days`} checked={railRange === d} onSelect={() => setRailRange((v) => (v === d ? null : d))} />
  ))}
@@ -3656,9 +3669,32 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </LukaMenuSubContent>
  </LukaMenuSub>
  <LukaMenuSeparator />
- <LukaMenuItem title="Clear filters" disabled={!railFilterOn} onSelect={clearRailFilters} />
+ <LukaMenuSub>
+ <LukaMenuSubTrigger title="Sort by" />
+ <LukaMenuSubContent>
+ {([["updated", "Last updated"], ["created", "Date created"], ["name", "Name"]] as const).map(([k, label]) => (
+ <LukaMenuItem key={k} title={label} checked={railSort === k} onSelect={(e) => { e.preventDefault(); setRailSort(k); }} />
+ ))}
+ <LukaMenuSeparator />
+ {([["desc", "Descending"], ["asc", "Ascending"]] as const).map(([k, label]) => (
+ <LukaMenuItem key={k} title={label} checked={railSortDir === k} onSelect={(e) => { e.preventDefault(); setRailSortDir(k); }} />
+ ))}
+ </LukaMenuSubContent>
+ </LukaMenuSub>
+ <LukaMenuSeparator />
+ <LukaMenuItem title="Clear filters" disabled={!railFilterOn && !railSortOn} onSelect={clearRailFilters} />
  </LukaMenuContent>
  </LukaMenu>
+ );
+ const renderRailIcons = () => (<>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button ref={railSearchBtnRef} type="button" className={cn("la-icon-btn", railSearchOpen && "is-on")} aria-label="Search chats" aria-expanded={railSearchOpen} aria-controls="la-find" onClick={() => (railSearchOpen ? closeRailSearch() : openRailSearch())}>
+ <Search size={18} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Search</p></TooltipContent>
+ </Tooltip>
  </>);
  const renderRailFind = () => (
  <AnimatePresence initial={false}>
@@ -3710,7 +3746,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <button type="button" aria-label={`Remove filter: ${railClient}`} onClick={() => setRailClient(null)}><X size={12} strokeWidth={1.75} /></button>
  </span>
  )}
- <button type="button" className="la-chips-clear" onClick={() => { clearRailFilters(); requestAnimationFrame(() => railFilterBtnRef.current?.focus()); }}>Clear all</button>
+ <button type="button" className="la-chips-clear" onClick={() => { clearRailFilterChips(); requestAnimationFrame(() => railFilterBtnRef.current?.focus()); }}>Clear all</button>
  </div>
  )}
  </div>
