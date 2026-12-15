@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { Anchor as PopoverAnchor } from "@radix-ui/react-popover";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { LukaPopoverContent } from "@/components/luka/LukaMenu";
 import userAvatar from "@/assets/user-avatar.png";
 import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
@@ -193,9 +194,9 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {/* Ask Luka: new pill (left of the utility icons, then a divider) */}
  {lukaNew && (
  <>
- <Popover open={!introSeen && !askLukaOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
+ <PopoverPrimitive.Root open={!introSeen && !askLukaOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
  <Tooltip>
- <PopoverAnchor asChild>
+ <PopoverPrimitive.Anchor asChild>
  <TooltipTrigger asChild>
  <button
  ref={lukaPillRef}
@@ -213,15 +214,15 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-pill-badge" />}
  </button>
  </TooltipTrigger>
- </PopoverAnchor>
+ </PopoverPrimitive.Anchor>
  {introSeen && <TooltipContent>Ask Luka <span className="luka-pill-kbd">{lukaMod}</span></TooltipContent>}
  </Tooltip>
- <PopoverContent
+ <LukaPopoverContent
  side="bottom"
  align="center"
  sideOffset={10}
  collisionPadding={12}
- className="luka-intro w-[288px]"
+ className="la-coach"
  role="dialog"
  aria-labelledby="luka-intro-title"
  aria-describedby="luka-intro-body"
@@ -229,14 +230,19 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  onInteractOutside={(e) => e.preventDefault()}
  onCloseAutoFocus={(e) => e.preventDefault()}
  >
- <p id="luka-intro-title" className="text-sm font-semibold text-foreground">Meet Luka, your AI preparer</p>
- <p id="luka-intro-body" className="mt-1 text-sm text-muted-foreground">Ask it to reconcile a bank account, map a trial balance or draft a workpaper.</p>
- <div className="mt-3 flex items-center gap-2">
- <Button size="sm" onClick={openLukaFromButton}>Try it</Button>
- <Button size="sm" variant="ghost" onClick={() => { setLukaIntroSeen(true); lukaPillRef.current?.focus(); }}>Dismiss</Button>
+ <PopoverPrimitive.Arrow asChild width={16} height={8}>
+ <svg className="la-coach-arrow" viewBox="0 0 16 8" aria-hidden="true"><path d="M0 0 L8 8 L16 0" /></svg>
+ </PopoverPrimitive.Arrow>
+ <div className="la-coach-in">
+ <p id="luka-intro-title" className="la-pop-title">Meet Luka, your AI preparer</p>
+ <p id="luka-intro-body" className="la-pop-body">Ask it to reconcile a bank account, map a trial balance or draft a workpaper.</p>
+ <div className="la-coach-acts">
+ <button type="button" className="la-pop-btn is-primary" onClick={openLukaFromButton}>Try it</button>
+ <button type="button" className="la-pop-btn is-ghost" onClick={() => { setLukaIntroSeen(true); lukaPillRef.current?.focus(); }}>Dismiss</button>
  </div>
- </PopoverContent>
- </Popover>
+ </div>
+ </LukaPopoverContent>
+ </PopoverPrimitive.Root>
  <span className="luka-pill-divider" aria-hidden="true" />
  </>
  )}

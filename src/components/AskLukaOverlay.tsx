@@ -1009,7 +1009,7 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  onCloseAutoFocus={(e) => { e.preventDefault(); fbBtn.current?.focus(); }}>
  <form className="la-act-pop-row" onSubmit={(e) => { e.preventDefault(); setFbOpen(false); setFbNote(""); }}>
  <input autoFocus className="la-act-pop-input" value={fbNote} onChange={(e) => setFbNote(e.target.value)} placeholder="What was wrong? (optional)" aria-label="What was wrong? (optional)" />
- <button type="submit" className="la-act-pop-send">Send</button>
+ <button type="submit" className="la-act-pop-send la-pop-btn is-primary">Send</button>
  </form>
  </LukaPopoverContent>
  </PopoverPrimitive.Root>
@@ -1025,7 +1025,7 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  <label className="la-act-pop-label" htmlFor="la-bug-text">What went wrong?</label>
  <div className="la-act-pop-row">
  <input id="la-bug-text" autoFocus className="la-act-pop-input" value={bugText} onChange={(e) => setBugText(e.target.value)} placeholder="Describe the problem" />
- <button type="submit" className="la-act-pop-send" disabled={!bugText.trim()}>Send</button>
+ <button type="submit" className="la-act-pop-send la-pop-btn is-primary" disabled={!bugText.trim()}>Send</button>
  </div>
  </form>
  )}
@@ -1043,6 +1043,28 @@ const FIRM_PEOPLE = [
  { name: "Tom Becker", email: "tom.becker@firm.example" },
  { name: "Grace Okafor", email: "grace.okafor@firm.example" },
 ];
+/* Attach menu: a connector's own logo inside the neutral tile (local assets, else the Simple Icons source the
+   platform's Connectors modal uses); the globe stands in if a logo can't load */
+const CONNECTOR_LOGOS: Record<string, string> = {
+ quickbooks: quickbooksIcon,
+ xero: xeroIcon,
+ "google-drive": "https://cdn.simpleicons.org/googledrive",
+ slack: "https://cdn.simpleicons.org/slack",
+ plaid: "https://cdn.simpleicons.org/plaid",
+ hubspot: "https://cdn.simpleicons.org/hubspot",
+};
+const ConnectorLogo = ({ id }: { id: string }) => {
+ const [state, setState] = useState<"loading" | "ok" | "failed">("loading");
+ const src = CONNECTOR_LOGOS[id];
+ if (!src || state === "failed") return <Globe />;
+ // The globe holds the tile until the logo has loaded, so a slow source never leaves it empty
+ return (
+ <>
+ {state === "loading" && <Globe />}
+ <img className="la-brand-logo" src={src} alt="" hidden={state !== "ok"} onLoad={() => setState("ok")} onError={() => setState("failed")} />
+ </>
+ );
+};
 /* Share popover (mock): add people from the firm, everyone can view, copy the link. Used for the thread (top bar) and a single response. */
 const SharePopover = ({ label, title, align = "end", link, tip, trigger, onCloseAutoFocus }: { label: string; title?: string; align?: "start" | "end"; link: () => string; tip?: string; trigger: React.ReactElement; onCloseAutoFocus?: (e: Event) => void }) => {
  const [open, setOpen] = useState(false);
@@ -1094,7 +1116,7 @@ const SharePopover = ({ label, title, align = "end", link, tip, trigger, onClose
  ))}
  </ul>
  <div className="la-share-foot">
- <button type="button" className="la-share-copy" onClick={copyLink}><Link2 size={16} strokeWidth={1.5} aria-hidden="true" />Copy link</button>
+ <button type="button" className="la-share-copy la-pop-btn is-primary" onClick={copyLink}><Link2 size={16} strokeWidth={1.5} aria-hidden="true" />Copy link</button>
  </div>
  </LukaPopoverContent>
  </PopoverPrimitive.Root>
@@ -5963,7 +5985,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-attach-list">
  {availableConnectors.map((connector) => (
  <button key={connector.id} type="button" className="la-menu-row" onClick={() => handleConnectConnector(connector.id)}>
- <LukaMenuRowBody icon={<Globe />} title={connector.name} action={<span className="la-menu-act">Connect</span>} />
+ <LukaMenuRowBody icon={<ConnectorLogo id={connector.id} />} title={connector.name} action={<span className="la-menu-act">Connect</span>} />
  </button>
  ))}
  </div>

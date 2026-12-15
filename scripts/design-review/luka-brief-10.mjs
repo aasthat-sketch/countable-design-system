@@ -93,32 +93,32 @@ for (const st of ["off", "on", "working", "attention"]) {
 { const q = await page({ introSeen: false });
   await q.mouse.move(1000, 600); await q.waitForTimeout(500);
   out.intro = await q.evaluate(() => {
-    const d = document.querySelector(".luka-intro"); if (!d) return null;
+    const d = document.querySelector(".la-coach"); if (!d) return null;
     const r = d.getBoundingClientRect(), pr = document.querySelector(".luka-pill").getBoundingClientRect();
     return { text: d.innerText, role: d.getAttribute("role"), w: r.width, gapBelow: Math.round(r.top - pr.bottom), centreOff: Math.round((r.left + r.width / 2) - (pr.left + pr.width / 2)), focus: document.activeElement?.tagName };
   });
   await q.screenshot({ path: `${OUT}/4-intro.png`, clip: { x: 760, y: 0, width: 680, height: 230 } });
   // Outside click keeps it; Dismiss closes and sets the flag
   await q.mouse.click(600, 500); await q.waitForTimeout(300);
-  out.introAfterOutside = await q.locator(".luka-intro").count();
+  out.introAfterOutside = await q.locator(".la-coach").count();
   await q.getByRole("button", { name: "Dismiss" }).click(); await q.waitForTimeout(400);
-  out.introAfterDismiss = { shown: await q.locator(".luka-intro").count(), flag: await q.evaluate(() => localStorage.getItem("luka-intro-seen-v1")), focus: await q.evaluate(() => document.activeElement?.className) };
+  out.introAfterDismiss = { shown: await q.locator(".la-coach").count(), flag: await q.evaluate(() => localStorage.getItem("luka-intro-seen-v1")), focus: await q.evaluate(() => document.activeElement?.className) };
   await q.reload({ waitUntil: "load" }); await q.locator(".luka-pill").waitFor(); await q.waitForTimeout(600);
-  out.introAfterReload = await q.locator(".luka-intro").count();
+  out.introAfterReload = await q.locator(".la-coach").count();
   // Reset intro (dev) shows it again; Try it opens Luka and sets the flag
   await q.getByRole("button", { name: "Reset intro" }).click(); await q.waitForTimeout(400);
-  out.introAfterReset = await q.locator(".luka-intro").count();
+  out.introAfterReset = await q.locator(".la-coach").count();
   await q.getByRole("button", { name: "Try it" }).click(); await q.waitForTimeout(900);
-  out.tryIt = { open: await q.locator(".luka-alive").count() > 0, shown: await q.locator(".luka-intro").count(), flag: await q.evaluate(() => localStorage.getItem("luka-intro-seen-v1")) };
+  out.tryIt = { open: await q.locator(".luka-alive").count() > 0, shown: await q.locator(".la-coach").count(), flag: await q.evaluate(() => localStorage.getItem("luka-intro-seen-v1")) };
   await q.context().close(); }
 // Esc on the intro also counts as dismissed
 { const q = await page({ introSeen: false });
   await q.keyboard.press("Escape"); await q.waitForTimeout(300);
-  out.introEsc = { shown: await q.locator(".luka-intro").count(), flag: await q.evaluate(() => localStorage.getItem("luka-intro-seen-v1")) };
+  out.introEsc = { shown: await q.locator(".la-coach").count(), flag: await q.evaluate(() => localStorage.getItem("luka-intro-seen-v1")) };
   await q.context().close(); }
 // Current mode: no intro, no shortcut
 { const q = await page({ btnStyle: "current", introSeen: false });
-  out.currentNoIntro = await q.locator(".luka-intro").count();
+  out.currentNoIntro = await q.locator(".la-coach").count();
   await q.keyboard.press("Meta+j"); await q.waitForTimeout(600);
   out.currentNoShortcut = await q.locator(".luka-alive").count() === 0;
   await q.context().close(); }
