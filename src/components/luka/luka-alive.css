@@ -1594,7 +1594,6 @@
 
 /* Download caret, menu hints, Saved state */
 .luka-alive .la-btn-sec .la-btn-caret { width: 14px; height: 14px; margin-left: -2px; color: var(--la-text-2); }
-.la-file-ver-menu.la-file-ver-menu .la-menu-hint { font-size: 12px; font-weight: 400; color: #6b7076; }
 .luka-alive .la-btn-pri.is-saved,
 .luka-alive .la-btn-pri.is-saved:hover { color: var(--la-accent); background: rgba(91, 95, 219, 0.12); box-shadow: none; transform: none; cursor: default; }
 .luka-alive .la-btn-pri.is-saved svg.lucide { color: var(--la-accent); }
@@ -1606,26 +1605,6 @@
 .luka-alive .la-file-page tr { border-color: var(--la-line); }
 .luka-alive .la-file-page tbody tr:hover { background: rgba(24, 27, 31, 0.03); box-shadow: none; }
 
-/* Version menu is portalled outside the panel; keep it light like the panel */
-.la-file-ver-menu.la-file-ver-menu {
-  min-width: 168px;
-  padding: 4px;
-  background: #fff;
-  color: #181b1f;
-  border: 1px solid #e6e7e9;
-  border-radius: 10px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-}
-.la-file-ver-menu.la-file-ver-menu [role="menuitem"] { gap: 8px; height: 32px; padding-top: 0; padding-bottom: 0; font-size: 13px !important; /* beats the platform's .text-sm { 1rem !important } */ font-weight: 400; line-height: 18px; color: #181b1f; border-radius: 6px; cursor: pointer; }
-.la-file-ver-menu.la-file-ver-menu [role="menuitem"] svg.lucide { width: 16px; height: 16px; flex: none; }
-/* Show preview picker: one row per thread file (icon, name, version) */
-.la-file-pick-menu.la-file-pick-menu { max-width: 340px; }
-.la-file-pick-menu.la-file-pick-menu .la-pick-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.la-file-pick-menu.la-file-pick-menu .la-menu-hint { flex: none; }
-.la-file-ver-menu.la-file-ver-menu [role="menuitem"]:hover,
-.la-file-ver-menu.la-file-ver-menu [role="menuitem"][data-highlighted] { background: rgba(24, 27, 31, 0.05); color: #181b1f; }
-.la-file-ver-menu.la-file-ver-menu svg.lucide { color: #5b5fdb; }
 
 /* ---------- Quick edit (Luka-generated files) ---------- */
 .luka-alive .la-file-in { position: relative; }
@@ -1719,7 +1698,6 @@
   transition: background 0.12s var(--la-ease);
 }
 .luka-alive .la-qe-ask:hover { background: rgba(91, 95, 219, 0.1); }
-.la-file-ver-menu.la-file-ver-menu .la-swatch { width: 16px; height: 16px; flex: none; border-radius: 4px; border: 1px solid rgba(24, 27, 31, 0.14); }
 
 /* File header: read-only label (source documents) and unsaved state (Luka files) */
 .luka-alive .la-file-ro,
@@ -2862,12 +2840,6 @@
 .luka-alive.la-frame .la-mode-pick[aria-expanded="true"] svg.lucide { transform: rotate(180deg); }
 .luka-alive.la-frame .la-mode-pick:focus-visible { outline: none; box-shadow: var(--la-focus); }
 @media (prefers-reduced-motion: reduce) { .luka-alive.la-frame .la-mode-pick, .luka-alive.la-frame .la-mode-pick svg.lucide { transition: none; } }
-/* B menu: title in primary text, definition in secondary text below, check on the current mode */
-.la-mode-menu .la-mode-item { align-items: flex-start; gap: 8px; padding-top: 8px; padding-bottom: 8px; }
-.la-mode-menu .la-mode-item-txt { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
-.la-mode-menu .la-mode-item-title { font-size: 14px; font-weight: 500; line-height: 20px; color: #181b1f; }
-.la-mode-menu .la-mode-item-def { font-size: 12.5px; line-height: 17px; color: #4f545a; white-space: normal; }
-.la-mode-menu .la-mode-item svg.lucide { margin-top: 2px; }
 
 /* ---------- Window controls (frame build): the same button as the rail icons ----------
    32×32, radius 8, 18px icon at 1.5 stroke, secondary grey, primary text + neutral hover, the shared focus ring
@@ -2922,25 +2894,12 @@
 .luka-alive.la-frame .la-details-group { display: flex; flex-direction: column; gap: 8px; }
 .luka-alive.la-frame .la-details-label { margin: 0; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--la-text-2); }
 /* Share popover (portalled; Luka's values written out, as the other Luka popovers) */
-.la-usage-pop.la-share-pop { width: 320px; padding: 10px; }
-.la-share-pop .la-share-field {
-  display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px;
-  border: 1px solid #e6e7e9; border-radius: 12px; background: #fff; color: #7d8288;
-}
-.la-share-pop .la-share-field:focus-within { border-color: rgba(91, 95, 219, 0.4); }
-.la-share-pop .la-share-field input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: transparent; font-size: 13px; color: #181b1f; }
-.la-share-pop .la-share-field input:focus, .la-share-pop .la-share-field input:focus-visible { box-shadow: none; outline: 0; }
-.la-share-pop .la-share-label { margin: 12px 2px 4px; font-size: 12px; font-weight: 500; line-height: 16px; color: #4f545a; }
 .la-share-pop .la-share-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .la-share-pop .la-share-list.is-results { margin-top: 6px; padding-bottom: 6px; border-bottom: 1px solid #ececec; }
 .la-share-pop .la-share-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 4px 6px; border-radius: 8px; text-align: left; background: transparent; border: 0; }
 .la-share-pop .la-share-row.is-add:hover { background: rgba(24, 27, 31, 0.05); }
 .la-share-pop .la-share-row.is-add:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
 .la-share-pop .la-share-av { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 999px; background: #f1f2f3; font-size: 11px; font-weight: 600; color: #4f545a; }
-.la-share-pop .la-share-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.la-share-pop .la-share-name { font-size: 13px; line-height: 18px; color: #181b1f; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.la-share-pop .la-share-mail { font-size: 12px; line-height: 16px; color: #4f545a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.la-share-pop .la-share-role { flex: none; font-size: 12px; color: #4f545a; }
 .la-share-pop .la-share-foot { display: flex; margin-top: 8px; padding-top: 8px; border-top: 1px solid #ececec; }
 .la-share-pop .la-share-copy {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px;
@@ -2956,14 +2915,199 @@
    A 1px divider (the line token, 16px tall), 8px clear on each side; the window group floats over the spacer. */
 .luka-alive.la-frame .la-bar-div { width: 1px; height: 16px; margin: 0 4px; flex: none; background: var(--la-line); }
 .luka-alive.la-frame .la-winctl-space { width: 104px; } /* 3 × 32 + 2 × 4 */
-/* ⋯ menu: Delete in the error colour; the menu's icons are neutral (the version menu tints them purple) */
-.la-more-menu.la-file-ver-menu svg.lucide { color: #4f545a; }
-.la-more-menu.la-file-ver-menu [role="menuitem"].la-menu-danger,
-.la-more-menu.la-file-ver-menu [role="menuitem"].la-menu-danger[data-highlighted],
-.la-more-menu.la-file-ver-menu [role="menuitem"].la-menu-danger svg.lucide { color: hsl(var(--destructive)); }
-/* Version menu: other files in this thread, name over its source and version */
-.la-file-ver-menu.la-file-ver-menu .la-menu-label { padding: 6px 8px 4px; font-size: 12px !important; /* beats the platform text size, as the items do */ font-weight: 500; line-height: 16px; color: #4f545a; }
-.la-file-ver-menu.la-file-ver-menu [role="menuitem"].la-menu-file { height: auto; min-height: 44px; padding-top: 6px; padding-bottom: 6px; align-items: flex-start; }
-.la-file-ver-menu.la-file-ver-menu .la-menu-file svg.lucide { margin-top: 1px; color: #4f545a; }
-.la-file-ver-menu .la-menu-file-txt { display: flex; flex-direction: column; min-width: 0; max-width: 280px; }
-.la-file-ver-menu .la-menu-file-txt .la-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ==========================================================================
+   One Luka menu surface (LukaMenu.tsx). Every dropdown, menu and popover in Luka
+   uses it; the "Choose client" dropdown is the reference. Menus are portalled outside
+   .luka-alive, so Luka's token values are written out here.
+   ========================================================================== */
+.la-menu.la-menu.la-menu {
+  z-index: 70;
+  box-sizing: border-box;
+  min-width: 200px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px;
+  background: #fff;                       /* --la-white */
+  color: #181b1f;                         /* --la-text */
+  border: 1px solid #ececec;              /* --la-line */
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1);
+  font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+}
+/* Motion: fade + 4px from the trigger side, 150ms; instant under reduced motion */
+.la-menu[data-side="bottom"] { --la-menu-from: translateY(-4px); }
+.la-menu[data-side="top"] { --la-menu-from: translateY(4px); }
+.la-menu[data-side="right"] { --la-menu-from: translateX(-4px); }
+.la-menu[data-side="left"] { --la-menu-from: translateX(4px); }
+@keyframes la-menu-in { from { opacity: 0; transform: var(--la-menu-from, translateY(-4px)); } }
+@keyframes la-menu-out { to { opacity: 0; transform: var(--la-menu-from, translateY(-4px)); } }
+.la-menu.la-menu.la-menu[data-state="open"] { animation: la-menu-in 150ms cubic-bezier(0.2, 0, 0, 1); }
+.la-menu.la-menu.la-menu[data-state="closed"] { animation: la-menu-out 150ms cubic-bezier(0.2, 0, 0, 1) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .la-menu.la-menu.la-menu[data-state] { animation: none; }
+  .la-menu .la-menu-row { transition: none; }
+}
+
+/* Rows: 36px single line, 48px with a second line; radius 8; neutral hover */
+.la-menu .la-menu-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #181b1f;
+  text-align: left;
+  font-size: 14px !important;             /* beats the platform's .text-sm { 1rem !important } */
+  line-height: 20px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transition: background 0.12s cubic-bezier(0.2, 0, 0, 1);
+}
+.la-menu .la-menu-row.is-two { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+.la-menu .la-menu-row:hover,
+.la-menu .la-menu-row[data-highlighted],
+.la-menu .la-menu-row[data-state="open"],
+.la-menu .la-menu-row:focus-visible { background: rgba(24, 27, 31, 0.04); }   /* --la-tint-5 */
+.la-menu .la-menu-row.is-current { background: rgba(24, 27, 31, 0.06); }      /* --la-tint-9 */
+.la-menu .la-menu-row.is-current:is(:hover, [data-highlighted], :focus-visible) { background: rgba(24, 27, 31, 0.06); }
+/* Disabled (e.g. Clear filters with nothing on): muted, no hover */
+.la-menu .la-menu-row[data-disabled],
+.la-menu .la-menu-row:disabled { color: #7d8288; cursor: default; background: transparent; }
+.la-menu .la-menu-row[data-disabled] .la-menu-ic { color: #7d8288; }
+
+/* Leading icon: the neutral tile from the client building icon */
+.la-menu .la-menu-ic,
+.luka-alive .la-eng-ic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border-radius: 8px;
+  background: rgba(24, 27, 31, 0.06);     /* --la-tint-10 */
+  color: #4f545a;                         /* --la-icon */
+}
+.la-menu .la-menu-ic svg,
+.luka-alive .la-eng-ic svg { width: 14px; height: 14px; stroke-width: 1.5; }
+.la-menu .la-menu-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.la-menu .la-menu-title { font-size: 14px; font-weight: 500; line-height: 20px; color: inherit; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-menu .la-menu-sub { font-size: 12px; font-weight: 400; line-height: 16px; color: #4f545a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.la-menu .la-menu-hint { flex: none; font-size: 12px; font-weight: 400; line-height: 16px; color: #4f545a; }
+.la-menu .la-menu-check { flex: none; color: #181b1f; }
+.la-menu .la-menu-chev { flex: none; margin-right: -4px; color: #4f545a; }
+.la-menu .la-menu-row.is-danger,
+.la-menu .la-menu-row.is-danger .la-menu-ic { color: hsl(var(--destructive)); }
+.la-menu .la-swatch { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 1px solid rgba(24, 27, 31, 0.14); }
+
+/* Divider: 1px line, 4px above and below */
+.la-menu .la-menu-div { height: 1px; margin: 4px 8px; background: #ececec; }
+/* Section label: sentence case, 12px, muted; count in a neutral badge */
+.la-menu .la-menu-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 4px;
+  font-size: 12px !important;
+  font-weight: 500;
+  line-height: 16px;
+  color: #7d8288;                         /* --la-muted */
+  text-transform: none;
+  letter-spacing: normal;
+}
+.la-menu .la-menu-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(24, 27, 31, 0.06);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #4f545a;
+}
+/* Inline row action: the small secondary button, the same on every row */
+.la-menu .la-menu-act {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid #e6e7e9;              /* --la-field-line */
+  border-radius: 999px;
+  background: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #181b1f;
+  transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1);
+}
+.la-menu .la-menu-row:is(:hover, [data-highlighted], :focus-visible) .la-menu-act { border-color: rgba(24, 27, 31, 0.2); }
+
+/* Search field inside a menu: the same field and focus state as "Search clients" */
+.la-menu .la-menu-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border: 1px solid #e6e7e9;
+  border-radius: 8px;
+  background: #fff;
+  color: #4f545a;
+  transition: border-color 0.15s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.15s cubic-bezier(0.2, 0, 0, 1);
+}
+.la-menu .la-menu-search:focus-within { border-color: #5b5fdb; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+.la-menu .la-menu-search svg { width: 14px; height: 14px; flex: none; }
+.la-menu .la-menu-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; font: inherit; font-size: 14px; color: #181b1f; }
+.la-menu .la-menu-search input:focus,
+.la-menu .la-menu-search input:focus-visible { outline: none; box-shadow: none; }
+.la-menu .la-menu-search input::placeholder { color: #4f545a; }
+@media (prefers-reduced-motion: reduce) { .la-menu .la-menu-search { transition: none; } }
+
+/* ---- "Choose client" (and the engagement menu): the same numbers ---- */
+.luka-alive .la-eng-menu { padding: 8px; }
+.luka-alive .la-eng-name { font-size: 14px; line-height: 20px; }
+.luka-alive .la-eng-id { font-size: 12px; line-height: 16px; color: var(--la-text-2); }
+.luka-alive .la-eng-search input { font-size: 14px; }
+.luka-alive .la-crumb-menu .la-eng-opt.is-create { min-height: 36px; padding-top: 4px; padding-bottom: 4px; }
+
+/* ---- Per-menu widths and content popovers ---- */
+.la-menu.la-mode-menu { width: 264px; }
+.la-menu.la-file-pick-menu { max-width: 340px; }
+.la-menu.la-attach-menu { position: absolute; bottom: calc(100% + 8px); left: 0; width: 300px; }
+.la-attach-menu .la-attach-list { max-height: 200px; overflow-y: auto; scrollbar-width: thin; }
+/* Popovers with content: text lines up with menu row text (8px + 10px) */
+.la-menu.la-pop { width: 300px; }
+.la-menu.la-usage-mini { width: 340px; display: flex; flex-direction: column; }
+.la-menu.la-share-pop { width: 320px; }
+.la-usage-pop .la-usage-pop-head { padding: 4px 10px 10px; margin-bottom: 4px; border-bottom-color: #ececec; }
+.la-usage-pop .la-usage-pop-row { padding: 8px 10px; }
+.la-usage-pop .la-usage-pop-row + .la-usage-pop-row,
+.la-usage-pop .la-usage-pop-foot { border-top-color: #ececec; }
+.la-usage-pop .la-usage-pop-foot { padding: 8px 10px 2px; }
+.la-usage-mini .la-usage-mini-head { padding: 4px 10px 6px; }
+.la-usage-mini .la-usage-mini-row { padding: 10px 10px 4px; }
+.la-usage-mini .la-usage-mini-row + .la-usage-mini-row { border-top-color: #ececec; }
+.la-usage-mini .la-usage-mini-row:last-child { padding-bottom: 6px; }
+.la-act-pop .la-act-pop-label { margin: 0; padding: 4px 10px 8px; font-size: 14px; line-height: 20px; }
+.la-act-pop .la-act-pop-input { height: 34px; font-size: 14px; }
+.la-act-pop .la-act-pop-input:focus { border-color: #5b5fdb; box-shadow: 0 0 0 3px rgba(91, 95, 219, 0.14); }
+.la-act-pop .la-act-pop-send { height: 34px; }
+.la-act-pop .la-act-pop-done { margin: 0; padding: 6px 10px; font-size: 14px; line-height: 20px; }
+.la-share-pop .la-share-list.is-results { margin-top: 0; padding-bottom: 0; border-bottom: 0; }
+.la-share-pop .la-share-row:not(.is-add) { cursor: default; }
+.la-share-pop .la-share-row:not(.is-add):hover { background: transparent; }
+.la-share-pop .la-share-foot { margin-top: 4px; padding: 8px 2px 0; }

@@ -136,18 +136,8 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
-import {
- DropdownMenu,
- DropdownMenuContent,
- DropdownMenuItem,
- DropdownMenuTrigger,
- DropdownMenuSub,
- DropdownMenuSubContent,
- DropdownMenuSubTrigger,
- DropdownMenuSeparator,
- DropdownMenuLabel,
-} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { LukaMenu, LukaMenuTrigger, LukaMenuContent, LukaMenuItem, LukaMenuSub, LukaMenuSubTrigger, LukaMenuSubContent, LukaMenuSeparator, LukaMenuLabel, LukaPopoverContent, LukaMenuRowBody, lukaMenuMotion } from "@/components/luka/LukaMenu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
 import { buttonVariants } from "@/components/ui/button";
@@ -953,32 +943,26 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  <PopoverPrimitive.Root open={fbOpen} onOpenChange={(o) => { setFbOpen(o); if (!o) setFbNote(""); }}>
  <PopoverPrimitive.Anchor asChild>
  <span className="inline-flex">
- <DropdownMenu modal={false}>
- <DropdownMenuTrigger asChild>
+ <LukaMenu modal={false}>
+ <LukaMenuTrigger asChild>
  <ActBtn ref={fbBtn} label={fb ? `Feedback: ${fb === "good" ? "good response" : "bad response"}` : "Feedback"} tip="Feedback" on={!!fb}>
  {fb === "good" ? <ThumbsUp size={16} strokeWidth={1.5} /> : fb === "bad" ? <ThumbsDown size={16} strokeWidth={1.5} /> : <ThumbsBoth />}
  </ActBtn>
- </DropdownMenuTrigger>
- <DropdownMenuContent align="start" sideOffset={6} className="min-w-[180px]">
- <DropdownMenuItem onSelect={() => setFb((v) => (v === "good" ? null : "good"))}>
- <ThumbsUp size={16} strokeWidth={1.5} className="mr-2" aria-hidden="true" /><span className="flex-1">Good response</span>{fb === "good" && <Check size={14} className="ml-2" aria-hidden="true" />}
- </DropdownMenuItem>
- <DropdownMenuItem onSelect={() => { if (fb === "bad") { setFb(null); return; } setFb("bad"); window.setTimeout(() => setFbOpen(true), 0); }}>
- <ThumbsDown size={16} strokeWidth={1.5} className="mr-2" aria-hidden="true" /><span className="flex-1">Bad response</span>{fb === "bad" && <Check size={14} className="ml-2" aria-hidden="true" />}
- </DropdownMenuItem>
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuTrigger>
+ <LukaMenuContent align="start">
+ <LukaMenuItem icon={<ThumbsUp />} title="Good response" checked={fb === "good"} onSelect={() => setFb((v) => (v === "good" ? null : "good"))} />
+ <LukaMenuItem icon={<ThumbsDown />} title="Bad response" checked={fb === "bad"} onSelect={() => { if (fb === "bad") { setFb(null); return; } setFb("bad"); window.setTimeout(() => setFbOpen(true), 0); }} />
+ </LukaMenuContent>
+ </LukaMenu>
  </span>
  </PopoverPrimitive.Anchor>
- <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={16} className="la-usage-pop la-act-pop" aria-label="What was wrong? (optional)"
+ <LukaPopoverContent side="bottom" align="start" className="la-act-pop" aria-label="What was wrong? (optional)"
  onCloseAutoFocus={(e) => { e.preventDefault(); fbBtn.current?.focus(); }}>
  <form className="la-act-pop-row" onSubmit={(e) => { e.preventDefault(); setFbOpen(false); setFbNote(""); }}>
  <input autoFocus className="la-act-pop-input" value={fbNote} onChange={(e) => setFbNote(e.target.value)} placeholder="What was wrong? (optional)" aria-label="What was wrong? (optional)" />
  <button type="submit" className="la-act-pop-send">Send</button>
  </form>
- </PopoverPrimitive.Content>
- </PopoverPrimitive.Portal>
+ </LukaPopoverContent>
  </PopoverPrimitive.Root>
  <ActBtn label={speaking ? "Stop reading" : "Read aloud"} tip={speaking ? "Stop" : "Read aloud"} on={speaking} onClick={speak} aria-pressed={speaking}>
  {speaking ? <Square size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
@@ -987,8 +971,7 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  <PopoverPrimitive.Trigger asChild>
  <ActBtn label="Report a problem" on={bugOpen}><ReportIcon size={16} strokeWidth={1.5} /></ActBtn>
  </PopoverPrimitive.Trigger>
- <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="bottom" align="start" sideOffset={6} collisionPadding={16} className="la-usage-pop la-act-pop" aria-label="Report a problem">
+ <LukaPopoverContent side="bottom" align="start" className="la-act-pop" aria-label="Report a problem">
  {bugSent ? (
  <p className="la-act-pop-done" role="status">Thanks, we'll look into it.</p>
  ) : (
@@ -1000,8 +983,7 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  </div>
  </form>
  )}
- </PopoverPrimitive.Content>
- </PopoverPrimitive.Portal>
+ </LukaPopoverContent>
  </PopoverPrimitive.Root>
  </div>
  );
@@ -1035,10 +1017,9 @@ const ShareThread = ({ threadName }: { threadName: string }) => {
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Share thread</p></TooltipContent>
  </Tooltip>
- <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="bottom" align="end" sideOffset={6} collisionPadding={16} className="la-usage-pop la-share-pop" aria-label="Share thread">
- <div className="la-share-field">
- <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+ <LukaPopoverContent side="bottom" align="end" className="la-share-pop" aria-label="Share thread">
+ <div className="la-menu-search">
+ <Search size={14} strokeWidth={1.5} aria-hidden="true" />
  <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add people from your firm" aria-label="Add people from your firm"
  onKeyDown={(e) => { if (e.key === "Enter" && matches[0]) { e.preventDefault(); add(matches[0].name); } }} />
  </div>
@@ -1046,34 +1027,28 @@ const ShareThread = ({ threadName }: { threadName: string }) => {
  <ul className="la-share-list is-results" aria-label="People in your firm">
  {matches.map((p) => (
  <li key={p.name}>
- <button type="button" className="la-share-row is-add" onClick={() => add(p.name)}>
- <span className="la-share-av" aria-hidden="true">{initials(p.name)}</span>
- <span className="la-share-txt"><span className="la-share-name">{p.name}</span><span className="la-share-mail">{p.email}</span></span>
+ <button type="button" className="la-menu-row is-two la-share-row is-add" onClick={() => add(p.name)}>
+ <LukaMenuRowBody lead={<span className="la-share-av" aria-hidden="true">{initials(p.name)}</span>} title={p.name} sub={p.email} />
  </button>
  </li>
  ))}
  </ul>
  )}
- <p className="la-share-label">People with access</p>
+ <p className="la-menu-label">People with access</p>
  <ul className="la-share-list" aria-label="People with access">
- <li className="la-share-row">
- <span className="la-share-av" aria-hidden="true">{DEMO_USER_FIRST_NAME[0]}</span>
- <span className="la-share-txt"><span className="la-share-name">{DEMO_USER_FIRST_NAME} (you)</span></span>
- <span className="la-share-role">Owner</span>
+ <li className="la-menu-row la-share-row">
+ <LukaMenuRowBody lead={<span className="la-share-av" aria-hidden="true">{DEMO_USER_FIRST_NAME[0]}</span>} title={`${DEMO_USER_FIRST_NAME} (you)`} hint="Owner" />
  </li>
  {people.map((n) => (
- <li key={n} className="la-share-row">
- <span className="la-share-av" aria-hidden="true">{initials(n)}</span>
- <span className="la-share-txt"><span className="la-share-name">{n}</span></span>
- <span className="la-share-role">Can view</span>
+ <li key={n} className="la-menu-row la-share-row">
+ <LukaMenuRowBody lead={<span className="la-share-av" aria-hidden="true">{initials(n)}</span>} title={n} hint="Can view" />
  </li>
  ))}
  </ul>
  <div className="la-share-foot">
  <button type="button" className="la-share-copy" onClick={copyLink}><Link2 size={16} strokeWidth={1.5} aria-hidden="true" />Copy link</button>
  </div>
- </PopoverPrimitive.Content>
- </PopoverPrimitive.Portal>
+ </LukaPopoverContent>
  </PopoverPrimitive.Root>
  );
 };
@@ -2713,8 +2688,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const renderUsagePopover = (trigger: React.ReactNode) => (
    <PopoverPrimitive.Root open={usageOpen} onOpenChange={setUsageOpen}>
      <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
-     <PopoverPrimitive.Portal>
-       <PopoverPrimitive.Content side="top" align="start" alignOffset={-8} sideOffset={8} collisionPadding={16} className="la-usage-pop" aria-label="Credit usage">
+       <LukaPopoverContent side="top" align="start" alignOffset={-8} sideOffset={8} className="la-usage-pop" aria-label="Credit usage">
          <div className="la-usage-pop-head">
            <span className="la-usage-pop-title">Firm credits</span>
            <span className="la-usage-pop-sub">{USED_CREDITS.toLocaleString("en-US")} of {MONTHLY_CREDITS.toLocaleString("en-US")} used, resets {CREDITS_RESET}</span>
@@ -2733,8 +2707,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
              View details
            </button>
          </div>
-       </PopoverPrimitive.Content>
-     </PopoverPrimitive.Portal>
+       </LukaPopoverContent>
    </PopoverPrimitive.Root>
  );
  useEffect(() => {
@@ -3521,8 +3494,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Usage: {usageToday}% of today's limit</p></TooltipContent>}
  </Tooltip>
- <PopoverPrimitive.Portal>
- <PopoverPrimitive.Content side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} collisionPadding={16} className="la-usage-mini" aria-label="Usage limits">
+ <LukaPopoverContent side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} className="la-usage-mini" aria-label="Usage limits">
  <div className="la-usage-mini-head">
  <span className="la-usage-mini-title">Your usage limits · Firm</span>
  <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }, usageTriggerRef.current); }}>
@@ -3538,8 +3510,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-usage-mini-bar" role="meter" aria-label={`${l.label}, ${l.reset.toLowerCase()}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={l.pct}><span style={{ width: `${l.pct}%` }} /></span>
  </div>
  ))}
- </PopoverPrimitive.Content>
- </PopoverPrimitive.Portal>
+ </LukaPopoverContent>
  </PopoverPrimitive.Root>
  );
  // Frame: Settings on the far left, Usage on the far right (the collapsed menu stacks them: Settings above Usage)
@@ -3608,25 +3579,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
  // Mode switch B: one compact selector (current mode name + chevron); the menu gives each mode's definition
  const renderModePick = () => (
- <DropdownMenu>
- <DropdownMenuTrigger asChild>
+ <LukaMenu>
+ <LukaMenuTrigger asChild>
  <button type="button" className="la-mode-pick" aria-label={`Mode: ${MODE_SHORT[activeTab === "workspace" ? "workspace" : "threads"]}`}>
  <span>{MODE_SHORT[activeTab === "workspace" ? "workspace" : "threads"]}</span>
  <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
  </button>
- </DropdownMenuTrigger>
- <DropdownMenuContent align="start" sideOffset={6} className="la-mode-menu w-[264px]">
+ </LukaMenuTrigger>
+ <LukaMenuContent align="start" className="la-mode-menu">
  {MODE_TABS.map(({ id }) => (
- <DropdownMenuItem key={id} className="la-mode-item" onSelect={() => switchTab(id)}>
- <span className="la-mode-item-txt">
- <span className="la-mode-item-title">{MODE_SHORT[id]}</span>
- <span className="la-mode-item-def">{MODE_DEF[id]}</span>
- </span>
- {activeTab === id && <Check size={16} strokeWidth={1.5} className="ml-2 shrink-0" aria-label="Current mode" />}
- </DropdownMenuItem>
+ <LukaMenuItem key={id} title={MODE_SHORT[id]} sub={MODE_DEF[id]} checked={activeTab === id} onSelect={() => switchTab(id)} />
  ))}
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuContent>
+ </LukaMenu>
  );
  // Collapsed: only the active mode's icon. In the threads strip a click opens the sidebar; in the workspace strip it switches to Threads
  const renderModeOne = (where: "fly" | "ws") => {
@@ -3666,42 +3631,34 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Search</p></TooltipContent>
  </Tooltip>
- <DropdownMenu>
+ <LukaMenu>
  <Tooltip>
  <TooltipTrigger asChild>
- <DropdownMenuTrigger asChild>
+ <LukaMenuTrigger asChild>
  <button ref={railFilterBtnRef} type="button" className="la-icon-btn la-filter-btn" aria-label={railFilterOn ? "Filter chats (filters on)" : "Filter chats"}>
  <ListFilter size={18} strokeWidth={1.5} />
  {railFilterOn && <span className="la-filter-dot" aria-hidden="true" />}
  </button>
- </DropdownMenuTrigger>
+ </LukaMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Filter</p></TooltipContent>
  </Tooltip>
- <DropdownMenuContent align="end" sideOffset={6} className="min-w-[200px]">
+ <LukaMenuContent align="end">
  {([7, 30] as const).map((d) => (
- <DropdownMenuItem key={d} onSelect={() => setRailRange((v) => (v === d ? null : d))}>
- <span className="flex-1 truncate">Last {d} days</span>
- {railRange === d && <Check size={16} strokeWidth={1.5} className="ml-2 shrink-0" />}
- </DropdownMenuItem>
+ <LukaMenuItem key={d} title={`Last ${d} days`} checked={railRange === d} onSelect={() => setRailRange((v) => (v === d ? null : d))} />
  ))}
- <DropdownMenuSub>
- <DropdownMenuSubTrigger><span className="flex-1 truncate">By client</span></DropdownMenuSubTrigger>
- <DropdownMenuSubContent sideOffset={6} className="min-w-[200px]">
+ <LukaMenuSub>
+ <LukaMenuSubTrigger title="By client" />
+ <LukaMenuSubContent>
  {railClients.map((c) => (
- <DropdownMenuItem key={c} onSelect={() => setRailClient((v) => (v === c ? null : c))}>
- <span className="flex-1 truncate">{c}</span>
- {railClient === c && <Check size={16} strokeWidth={1.5} className="ml-2 shrink-0" />}
- </DropdownMenuItem>
+ <LukaMenuItem key={c} title={c} checked={railClient === c} onSelect={() => setRailClient((v) => (v === c ? null : c))} />
  ))}
- </DropdownMenuSubContent>
- </DropdownMenuSub>
- <DropdownMenuSeparator />
- <DropdownMenuItem disabled={!railFilterOn} onSelect={clearRailFilters}>
- <span className="flex-1 truncate">Clear filters</span>
- </DropdownMenuItem>
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuSubContent>
+ </LukaMenuSub>
+ <LukaMenuSeparator />
+ <LukaMenuItem title="Clear filters" disabled={!railFilterOn} onSelect={clearRailFilters} />
+ </LukaMenuContent>
+ </LukaMenu>
  </>);
  const renderRailFind = () => (
  <AnimatePresence initial={false}>
@@ -3927,10 +3884,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ref={(el: HTMLDivElement | null) => { if (el && engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus(); }}
  aria-label={engMenu === "client" ? "Choose client" : `Choose engagement for ${sel?.client ?? ""}`}
  style={engMenu === "engagement" && crumbEngRef.current ? { left: crumbEngRef.current.offsetLeft } : undefined}
- initial={{ opacity: 0, y: -4 }}
- animate={{ opacity: 1, y: 0 }}
- exit={{ opacity: 0, y: -4 }}
- transition={{ duration: reduceMotion ? 0 : 0.15, ease: [0.2, 0, 0, 1] }}
+ {...lukaMenuMotion(reduceMotion)}
  onKeyDown={(e) => {
  if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -4563,60 +4517,53 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
  </Tooltip>
  ) : (
- <DropdownMenu>
+ <LukaMenu>
  <Tooltip>
  <TooltipTrigger asChild>
- <DropdownMenuTrigger asChild>
+ <LukaMenuTrigger asChild>
  <button type="button" className="la-icon-btn" aria-label="Show preview">
  <PanelRight size={16} strokeWidth={1.5} />
  </button>
- </DropdownMenuTrigger>
+ </LukaMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
  </Tooltip>
- <DropdownMenuContent align="end" className="la-file-ver-menu la-file-pick-menu">
+ <LukaMenuContent align="end" className="la-file-pick-menu">
  {threadFiles.map((file) => {
  const ver = lastViewedFile?.name === file.name ? lastViewedFile.version : 0;
  return (
- <DropdownMenuItem key={file.name} onSelect={() => reopenFile(file)}>
- {/\.xlsx?$/i.test(file.name) ? <FileSpreadsheet size={16} strokeWidth={1.5} /> : <FileText size={16} strokeWidth={1.5} />}
- <span className="la-pick-name">{file.name}</span>
- <span className="la-menu-hint">{versionsOf(file)[ver]}</span>
- </DropdownMenuItem>
+ <LukaMenuItem key={file.name} icon={/\.xlsx?$/i.test(file.name) ? <FileSpreadsheet /> : <FileText />} title={file.name} hint={versionsOf(file)[ver]} onSelect={() => reopenFile(file)} />
  );
  })}
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuContent>
+ </LukaMenu>
  )
  )}
  {/* Frame: the thread group (Share · ⋯), a divider, then the window group (floats over the spacer) */}
  {!LUKA_EXTRAS && (
  <div className="la-bar-acts">
  {shareOn && activeTab === "threads" && openThreadInfo && <ShareThread threadName={openThreadInfo.name} />}
- <DropdownMenu>
+ <LukaMenu>
  <Tooltip>
  <TooltipTrigger asChild>
- <DropdownMenuTrigger asChild>
+ <LukaMenuTrigger asChild>
  <button type="button" className="la-icon-btn" aria-label="More"><Ellipsis size={18} strokeWidth={1.5} /></button>
- </DropdownMenuTrigger>
+ </LukaMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>More</p></TooltipContent>
  </Tooltip>
- <DropdownMenuContent align="end" sideOffset={6} className="la-file-ver-menu la-more-menu min-w-[200px]">
+ <LukaMenuContent align="end" className="la-more-menu">
  {!standalone && (
- <DropdownMenuItem onSelect={handleOpenNewWindow}><SquareArrowOutUpRight size={16} strokeWidth={1.5} aria-hidden="true" /><span className="flex-1">Open in new window</span></DropdownMenuItem>
+ <LukaMenuItem icon={<SquareArrowOutUpRight />} title="Open in new window" onSelect={handleOpenNewWindow} />
  )}
  {railThread && activeTab === "threads" && (<>
- <DropdownMenuItem onSelect={startMenuRename}><Pencil size={16} strokeWidth={1.5} aria-hidden="true" /><span className="flex-1">Rename</span></DropdownMenuItem>
- <DropdownMenuItem onSelect={toggleOpenThreadPin}>
- {openPinIdx >= 0 ? <PinOff size={16} strokeWidth={1.5} aria-hidden="true" /> : <Pin size={16} strokeWidth={1.5} aria-hidden="true" />}
- <span className="flex-1">{openPinIdx >= 0 ? "Unpin" : "Pin"}</span>
- </DropdownMenuItem>
- <DropdownMenuSeparator />
- <DropdownMenuItem className="la-menu-danger" onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)}><Trash2 size={16} strokeWidth={1.5} aria-hidden="true" /><span className="flex-1">Delete</span></DropdownMenuItem>
+ <LukaMenuItem icon={<Pencil />} title="Rename" onSelect={startMenuRename} />
+ <LukaMenuItem icon={openPinIdx >= 0 ? <PinOff /> : <Pin />} title={openPinIdx >= 0 ? "Unpin" : "Pin"} onSelect={toggleOpenThreadPin} />
+ <LukaMenuSeparator />
+ <LukaMenuItem danger icon={<Trash2 />} title="Delete" onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)} />
  </>)}
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuContent>
+ </LukaMenu>
  <span className="la-bar-div" aria-hidden="true" />
  </div>
  )}
@@ -5780,127 +5727,29 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const plusTray = (
  <AnimatePresence>
  {showPlusTray && (
- <motion.div
- initial={{ opacity: 0, y: 6, scale: 0.96 }}
- animate={{ opacity: 1, y: 0, scale: 1 }}
- exit={{ opacity: 0, y: 6, scale: 0.96 }}
- transition={{ type: "spring", damping: 24, stiffness: 400 }}
- style={{
- position: "absolute",
- bottom: "calc(100% + 8px)",
- left: 0,
- width: 280,
- background: "hsl(var(--card))",
- border: "1px solid hsl(var(--border))",
- borderRadius: 12,
- boxShadow: "0 8px 32px -8px hsla(220, 40%, 20%, 0.18), 0 2px 8px -2px hsla(220, 40%, 20%, 0.08)",
- zIndex: 100,
- overflow: "hidden",
- }}
- >
+ <motion.div className="la-menu la-attach-menu" {...lukaMenuMotion(reduceMotion, "below")}>
  {/* Upload & Repository */}
- <div style={{ padding: "6px 0" }}>
- <motion.button
+ <button
+ type="button"
+ className="la-menu-row is-two"
  // Demo: attaches the October bank statement
  onClick={() => { const f = "Bank statement – October 2026.pdf"; setComposerRefs((r) => (r.includes(f) ? r : [...r, f])); setShowPlusTray(false); inputRef.current?.focus(); }}
- whileHover={{ backgroundColor: "hsl(var(--muted) / 0.5)" }}
- style={{
- width: "100%", display: "flex", alignItems: "center", gap: 10,
- padding: "10px 14px", fontSize: 13, fontWeight: 500,
- color: "hsl(var(--foreground))", background: "transparent",
- border: "none", cursor: "pointer", transition: "background 0.15s",
- }}
  >
- <div style={{
- width: 32, height: 32, borderRadius: 8,
- display: "flex", alignItems: "center", justifyContent: "center",
- background: "hsl(207 71% 38% / 0.08)",
- color: "hsl(207 71% 31%)",
- }}>
- <Upload size={16} strokeWidth={2} />
+ <LukaMenuRowBody icon={<Upload />} title="Upload from Computer" sub="PDF, Excel, CSV, Images" />
+ </button>
+ <button type="button" className="la-menu-row is-two">
+ <LukaMenuRowBody icon={<GitBranch />} title="Pull from Repository" sub="Drop previous years files" />
+ </button>
+ <div className="la-menu-div" role="presentation" />
+ <div className="la-menu-label">
+ <span>Available connectors</span>
+ <span className="la-menu-count">{availableConnectors.length}</span>
  </div>
- <div style={{ textAlign: "left" }}>
- <div style={{ fontWeight: 600, fontSize: 13 }}>Upload from Computer</div>
- <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 1 }}>PDF, Excel, CSV, Images</div>
- </div>
- </motion.button>
- <motion.button
- whileHover={{ backgroundColor: "hsl(var(--muted) / 0.5)" }}
- style={{
- width: "100%", display: "flex", alignItems: "center", gap: 10,
- padding: "10px 14px", fontSize: 13, fontWeight: 500,
- color: "hsl(var(--foreground))", background: "transparent",
- border: "none", cursor: "pointer", transition: "background 0.15s",
- }}
- >
- <div style={{
- width: 32, height: 32, borderRadius: 8,
- display: "flex", alignItems: "center", justifyContent: "center",
- background: "hsl(270 60% 55% / 0.08)",
- color: "hsl(270 60% 50%)",
- }}>
- <GitBranch size={16} strokeWidth={2} />
- </div>
- <div style={{ textAlign: "left" }}>
- <div style={{ fontWeight: 600, fontSize: 13 }}>Pull from Repository</div>
- <div style={{ fontSize: 11, color: "hsl(var(--muted-foreground))", marginTop: 1 }}>Drop previous years files</div>
- </div>
- </motion.button>
- </div>
-
- {/* Divider */}
- <div style={{ height: 1, background: "hsl(var(--border) / 0.6)", margin: "0 12px" }} />
-
- {/* Available Connectors Header */}
- <div style={{
- padding: "10px 14px 6px",
- display: "flex", alignItems: "center", justifyContent: "space-between",
- }}>
- <span style={{ fontSize: 11, fontWeight: 600, color: "hsl(var(--muted-foreground))", textTransform: "uppercase", letterSpacing: "0.05em" }}>
- Available Connectors
- </span>
- <span style={{
- fontSize: 10, fontWeight: 600,
- padding: "2px 7px", borderRadius: 10,
- background: "hsl(207 71% 38% / 0.1)",
- color: "hsl(207 71% 31%)",
- }}>
- {availableConnectors.length}
- </span>
- </div>
-
- {/* Connector List */}
- <div style={{ padding: "2px 0 8px", maxHeight: 200, overflowY: "auto", scrollbarWidth: "none" }}>
+ <div className="la-attach-list">
  {availableConnectors.map((connector) => (
- <motion.button
- key={connector.id}
- whileHover={{ backgroundColor: "hsl(var(--muted) / 0.4)" }}
- onClick={() => handleConnectConnector(connector.id)}
- style={{
- width: "100%", display: "flex", alignItems: "center", gap: 10,
- padding: "8px 14px", fontSize: 13, fontWeight: 400,
- color: "hsl(var(--foreground))", background: "transparent",
- border: "none", cursor: "pointer", transition: "background 0.15s",
- }}
- >
- <div style={{
- width: 28, height: 28, borderRadius: 7,
- display: "flex", alignItems: "center", justifyContent: "center",
- background: `${connector.color}14`,
- border: `1px solid ${connector.color}20`,
- }}>
- <Globe size={14} style={{ color: connector.color }} />
- </div>
- <span style={{ flex: 1, textAlign: "left" }}>{connector.name}</span>
- <span style={{
- fontSize: 10, fontWeight: 500,
- padding: "3px 8px", borderRadius: 6,
- background: "hsl(var(--muted) / 0.6)",
- color: "hsl(var(--muted-foreground))",
- }}>
- Connect
- </span>
- </motion.button>
+ <button key={connector.id} type="button" className="la-menu-row" onClick={() => handleConnectConnector(connector.id)}>
+ <LukaMenuRowBody icon={<Globe />} title={connector.name} action={<span className="la-menu-act">Connect</span>} />
+ </button>
  ))}
  </div>
  </motion.div>
@@ -6370,36 +6219,28 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{filePreview.name}</p></TooltipContent>
  </Tooltip>
  <div className="la-file-sub">
- <DropdownMenu>
- <DropdownMenuTrigger asChild>
+ <LukaMenu>
+ <LukaMenuTrigger asChild>
  <button type="button" className="la-file-ver" aria-label={`Version: ${versionText(filePreview, filePreview.version)}. Choose version`}>
  {LUKA_EXTRAS ? versionText(filePreview, filePreview.version) : fpVersions[filePreview.version]?.replace(/^Version\s*/i, "v")}
  <ChevronDown size={14} strokeWidth={1.5} />
  </button>
- </DropdownMenuTrigger>
- <DropdownMenuContent align="start" className="la-file-ver-menu">
+ </LukaMenuTrigger>
+ <LukaMenuContent align="start" className="la-ver-menu">
  {fpVersions.map((v, vi) => (
- <DropdownMenuItem key={v} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))}>
- <span className="flex-1">{versionText(filePreview, vi)}</span>
- {vi === filePreview.version && <Check size={16} strokeWidth={1.75} />}
- </DropdownMenuItem>
+ <LukaMenuItem key={v} title={versionText(filePreview, vi)} checked={vi === filePreview.version} onSelect={() => setFilePreview((fp) => (fp ? { ...fp, version: vi } : fp))} />
  ))}
  {/* Frame: the thread's other files (uploaded and generated, newest first); picking one opens it */}
  {!LUKA_EXTRAS && threadFiles.some((f) => f.name !== filePreview.name) && (<>
- <DropdownMenuSeparator />
- <DropdownMenuLabel className="la-menu-label">Other files in this thread</DropdownMenuLabel>
+ <LukaMenuSeparator />
+ <LukaMenuLabel>Other files in this thread</LukaMenuLabel>
  {[...threadFiles].reverse().filter((f) => f.name !== filePreview.name).map((f) => (
- <DropdownMenuItem key={f.name} className="la-menu-file" onSelect={() => reopenFile(f)}>
- {f.source === "luka" ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <FileText size={16} strokeWidth={1.5} aria-hidden="true" />}
- <span className="la-menu-file-txt">
- <span className="la-pick-name">{f.name}</span>
- <span className="la-menu-hint">{f.source === "luka" ? "Generated by Luka" : "Uploaded"} · {versionsOf(f)[0]}</span>
- </span>
- </DropdownMenuItem>
+ <LukaMenuItem key={f.name} icon={f.source === "luka" ? <FileSpreadsheet /> : <FileText />} title={f.name}
+ sub={`${f.source === "luka" ? "Generated by Luka" : "Uploaded"} · ${versionsOf(f)[0]}`} onSelect={() => reopenFile(f)} />
  ))}
  </>)}
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuContent>
+ </LukaMenu>
  {fpEditable ? (
  wpDirty && (
  <span className="la-file-dirty">
@@ -6423,34 +6264,33 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  </div>
  <div className="la-file-actions">
- <DropdownMenu>
+ <LukaMenu>
  <Tooltip>
  <TooltipTrigger asChild>
- <DropdownMenuTrigger asChild>
+ <LukaMenuTrigger asChild>
  <button type="button" className="la-btn-sec" aria-label={LUKA_EXTRAS ? "Download" : "Download as PDF or Excel"}>
  <Download size={16} strokeWidth={1.5} /><span className="la-btn-txt">Download</span>
  <ChevronDown size={14} strokeWidth={1.5} className="la-btn-caret" />
  </button>
- </DropdownMenuTrigger>
+ </LukaMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip la-tip-compact"><p>Download</p></TooltipContent>
  </Tooltip>
- <DropdownMenuContent align="end" className="la-file-ver-menu">
+ <LukaMenuContent align="end">
  {([
  { label: "PDF", ext: "pdf", icon: FileText },
  { label: "Excel", ext: "xlsx", icon: FileSpreadsheet },
  ] as const).map(({ label, ext, icon: Icon }) => (
- <DropdownMenuItem
+ <LukaMenuItem
  key={ext}
+ icon={<Icon />}
+ title={label}
+ hint={`.${ext}`}
  onSelect={() => toast("Download started", { description: `${filePreview.name.replace(/\.(pdf|xlsx)$/i, "")}.${ext} · ${fpVersions[filePreview.version]}` })}
- >
- <Icon size={16} strokeWidth={1.5} />
- <span className="flex-1">{label}</span>
- <span className="la-menu-hint">.{ext}</span>
- </DropdownMenuItem>
+ />
  ))}
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuContent>
+ </LukaMenu>
  {(() => {
  const saveKey = `${filePreview.name}|${fpVersions[filePreview.version]}`;
  const saved = !!savedFiles[saveKey];
@@ -6582,27 +6422,25 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ],
  },
  ] as { label: string; icon: typeof Bold; items: { label: string; icon?: typeof Bold; hint?: string; swatch?: string; run: () => void }[] }[]).map((group) => (
- <DropdownMenu key={group.label}>
+ <LukaMenu key={group.label}>
  <Tooltip>
  <TooltipTrigger asChild>
- <DropdownMenuTrigger asChild disabled={!wpSel}>
+ <LukaMenuTrigger asChild disabled={!wpSel}>
  <button type="button" className="la-qe-btn" aria-label={group.label} disabled={!wpSel}>
  <group.icon size={16} strokeWidth={1.75} />
  </button>
- </DropdownMenuTrigger>
+ </LukaMenuTrigger>
  </TooltipTrigger>
  <TooltipContent side="top" sideOffset={8} className="la-tooltip"><p>{group.label}</p></TooltipContent>
  </Tooltip>
- <DropdownMenuContent side="top" align="center" sideOffset={8} className="la-file-ver-menu" onCloseAutoFocus={(e) => e.preventDefault()}>
+ <LukaMenuContent side="top" align="center" sideOffset={8} onCloseAutoFocus={(e) => e.preventDefault()}>
  {group.items.map((it) => (
- <DropdownMenuItem key={it.label} onSelect={it.run}>
- {it.icon ? <it.icon size={16} strokeWidth={1.5} /> : it.swatch ? <span className="la-swatch" style={{ background: it.swatch }} aria-hidden="true" /> : null}
- <span className="flex-1">{it.label}</span>
- {it.hint && <span className="la-menu-hint">{it.hint}</span>}
- </DropdownMenuItem>
+ <LukaMenuItem key={it.label} icon={it.icon ? <it.icon /> : undefined}
+ lead={!it.icon && it.swatch ? <span className="la-swatch" style={{ background: it.swatch }} aria-hidden="true" /> : undefined}
+ title={it.label} hint={it.hint} onSelect={it.run} />
  ))}
- </DropdownMenuContent>
- </DropdownMenu>
+ </LukaMenuContent>
+ </LukaMenu>
  ))}
  <Tooltip>
  <TooltipTrigger asChild>
