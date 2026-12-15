@@ -80,8 +80,6 @@ import {
  Flag,
  Share,
  Link2,
- Ellipsis,
- PinOff,
  Trash2,
  MessageSquareWarning,
  CircleAlert,
@@ -137,11 +135,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
-import { Input } from "@/components/ui/input";
 import { LukaMenu, LukaMenuTrigger, LukaMenuContent, LukaMenuItem, LukaMenuSub, LukaMenuSubTrigger, LukaMenuSubContent, LukaMenuSeparator, LukaMenuLabel, LukaPopoverContent, LukaMenuRowBody, lukaMenuMotion } from "@/components/luka/LukaMenu";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from "@/components/ui/alert-dialog";
-import { buttonVariants } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 /* ── Interfaces (preserved from design system for backward compat) ── */
@@ -420,6 +414,8 @@ const SEARCH_ACTIONS: LukaSearchAction[] = [
  { id: "new-thread", title: "New thread", icon: "thread" },
  { id: "new-workspace", title: "New workspace", icon: "workspace" },
 ];
+const IS_MAC = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
+const EXPAND_KEY = IS_MAC ? "⇧⌘\\" : "Shift+Ctrl+\\";
 const SEARCH_KEY = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
 SEED_CONVOS[TB_THREAD_ID] = [
  { role: "user", text: "Map the trial balance to the financial statements" },
@@ -2592,6 +2588,31 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const handleMinimize = useCallback(() => {
  setIsMinimized((prev) => !prev);
  }, []);
+ /* Frame: Expand/Restore. Click toggles as before; hovering 300ms (or ↓ with focus) opens a small menu:
+ Expand/Restore ⇧⌘\, then Open in new window. It stays open while the pointer is on the icon or the menu
+ and closes 200ms after it leaves both. ⇧⌘\ / Shift+Ctrl+\ toggles Expand/Restore anywhere in Luka. */
+ const [expandMenuOpen, setExpandMenuOpen] = useState(false);
+ const expandHoverOpened = useRef(false);
+ const expandTimer = useRef<number | null>(null);
+ // After a click the icon can move under the pointer (Luka resizes): no hover-open until the pointer leaves it
+ const expandHoverMuted = useRef(false);
+ const clearExpandTimer = () => { if (expandTimer.current) { window.clearTimeout(expandTimer.current); expandTimer.current = null; } };
+ const expandHoverIn = () => {
+ clearExpandTimer();
+ if (expandMenuOpen || expandHoverMuted.current) return;
+ expandTimer.current = window.setTimeout(() => {
+ expandHoverOpened.current = true;
+ // Opened by hover: hand focus back to where it was (typing in the composer isn't interrupted)
+ const prev = document.activeElement as HTMLElement | null;
+ setExpandMenuOpen(true);
+ window.requestAnimationFrame(() => window.requestAnimationFrame(() => { if (prev && prev !== document.body && prev.isConnected) prev.focus({ preventScroll: true }); }));
+ }, 300);
+ };
+ const expandHoverOut = () => {
+ clearExpandTimer();
+ expandTimer.current = window.setTimeout(() => setExpandMenuOpen(false), expandMenuOpen ? 200 : 0);
+ };
+ useEffect(() => () => clearExpandTimer(), []);
  // Dismissed tile stays hidden until the header Luka button restores the panel
  const [tileDismissed, setTileDismissed] = useState(false);
 
@@ -3349,32 +3370,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  requestAnimationFrame(() => inputRef.current?.focus());
  }, []);
 
- // ⋯ More (frame top bar): rename, pin/unpin and delete the open thread
- const [renameOpen, setRenameOpen] = useState(false);
- const [renameDraft, setRenameDraft] = useState("");
- const [deleteOpen, setDeleteOpen] = useState(false);
- const openPinIdx = railThread ? pinnedThreads.findIndex((t) => t.id === railThread.id) : -1;
- const toggleOpenThreadPin = () => {
- if (!railThread) return;
- if (openPinIdx >= 0) { unpinThread(openPinIdx); return; }
- const i = recentThreads.findIndex((t) => t.id === railThread.id);
- if (i >= 0) pinThread(i);
- };
- const startMenuRename = () => { if (!railThread) return; setRenameDraft(railThread.name); window.setTimeout(() => setRenameOpen(true), 0); };
- const saveMenuRename = () => {
- const name = renameDraft.trim();
- if (railThread && name && name !== railThread.name) renameThread(railThread.id, name);
- setRenameOpen(false);
- };
- const deleteOpenThread = () => {
- if (!railThread) return;
- const id = railThread.id;
- handleNewThread();
- setPinnedThreads((l) => l.filter((t) => t.id !== id));
- setRecentThreads((l) => l.filter((t) => t.id !== id));
- setDeleteOpen(false);
- toast("Thread deleted", { duration: 2000 });
- };
 
  const flyListRef = useRef<HTMLDivElement>(null);
  const jumpToSection = (sec: "pinned" | "recents") => {
@@ -3593,6 +3588,70 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const openSearch = (opener?: HTMLElement | null) => {
  searchOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
  setSearchOpen(true);
+ };
+ // ⇧⌘\ / Shift+Ctrl+\ toggles Expand/Restore (frame build; not in Workspaces, where Luka is always expanded)
+ useEffect(() => {
+ if (LUKA_EXTRAS || !open || standalone || activeTab === "workspace") return;
+ const onKey = (e: KeyboardEvent) => {
+ if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.code !== "Backslash") return;
+ e.preventDefault();
+ handleFullscreen();
+ };
+ window.addEventListener("keydown", onKey);
+ return () => window.removeEventListener("keydown", onKey);
+ }, [open, standalone, activeTab, handleFullscreen]);
+ // Esc closes a hover-opened menu (focus stays where it was, so the menu's own Esc can't see it)
+ useEffect(() => {
+ if (!expandMenuOpen) return;
+ const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.stopPropagation(); setExpandMenuOpen(false); } };
+ window.addEventListener("keydown", onKey, true);
+ return () => window.removeEventListener("keydown", onKey, true);
+ }, [expandMenuOpen]);
+ const renderExpandControl = () => {
+ const inWs = activeTab === "workspace";
+ const label = inWs ? "Expand disabled in workspace" : isFullscreen ? "Restore Luka" : "Expand Luka";
+ return (
+ <LukaMenu modal={false} open={expandMenuOpen} onOpenChange={(o) => { clearExpandTimer(); if (o) expandHoverOpened.current = false; setExpandMenuOpen(o); }}>
+ <LukaMenuTrigger asChild>
+ <button
+ type="button"
+ className={cn("la-icon-btn", isFullscreen && "is-on")}
+ aria-pressed={isFullscreen}
+ aria-label={label}
+ aria-keyshortcuts={inWs ? undefined : "Meta+Shift+Backslash Control+Shift+Backslash"}
+ // Click keeps its job (expand / restore); only hover or ↓ opens the menu
+ onPointerDown={(e) => e.preventDefault()}
+ onClick={() => { clearExpandTimer(); expandHoverMuted.current = true; setExpandMenuOpen(false); if (!inWs) handleFullscreen(); }}
+ onKeyDown={(e) => {
+ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpandMenuOpen(false); if (!inWs) handleFullscreen(); }
+ }}
+ onPointerEnter={expandHoverIn}
+ onPointerLeave={() => { expandHoverMuted.current = false; expandHoverOut(); }}
+ >
+ {isFullscreen ? <Minimize2 size={20} strokeWidth={1.5} /> : <Maximize2 size={20} strokeWidth={1.5} />}
+ </button>
+ </LukaMenuTrigger>
+ <LukaMenuContent
+ align="end"
+ className="la-expand-menu"
+ onPointerEnter={clearExpandTimer}
+ onPointerLeave={expandHoverOut}
+ // Opened by hover, focus stays outside the menu: that alone doesn't close it (the pointer does)
+ onFocusOutside={(e) => { if (expandHoverOpened.current) e.preventDefault(); }}
+ onCloseAutoFocus={(e) => { if (expandHoverOpened.current) e.preventDefault(); expandHoverOpened.current = false; }}
+ >
+ <LukaMenuItem
+ icon={isFullscreen ? <Minimize2 /> : <Maximize2 />}
+ title={isFullscreen ? "Restore" : "Expand"}
+ hint={EXPAND_KEY}
+ disabled={inWs}
+ onSelect={handleFullscreen}
+ />
+ <LukaMenuSeparator />
+ <LukaMenuItem icon={<SquareArrowOutUpRight />} title="Open in new window" onSelect={handleOpenNewWindow} />
+ </LukaMenuContent>
+ </LukaMenu>
+ );
  };
  // ⌘K / Ctrl+K opens search from anywhere in Luka (frame build)
  useEffect(() => {
@@ -4462,7 +4521,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}</p></TooltipContent>
  </Tooltip>}
- {!standalone && <Tooltip>
+ {!standalone && !LUKA_EXTRAS && renderExpandControl()}
+ {!standalone && LUKA_EXTRAS && <Tooltip>
  <TooltipTrigger asChild>
  <button
  type="button"
@@ -4501,31 +4561,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}</p></TooltipContent>
  </Tooltip>}
  </div>
- {/* ⋯ More: rename and delete the open thread */}
- <Dialog open={renameOpen} onOpenChange={setRenameOpen}>
- <DialogContent className="sm:max-w-[400px]">
- <DialogHeader><DialogTitle>Rename thread</DialogTitle></DialogHeader>
- <form onSubmit={(e) => { e.preventDefault(); saveMenuRename(); }} className="flex flex-col gap-4">
- <Input autoFocus value={renameDraft} onChange={(e) => setRenameDraft(e.target.value)} aria-label="Thread name" onFocus={(e) => e.currentTarget.select()} />
- <DialogFooter>
- <Button type="button" variant="outline" onClick={() => setRenameOpen(false)}>Cancel</Button>
- <Button type="submit" disabled={!renameDraft.trim()}>Save</Button>
- </DialogFooter>
- </form>
- </DialogContent>
- </Dialog>
- <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
- <AlertDialogContent>
- <AlertDialogHeader>
- <AlertDialogTitle>Delete this thread?</AlertDialogTitle>
- <AlertDialogDescription>"{railThread?.name}" and its messages will be removed. This can't be undone.</AlertDialogDescription>
- </AlertDialogHeader>
- <AlertDialogFooter>
- <AlertDialogCancel>Cancel</AlertDialogCancel>
- <AlertDialogAction className={buttonVariants({ variant: "destructive" })} onClick={deleteOpenThread}>Delete</AlertDialogAction>
- </AlertDialogFooter>
- </AlertDialogContent>
- </AlertDialog>
  {/* Main area */}
  <div className="la-main relative flex flex-col flex-1" style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
@@ -4635,35 +4670,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </LukaMenu>
  )
  )}
- {/* Frame: the thread group (Share · ⋯), a divider, then the window group (floats over the spacer) */}
+ {/* Frame: Share, a divider, then the window group (floats over the spacer) */}
  {!LUKA_EXTRAS && (
  <div className="la-bar-acts">
- {shareOn && activeTab === "threads" && openThreadInfo && <ShareThread threadName={openThreadInfo.name} />}
- <LukaMenu>
- <Tooltip>
- <TooltipTrigger asChild>
- <LukaMenuTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="More"><Ellipsis size={18} strokeWidth={1.5} /></button>
- </LukaMenuTrigger>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>More</p></TooltipContent>
- </Tooltip>
- <LukaMenuContent align="end" className="la-more-menu">
- {!standalone && (
- <LukaMenuItem icon={<SquareArrowOutUpRight />} title="Open in new window" onSelect={handleOpenNewWindow} />
- )}
- {railThread && activeTab === "threads" && (<>
- <LukaMenuItem icon={<Pencil />} title="Rename" onSelect={startMenuRename} />
- <LukaMenuItem icon={openPinIdx >= 0 ? <PinOff /> : <Pin />} title={openPinIdx >= 0 ? "Unpin" : "Pin"} onSelect={toggleOpenThreadPin} />
- <LukaMenuSeparator />
- <LukaMenuItem danger icon={<Trash2 />} title="Delete" onSelect={() => window.setTimeout(() => setDeleteOpen(true), 0)} />
+ {shareOn && activeTab === "threads" && openThreadInfo && (<>
+ <ShareThread threadName={openThreadInfo.name} />
+ {/* The pop-out window has no window controls (the browser window closes it): no divider */}
+ {!standalone && <span className="la-bar-div" aria-hidden="true" />}
  </>)}
- </LukaMenuContent>
- </LukaMenu>
- <span className="la-bar-div" aria-hidden="true" />
  </div>
  )}
- {(!LUKA_EXTRAS || (!previewActive && !detailsOpen)) && <span className="la-winctl-space" aria-hidden="true" />}
+ {(LUKA_EXTRAS ? !previewActive && !detailsOpen : !standalone) && <span className="la-winctl-space" aria-hidden="true" />}
  </div>
  </div>
  <div className="la-body">
