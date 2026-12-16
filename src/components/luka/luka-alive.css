@@ -3261,3 +3261,15 @@
 /* Attach menu: connector brand logos inside the neutral tile */
 :is(.la-menu, .la-srch) .la-menu-ic .la-brand-logo { width: 16px; height: 16px; object-fit: contain; display: block; }
 :is(.la-menu, .la-srch) .la-menu-ic .la-brand-logo[hidden] { display: none; }
+
+/* ---------- Left panel: Delete on hover (replaces Rename; double-click the name to rename) ----------
+   The row keeps its actions showing while the confirm is open. The confirm uses the shared popover look;
+   Delete is the error-colour button (the design system's --destructive), Cancel the ghost button. */
+.luka-alive .luka-thread-item.is-confirming .la-acts { display: flex; }
+.la-menu.la-menu.la-del-pop { width: 240px; }
+.la-del-pop .la-del-in { padding: 4px 6px 2px; }
+.la-del-pop .la-pop-title { margin: 0; }
+.la-del-pop .la-pop-body { margin: 2px 0 0; }
+.la-del-pop .la-del-acts { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+.la-menu.la-menu .la-pop-btn.is-danger { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
+.la-menu.la-menu .la-pop-btn.is-danger:hover { filter: brightness(0.95); }

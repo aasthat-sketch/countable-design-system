@@ -829,6 +829,7 @@ interface ThreadRowProps {
  onOpen?: () => void;
  onPinToggle: () => void;
  onRename: (name: string) => void;
+ onDelete: () => void;
 }
 
 const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
@@ -1217,8 +1218,10 @@ const MsgActions = ({ text, onEdit, align = "start" }: { text: string; onEdit: (
 };
 const tableText = (cols: string[], rows: (string | number)[][]) => [cols, ...rows].map((r) => r.join("\t")).join("\n");
 
-const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename }: ThreadRowProps) => {
+const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename, onDelete }: ThreadRowProps) => {
  const [editing, setEditing] = useState(false);
+ const [confirmDel, setConfirmDel] = useState(false);
+ const delBtn = useRef<HTMLButtonElement>(null);
  const [draft, setDraft] = useState(thread.name);
  const cancelled = useRef(false);
  const startEdit = () => {
@@ -1250,10 +1253,10 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  (st === "working" ? " st-p" : st === "ready" ? " st-r" : st === "needs-input" ? " st-q" : "") + (fading ? " st-fade" : "");
  return (
  <TooltipProvider delayDuration={350}>
- <Tooltip delayDuration={350} open={editing ? false : undefined}>
+ <Tooltip delayDuration={350} open={editing || confirmDel ? false : undefined}>
  <TooltipTrigger asChild>
  <div
- className={`luka-thread-item group${stClass}${isActive ? " is-active" : ""}${editing ? " is-editing" : ""}`}
+ className={`luka-thread-item group${stClass}${isActive ? " is-active" : ""}${editing ? " is-editing" : ""}${confirmDel ? " is-confirming" : ""}`}
  role="button"
  tabIndex={0}
  aria-current={isActive ? "true" : undefined}
@@ -1285,7 +1288,8 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  onBlur={finishEdit}
  />
  ) : (
- <span className="truncate flex-1 text-left">{thread.name}</span>
+ // Double-click the name to rename it inline
+ <span className="truncate flex-1 text-left" onDoubleClick={(e) => { e.stopPropagation(); startEdit(); }}>{thread.name}</span>
  )}
  {!editing && (
  <span className="la-acts">
@@ -1298,15 +1302,43 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  >
  <Pin size={14} strokeWidth={1.5} fill={isPinned ? "currentColor" : "none"} />
  </button>
+ <PopoverPrimitive.Root open={confirmDel} onOpenChange={setConfirmDel}>
+ <PopoverPrimitive.Trigger asChild>
  <button
+ ref={delBtn}
  type="button"
  className="la-act"
- aria-label="Rename"
- title="Rename"
- onClick={(e) => { e.stopPropagation(); startEdit(); }}
+ aria-label="Delete"
+ title="Delete"
+ onClick={(e) => e.stopPropagation()}
  >
- <Pencil size={14} strokeWidth={1.5} />
+ <Trash2 size={14} strokeWidth={1.5} />
  </button>
+ </PopoverPrimitive.Trigger>
+ {/* Confirm: shared popover look; focus starts on Cancel so Enter never deletes by accident */}
+ <LukaPopoverContent
+ side="bottom"
+ align="end"
+ sideOffset={6}
+ collisionPadding={12}
+ className="la-del-pop"
+ role="alertdialog"
+ aria-labelledby={`del-t-${thread.id}`}
+ aria-describedby={`del-b-${thread.id}`}
+ onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(".is-ghost")?.focus(); }}
+ onClick={(e) => e.stopPropagation()}
+ onDoubleClick={(e) => e.stopPropagation()}
+ >
+ <div className="la-del-in">
+ <p id={`del-t-${thread.id}`} className="la-pop-title">Delete this thread?</p>
+ <p id={`del-b-${thread.id}`} className="la-pop-body">This can't be undone.</p>
+ <div className="la-del-acts">
+ <button type="button" className="la-pop-btn is-danger" onClick={() => { setConfirmDel(false); onDelete(); }}>Delete</button>
+ <button type="button" className="la-pop-btn is-ghost" onClick={() => setConfirmDel(false)}>Cancel</button>
+ </div>
+ </div>
+ </LukaPopoverContent>
+ </PopoverPrimitive.Root>
  </span>
  )}
  </div>
@@ -2737,7 +2769,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPinnedThreads(rename);
  setRecentThreads(rename);
  };
+ // Delete from the left panel: removed from Pinned and Recents; if it was open, Luka starts a new empty thread
+ const deleteThread = (id: string) => {
+ if (activeThreadIdRef.current === id) handleNewThreadRef.current();
+ const drop = (list: ThreadItem[]) => list.filter((t) => t.id !== id);
+ setPinnedThreads(drop);
+ setRecentThreads(drop);
+ };
  const activeThreadIdRef = useRef(activeThreadId);
+ const handleNewThreadRef = useRef<() => void>(() => {});
  activeThreadIdRef.current = activeThreadId;
  const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
  // Files attached to this thread's replies (unique by name, in thread order)
@@ -3470,6 +3510,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setRailPeek(false);
  requestAnimationFrame(() => inputRef.current?.focus());
  }, []);
+ handleNewThreadRef.current = handleNewThread;
 
 
  const flyListRef = useRef<HTMLDivElement>(null);
@@ -3544,6 +3585,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onOpen={() => openThread(t.id)}
  onPinToggle={() => unpinThread(i)}
  onRename={(name) => renameThread(t.id, name)}
+ onDelete={() => deleteThread(t.id)}
  />
  ))}
  </>
@@ -3563,6 +3605,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onOpen={() => openThread(t.id)}
  onPinToggle={() => pinThread(i)}
  onRename={(name) => renameThread(t.id, name)}
+ onDelete={() => deleteThread(t.id)}
  />
  ))}
  {q && pinned.length === 0 && recents.length === 0 && (
