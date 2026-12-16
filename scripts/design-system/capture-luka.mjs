@@ -43,7 +43,7 @@ const harvest = async (p, scene) => {
     const roots = [...document.querySelectorAll(".luka-alive, .la-menu, .la-usage-mini, .la-usage-pop, .la-tooltip, .la-srch, .luka-pill")];
     const seen = new Set(); const type = []; const icons = [];
     const zone = (el) => {
-      const z = [["la-srch", "Search"], ["luka-thread-item", "Thread row"], ["la-winctl", "Header"], ["la-file-head", "File panel header"], ["la-file-page", "File panel"], ["la-details", "Details panel"], ["la-ptop", "Rail"], ["la-bar", "Header"], ["la-rail", "Rail"], ["la-fly", "Rail (collapsed)"], ["la-composer-wrap", "Composer"], ["la-msg-acts", "Message row"], ["la-msg", "Message"], ["la-file", "File panel"], ["la-usage-mini", "Usage popover"], ["la-menu", "Menu"], ["la-welcome", "New thread"], ["luka-thread-item", "Thread row"], ["la-tooltip", "Tooltip"], ["luka-pill", "Top bar"]];
+      const z = [["la-srch", "Search"], ["luka-thread-item", "Thread row"], ["la-winctl", "Window controls"], ["la-file-head", "File panel header"], ["la-file-page", "File panel"], ["la-details", "Details panel"], ["la-ptop", "Rail"], ["la-bar", "Header"], ["la-rail", "Rail"], ["la-fly", "Rail (collapsed)"], ["la-composer-wrap", "Composer"], ["la-msg-acts", "Message row"], ["la-msg", "Message"], ["la-file", "File panel"], ["la-usage-mini", "Usage popover"], ["la-menu", "Menu"], ["la-welcome", "New thread"], ["luka-thread-item", "Thread row"], ["la-tooltip", "Tooltip"], ["luka-pill", "Top bar"]];
       for (const [c, n] of z) if (el.closest(`.${c}`)) return n;
       return "Panel";
     };
@@ -54,7 +54,7 @@ const harvest = async (p, scene) => {
         const name = [...el.classList].find((c) => c.startsWith("lucide-") && c !== "lucide-icon")?.slice(7) || "custom";
         const host = el.closest("button, a, [role=menuitem], [role=tab], [title], [aria-label]");
         const cs = getComputedStyle(el);
-        icons.push({ svg: el.outerHTML.replace(/\sclass="[^"]*"/, "").replace(/\sstyle="[^"]*"/, ""), name, size: `${Math.round(el.getBoundingClientRect().width)}px`, stroke: cs.strokeWidth, where: zone(el), tip: host?.getAttribute("aria-label") || host?.getAttribute("title") || host?.textContent?.trim().slice(0, 40) || "" });
+        icons.push({ svg: el.outerHTML.replace(/\sclass="[^"]*"/, "").replace(/\sstyle="[^"]*"/, ""), name, size: `${Math.round(el.getBoundingClientRect().width)}px`, stroke: cs.strokeWidth, color: cs.color, where: zone(el), tip: host?.getAttribute("aria-label") || host?.getAttribute("title") || host?.textContent?.trim().slice(0, 40) || "" });
         continue;
       }
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim().length > 1);
@@ -72,7 +72,7 @@ const harvest = async (p, scene) => {
   }
   for (const i of res.icons) {
     const k = `${i.name}|${i.where}`;
-    const e = iconMap.get(k) || { name: i.name, size: i.size, stroke: i.stroke, where: i.where, tips: new Set(), svg: i.svg };
+    const e = iconMap.get(k) || { name: i.name, size: i.size, stroke: i.stroke, color: i.color, where: i.where, tips: new Set(), svg: i.svg };
     if (i.tip) e.tips.add(i.tip); iconMap.set(k, e);
   }
   return scene;
@@ -257,7 +257,7 @@ const px = (v) => parseFloat(v) || 0;
 const typography = [...typeMap.values()]
   .map((e) => ({ size: e.size, weight: e.weight, lineHeight: e.lineHeight, where: [...e.where].sort(), classes: [...e.classes].slice(0, 6), sample: e.sample }))
   .sort((a, b) => px(b.size) - px(a.size) || Number(b.weight) - Number(a.weight));
-const icons = [...iconMap.values()].map((e) => ({ name: e.name, size: e.size, stroke: e.stroke, where: e.where, tooltip: [...e.tips].slice(0, 3).join(" · "), svg: e.svg }))
+const icons = [...iconMap.values()].map((e) => ({ name: e.name, size: e.size, stroke: e.stroke, color: e.color, where: e.where, tooltip: [...e.tips].slice(0, 3).join(" · "), svg: e.svg }))
   .sort((a, b) => a.where.localeCompare(b.where) || a.name.localeCompare(b.name));
 writeFileSync("src/pages/design-system/luka-measured.json", JSON.stringify({ capturedFrom: "/dashboard at 1440×900", themed, typography, icons, images: images.sort() }, null, 1) + "\n");
 console.log(JSON.stringify({ errors, fails, images: images.length, typography: typography.length, icons: icons.length }, null, 1));

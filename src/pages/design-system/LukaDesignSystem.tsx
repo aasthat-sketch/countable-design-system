@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Section, SampleCard, SpecRow } from "./dsParts";
 import { LukaTip } from "@/components/luka/LukaTooltip";
+import { IconCard, saveSvg, type IconDetails } from "./IconCards";
 import css from "./luka-css.json";
 import measured from "./luka-measured.json";
 
@@ -127,6 +128,91 @@ function StateShots({ items }: { items: { state: string; img: string }[] }) {
 
 // Share is demo-only (behind the dev Share switch): shown on the page with a note, left out of the JSON
 const isDemoOnly = (tooltip: string) => /^Share (thread|response)/.test(tooltip);
+
+/* ─── Icons: grouped by where Luka renders them (the capture's zone, from each icon's container class) ─── */
+const ICON_GROUPS: { title: string; zones: string[] }[] = [
+  { title: "Rail and header", zones: ["Rail", "Header", "Thread row"] },
+  { title: "Window controls", zones: ["Window controls"] },
+  { title: "Message actions", zones: ["Message row"] },
+  { title: "Composer", zones: ["Composer"] },
+  { title: "Search", zones: ["Search"] },
+  { title: "Files and details", zones: ["File panel header", "Details panel", "Panel", "File panel"] },
+  { title: "Status and menus", zones: ["Message", "Menu", "Usage popover", "New thread", "Top bar", "Rail (collapsed)", "Tooltip"] },
+];
+type MeasuredIcon = (typeof measured.icons)[number] & { color?: string };
+const hex = (rgb?: string) => {
+  const m = rgb?.match(/\d+/g); if (!m) return null;
+  return "#" + m.slice(0, 3).map((n) => Number(n).toString(16).padStart(2, "0")).join("");
+};
+const normHex = (v: string) => (/^#[0-9a-f]{3}$/i.test(v) ? "#" + [...v.slice(1)].map((c) => c + c).join("") : v).toLowerCase();
+/** The Luka token a colour value comes from (icon tokens first) */
+const tokenFor = (rgb?: string) => {
+  const h = hex(rgb); if (!h) return null;
+  const hits = css.tokens.filter((t) => normHex(t.value) === h);
+  return (hits.find((t) => t.name.includes("icon")) ?? hits[0])?.name ?? h;
+};
+const ICON_REST = tok("--la-icon")?.value ?? null, ICON_HOVER = tok("--la-icon-hover")?.value ?? null;
+const lukaImport = (i: MeasuredIcon) => {
+  if (i.name === "custom") {
+    const c = (css.icons.customIcons as Record<string, { name: string; source: string }>)[i.tooltip];
+    return { name: c?.name ?? "custom", library: "Custom", line: null, note: c ? `defined in ${c.source}, not exported` : undefined };
+  }
+  const hit = (css.icons.byClass as Record<string, { name: string; canonical: string; where: string }[]>)[i.name]?.[0];
+  return { name: hit?.name ?? i.name, library: "Lucide (lucide-react)", line: hit ? `import { ${hit.name} } from "lucide-react"` : null, note: hit ? undefined : "no lucide-react import found in Luka's files" };
+};
+type IconCardData = { key: string; name: string; group: string; uses: MeasuredIcon[]; imp: ReturnType<typeof lukaImport> };
+const ICON_CARDS: { title: string; zones: string[]; cards: IconCardData[] }[] = ICON_GROUPS.map((g) => {
+  const cards = new Map<string, IconCardData>();
+  for (const i of measured.icons as MeasuredIcon[]) {
+    if (!g.zones.includes(i.where)) continue;
+    const imp = lukaImport(i);
+    const c = cards.get(imp.name) ?? { key: `luka:${g.title}:${imp.name}`, name: imp.name, group: g.title, uses: [], imp };
+    c.uses.push(i); cards.set(imp.name, c);
+  }
+  return { ...g, cards: [...cards.values()] };
+}).filter((g) => g.cards.length);
+const iconsOutsideGroups = (measured.icons as MeasuredIcon[]).filter((i) => !ICON_GROUPS.some((g) => g.zones.includes(i.where)));
+// One value, or each value with where it's used when they differ
+const perUse = (c: IconCardData, f: (i: MeasuredIcon) => string) => {
+  const vals = [...new Set(c.uses.map(f))];
+  return vals.length === 1 ? vals[0] : c.uses.map((i) => `${f(i)} (${i.where})`).filter((v, n, a) => a.indexOf(v) === n).join(" · ");
+};
+const colourOf = (i: MeasuredIcon) => {
+  const t = tokenFor(i.color);
+  if (!t) return NOT_DEFINED;
+  return t === "--la-icon" ? "--la-icon → --la-icon-hover on hover" : t;
+};
+const lukaIconDetails = (c: IconCardData): IconDetails => ({
+  library: c.imp.library,
+  importLine: c.imp.line,
+  importNote: c.imp.note,
+  size: perUse(c, (i) => i.size),
+  stroke: perUse(c, (i) => String(parseFloat(i.stroke))),
+  colour: perUse(c, colourOf),
+  usedIn: c.uses.map((i) => `${c.group} · ${i.tooltip || NOT_DEFINED}${isDemoOnly(i.tooltip) ? " (demo only: Share switch)" : ""}`).join("; "),
+  tooltip: c.uses.map((i) => i.tooltip).filter(Boolean).join(" · ") || NOT_DEFINED,
+});
+/** Changes only the root <svg …> tag (inner <rect>s keep their own width/height) */
+const onRoot = (svg: string, f: (tag: string) => string) => { const end = svg.indexOf(">") + 1; return f(svg.slice(0, end)) + svg.slice(end); };
+/** The SVG Luka renders: its size and stroke, colour as currentColor */
+const lukaIconSvg = (i: MeasuredIcon) => {
+  const px = String(parseFloat(i.size)), sw = String(parseFloat(i.stroke));
+  let svg = onRoot(i.svg, (tag) => tag.replace(/\s(width|height|stroke-width)="[^"]*"/g, "").replace("<svg", `<svg width="${px}" height="${px}" stroke-width="${sw}"`));
+  if (!/\sstroke="/.test(svg.slice(0, svg.indexOf(">")))) svg = svg.replace("<svg", `<svg stroke="currentColor"`);
+  if (!/xmlns=/.test(svg)) svg = svg.replace("<svg", `<svg xmlns="http://www.w3.org/2000/svg"`);
+  return svg;
+};
+// Footer: the most used size and stroke, then the others with their groups
+const mostUsed = (f: (i: MeasuredIcon) => string) => {
+  const n = new Map<string, number>(); (measured.icons as MeasuredIcon[]).forEach((i) => n.set(f(i), (n.get(f(i)) ?? 0) + 1));
+  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? NOT_DEFINED;
+};
+const MAIN_SIZE = mostUsed((i) => i.size), MAIN_STROKE = mostUsed((i) => String(parseFloat(i.stroke)));
+const otherValues = (f: (i: MeasuredIcon) => string, main: string) => {
+  const m = new Map<string, Set<string>>();
+  for (const g of ICON_CARDS) for (const c of g.cards) for (const i of c.uses) if (f(i) !== main) (m.get(f(i)) ?? m.set(f(i), new Set()).get(f(i))!).add(g.title);
+  return [...m.entries()].map(([v, gs]) => `${v} in ${[...gs].join(", ")}`);
+};
 const size = (k: keyof typeof css.sizes) => css.sizes[k];
 const tip = css.tooltip;
 const tipCss = (k: string) => (tip.style?.decls as Record<string, string> | undefined)?.[k] ?? NOT_DEFINED;
@@ -226,13 +312,25 @@ export default function LukaDesignSystem() {
 
       {/* ───────── ICONS ───────── */}
       <TabsContent value="icons" className="space-y-6 mt-6">
-        <Section title="Luka Icons" description="Lucide, one gray (#4F545A) at rest. Every icon Luka renders, with its size, stroke, location and tooltip (its accessible label).">
-          <Table head={["Icon", "Name", "Size", "Stroke", "Location", "Tooltip"]} rows={measured.icons.map((i) => [
-            <span className="inline-flex text-[#4f545a]" dangerouslySetInnerHTML={{ __html: i.svg.replace(/\s(width|height)="[^"]*"/g, "").replace("<svg", `<svg width="${parseFloat(i.size)}" height="${parseFloat(i.size)}"`) }} />,
-            <span className="font-mono text-label-sm">{i.name === "custom" ? "custom (not Lucide)" : i.name}</span>,
-            i.size, i.stroke, i.where, <>{i.tooltip || NOT_DEFINED}{isDemoOnly(i.tooltip) && <span className="text-muted-foreground"> (demo only: Share switch)</span>}</>,
-          ])} />
-        </Section>
+        {ICON_CARDS.map((g) => (
+          <Section key={g.title} title={g.title} description={`${g.zones.filter((z) => g.cards.some((c) => c.uses.some((i) => i.where === z))).join(", ")}: ${[...new Set(g.cards.flatMap((c) => c.uses.map((i) => i.tooltip.split(" · ")[0]).filter(Boolean)))].join(", ")}.`}>
+            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-3">
+              {g.cards.map((c) => (
+                <IconCard key={c.key} id={c.key} name={c.name}
+                  details={() => lukaIconDetails(c)}
+                  onDownload={() => saveSvg(c.name, lukaIconSvg(c.uses[0]))}>
+                  <span className="inline-flex text-[var(--ic)] group-hover:text-[var(--ich)] transition-colors" style={{ ["--ic" as string]: ICON_REST ?? "currentColor", ["--ich" as string]: ICON_HOVER ?? "currentColor" }}
+                    dangerouslySetInnerHTML={{ __html: onRoot(lukaIconSvg(c.uses[0]), (t) => t.replace(/\s(width|height)="[^"]*"/g, "").replace("<svg", '<svg width="24" height="24"')) }} />
+                </IconCard>
+              ))}
+            </div>
+          </Section>
+        ))}
+        <p className="text-label-sm text-muted-foreground">
+          Luka icons: {MAIN_SIZE} · stroke {MAIN_STROKE} · colour <span className="font-mono">{ICON_REST ? "--la-icon" : NOT_DEFINED}</span>, <span className="font-mono">{ICON_HOVER ? "--la-icon-hover" : NOT_DEFINED}</span> on hover.
+          {" "}Also {[...otherValues((i) => i.size, MAIN_SIZE), ...otherValues((i) => String(parseFloat(i.stroke)), MAIN_STROKE).map((v) => `stroke ${v}`)].join("; ")}. Click a card for its details, hover the corner to download.
+          {iconsOutsideGroups.length > 0 && <> Not grouped: {iconsOutsideGroups.map((i) => i.name).join(", ")}.</>}
+        </p>
       </TabsContent>
 
       {/* ───────── LAYOUT & WINDOW STATES ───────── */}
@@ -441,7 +539,10 @@ export const lukaExport = () => ({
   colors: Object.fromEntries(colours.filter((c) => c.name.startsWith("--la-")).map((c) => [c.name, { value: c.a, hex: /gradient/.test(c.a) ? stops(c.a) : toHex(c.a), usage: c.usage }])),
   fills: Object.fromEntries(colours.filter((c) => !c.name.startsWith("--")).map((c) => [c.name, { value: c.a, usage: c.usage }])),
   typography: measured.typography.map(({ size: s, weight, lineHeight, where }) => ({ size: s, weight, lineHeight, where })),
-  icons: measured.icons.filter((i) => !isDemoOnly(i.tooltip)).map(({ name, size: s, stroke, where, tooltip }) => ({ name, size: s, stroke, where, tooltip })),
+  icons: ICON_CARDS.flatMap((g) => g.cards.flatMap((c) => c.uses.filter((i) => !isDemoOnly(i.tooltip)).map((i) => ({
+    name: c.name, library: c.imp.library, import: c.imp.line ?? NOT_DEFINED, group: g.title, size: i.size, stroke: i.stroke,
+    colour: colourOf(i), where: i.where, tooltip: i.tooltip,
+  })))),
   layout: {
     panelDefault: "50% of the screen", panelMin: `${num("dockMin", /= (\d+)/)}px`,
     railCollapsed: "64px", railDefault: `${num("railDefault", /= (\d+)/)}px`, railMin: `${num("railMin", /= (\d+)/)}px`, railMax: `${num("railMax", /= (\d+)/)}px`,

@@ -2,7 +2,8 @@
 // (src/components/luka/luka-alive.css) so the /design-system Luka tab never shows a typed-in value.
 // Re-run after any Luka CSS change:  node scripts/design-system/read-luka-css.mjs
 // Writes src/pages/design-system/luka-css.json
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, readdirSync, existsSync } from "node:fs";
+import { join } from "node:path";
 const FILE = "src/components/luka/luka-alive.css";
 const raw = readFileSync(FILE, "utf8");
 // Blank out comments but keep line numbers
@@ -104,8 +105,42 @@ const tooltip = {
   delay: tipConst("LUKA_TIP_DELAY"), skip: tipConst("LUKA_TIP_SKIP"), offset: tipConst("LUKA_TIP_OFFSET"),
 };
 
+/* Icons: where each icon Luka renders is imported from. Lucide names come from lucide-react imports in Luka's
+   files; a custom (non-Lucide) icon is a component defined in Luka's own code. */
+const lukaFiles = ["src/components/AskLukaOverlay.tsx", "src/components/GlobalHeader.tsx",
+  ...["src/components/luka", "src/components/luka/composer", "src/components/luka/workspace", "src/components/luka/templates"]
+    .filter(existsSync).flatMap((d) => readdirSync(d).filter((f) => f.endsWith(".tsx")).map((f) => join(d, f)))];
+const lucideImports = {};
+for (const f of lukaFiles) {
+  const src = readFileSync(f, "utf8");
+  for (const m of src.matchAll(/import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g)) {
+    const line = src.slice(0, m.index).split("\n").length;
+    for (const part of m[1].split(",").map((x) => x.trim()).filter(Boolean)) {
+      const [orig] = part.split(/\s+as\s+/);
+      (lucideImports[orig] ||= []).push(`${f}:${line}`);
+    }
+  }
+}
+const overlaySrc = readFileSync("src/components/AskLukaOverlay.tsx", "utf8");
+const customIcons = {};
+// The custom icon on the Feedback button: the component rendered inside the button whose tip is the tooltip
+for (const m of overlaySrc.matchAll(/tip="([^"]+)"[^\n]*\n?[^\n]*<([A-Z]\w+) \/>/g)) {
+  const def = overlaySrc.search(new RegExp(`const ${m[2]} = `));
+  if (def >= 0) customIcons[m[1]] = { name: m[2], source: `src/components/AskLukaOverlay.tsx:${overlaySrc.slice(0, def).split("\n").length}` };
+}
+// Aliases (e.g. Wand2) render under their canonical Lucide name (WandSparkles, class lucide-wand-sparkles)
+const L = await import("lucide-react");
+const kebab = (n) => n.replace(/([a-z0-9])([A-Z])/g, "$1-$2").replace(/([A-Z])([A-Z][a-z])/g, "$1-$2").toLowerCase();
+const byClass = {};
+for (const [name, where] of Object.entries(lucideImports)) {
+  const canonical = L[name]?.displayName || name;
+  (byClass[kebab(canonical).replace(/-(\d)/g, "$1")] ||= []).push({ name, canonical, where: where[0] });
+}
+const lucideVersion = JSON.parse(readFileSync("node_modules/lucide-react/package.json", "utf8")).version;
+const icons = { lucideVersion, byClass, customIcons };
+
 writeFileSync("src/pages/design-system/luka-css.json", JSON.stringify({
-  source: FILE, themeSource: THEME_FILE, sizesSource: TSX, themeB, sizes, tooltip, tokens, radius, shadows, borders, gaps, padding, heights,
+  source: FILE, themeSource: THEME_FILE, sizesSource: TSX, themeB, sizes, tooltip, icons, tokens, radius, shadows, borders, gaps, padding, heights,
   durations: [...durations.values()].sort((a, b) => parseFloat(a.value) - parseFloat(b.value)),
   easings: [...easings.values()].sort((a, b) => b.count - a.count),
   animations, keyframes, reducedMotion: { reduceRules: reduced, noPreferenceRules: noPref },

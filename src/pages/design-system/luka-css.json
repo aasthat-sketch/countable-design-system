@@ -211,6 +211,1366 @@
   "skip": 300,
   "offset": 6
  },
+ "icons": {
+  "lucideVersion": "0.462.0",
+  "byClass": {
+   "x": [
+    {
+     "name": "X",
+     "canonical": "X",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "copy": [
+    {
+     "name": "Copy",
+     "canonical": "Copy",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "menu": [
+    {
+     "name": "Menu",
+     "canonical": "Menu",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "minus": [
+    {
+     "name": "Minus",
+     "canonical": "Minus",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "maximize2": [
+    {
+     "name": "Maximize2",
+     "canonical": "Maximize2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "minimize2": [
+    {
+     "name": "Minimize2",
+     "canonical": "Minimize2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "external-link": [
+    {
+     "name": "ExternalLink",
+     "canonical": "ExternalLink",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "zap": [
+    {
+     "name": "Zap",
+     "canonical": "Zap",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "plus": [
+    {
+     "name": "Plus",
+     "canonical": "Plus",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "mic": [
+    {
+     "name": "Mic",
+     "canonical": "Mic",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "send": [
+    {
+     "name": "Send",
+     "canonical": "Send",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "message-square": [
+    {
+     "name": "MessageSquare",
+     "canonical": "MessageSquare",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "messages-square": [
+    {
+     "name": "MessagesSquare",
+     "canonical": "MessagesSquare",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "arrow-up": [
+    {
+     "name": "ArrowUp",
+     "canonical": "ArrowUp",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "briefcase": [
+    {
+     "name": "Briefcase",
+     "canonical": "Briefcase",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "building2": [
+    {
+     "name": "Building2",
+     "canonical": "Building2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "layers": [
+    {
+     "name": "Layers",
+     "canonical": "Layers",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "search": [
+    {
+     "name": "Search",
+     "canonical": "Search",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "list-filter": [
+    {
+     "name": "ListFilter",
+     "canonical": "ListFilter",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "chevron-down": [
+    {
+     "name": "ChevronDown",
+     "canonical": "ChevronDown",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "circle-plus": [
+    {
+     "name": "PlusCircle",
+     "canonical": "CirclePlus",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "pin": [
+    {
+     "name": "Pin",
+     "canonical": "Pin",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "chevrons-left": [
+    {
+     "name": "ChevronsLeft",
+     "canonical": "ChevronsLeft",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "database": [
+    {
+     "name": "Database",
+     "canonical": "Database",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "wand-sparkles": [
+    {
+     "name": "Wand2",
+     "canonical": "WandSparkles",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "loader-circle": [
+    {
+     "name": "Loader2",
+     "canonical": "LoaderCircle",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "circle-dashed": [
+    {
+     "name": "CircleDashed",
+     "canonical": "CircleDashed",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "check": [
+    {
+     "name": "Check",
+     "canonical": "Check",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "upload": [
+    {
+     "name": "Upload",
+     "canonical": "Upload",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "git-branch": [
+    {
+     "name": "GitBranch",
+     "canonical": "GitBranch",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "globe": [
+    {
+     "name": "Globe",
+     "canonical": "Globe",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "message-circle": [
+    {
+     "name": "MessageCircle",
+     "canonical": "MessageCircle",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "settings": [
+    {
+     "name": "Settings",
+     "canonical": "Settings",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "circle-check": [
+    {
+     "name": "CheckCircle2",
+     "canonical": "CircleCheck",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "circle": [
+    {
+     "name": "Circle",
+     "canonical": "Circle",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "arrow-right": [
+    {
+     "name": "ArrowRight",
+     "canonical": "ArrowRight",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "smartphone": [
+    {
+     "name": "Smartphone",
+     "canonical": "Smartphone",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "file-spreadsheet": [
+    {
+     "name": "FileSpreadsheet",
+     "canonical": "FileSpreadsheet",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "pencil": [
+    {
+     "name": "Pencil",
+     "canonical": "Pencil",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "file-text": [
+    {
+     "name": "FileText",
+     "canonical": "FileText",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "panel-left-close": [
+    {
+     "name": "PanelLeftClose",
+     "canonical": "PanelLeftClose",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "panel-left": [
+    {
+     "name": "PanelLeft",
+     "canonical": "PanelLeft",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "clock": [
+    {
+     "name": "Clock",
+     "canonical": "Clock",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "circle-help": [
+    {
+     "name": "HelpCircle",
+     "canonical": "CircleHelp",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "download": [
+    {
+     "name": "Download",
+     "canonical": "Download",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "square": [
+    {
+     "name": "Square",
+     "canonical": "Square",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "thumbs-up": [
+    {
+     "name": "ThumbsUp",
+     "canonical": "ThumbsUp",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "thumbs-down": [
+    {
+     "name": "ThumbsDown",
+     "canonical": "ThumbsDown",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "volume2": [
+    {
+     "name": "Volume2",
+     "canonical": "Volume2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "flag": [
+    {
+     "name": "Flag",
+     "canonical": "Flag",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "share": [
+    {
+     "name": "Share",
+     "canonical": "Share",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "link2": [
+    {
+     "name": "Link2",
+     "canonical": "Link2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "trash2": [
+    {
+     "name": "Trash2",
+     "canonical": "Trash2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "bookmark": [
+    {
+     "name": "Bookmark",
+     "canonical": "Bookmark",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "bookmark-check": [
+    {
+     "name": "BookmarkCheck",
+     "canonical": "BookmarkCheck",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "panel-right": [
+    {
+     "name": "PanelRight",
+     "canonical": "PanelRight",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "lock": [
+    {
+     "name": "Lock",
+     "canonical": "Lock",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "bold": [
+    {
+     "name": "Bold",
+     "canonical": "Bold",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "italic": [
+    {
+     "name": "Italic",
+     "canonical": "Italic",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "align-left": [
+    {
+     "name": "AlignLeft",
+     "canonical": "AlignLeft",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "align-center": [
+    {
+     "name": "AlignCenter",
+     "canonical": "AlignCenter",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "align-right": [
+    {
+     "name": "AlignRight",
+     "canonical": "AlignRight",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "hash": [
+    {
+     "name": "Hash",
+     "canonical": "Hash",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "paint-bucket": [
+    {
+     "name": "PaintBucket",
+     "canonical": "PaintBucket",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "grid2x2": [
+    {
+     "name": "Grid2x2",
+     "canonical": "Grid2x2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "square-dashed": [
+    {
+     "name": "SquareDashed",
+     "canonical": "SquareDashed",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "undo2": [
+    {
+     "name": "Undo2",
+     "canonical": "Undo2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "sparkles": [
+    {
+     "name": "Sparkles",
+     "canonical": "Sparkles",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "gauge": [
+    {
+     "name": "Gauge",
+     "canonical": "Gauge",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "square-arrow-out-up-right": [
+    {
+     "name": "SquareArrowOutUpRight",
+     "canonical": "SquareArrowOutUpRight",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "info": [
+    {
+     "name": "Info",
+     "canonical": "Info",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "columns2": [
+    {
+     "name": "Columns2",
+     "canonical": "Columns2",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "panel-right-close": [
+    {
+     "name": "PanelRightClose",
+     "canonical": "PanelRightClose",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "expand": [
+    {
+     "name": "Expand",
+     "canonical": "Expand",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "shrink": [
+    {
+     "name": "Shrink",
+     "canonical": "Shrink",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "file-x": [
+    {
+     "name": "FileX",
+     "canonical": "FileX",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "rotate-cw": [
+    {
+     "name": "RotateCw",
+     "canonical": "RotateCw",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "circle-alert": [
+    {
+     "name": "AlertCircle",
+     "canonical": "CircleAlert",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "chevron-left": [
+    {
+     "name": "ChevronLeft",
+     "canonical": "ChevronLeft",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "save": [
+    {
+     "name": "Save",
+     "canonical": "Save",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "chevron-right": [
+    {
+     "name": "ChevronRight",
+     "canonical": "ChevronRight",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "scale": [
+    {
+     "name": "Scale",
+     "canonical": "Scale",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "file-search": [
+    {
+     "name": "FileSearch",
+     "canonical": "FileSearch",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "notebook-pen": [
+    {
+     "name": "NotebookPen",
+     "canonical": "NotebookPen",
+     "where": "src/components/AskLukaOverlay.tsx:30"
+    }
+   ],
+   "bell": [
+    {
+     "name": "Bell",
+     "canonical": "Bell",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "user": [
+    {
+     "name": "User",
+     "canonical": "User",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "moon": [
+    {
+     "name": "Moon",
+     "canonical": "Moon",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "sun": [
+    {
+     "name": "Sun",
+     "canonical": "Sun",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "circle-user": [
+    {
+     "name": "UserCircle",
+     "canonical": "CircleUser",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "credit-card": [
+    {
+     "name": "CreditCard",
+     "canonical": "CreditCard",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "monitor": [
+    {
+     "name": "Monitor",
+     "canonical": "Monitor",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "gift": [
+    {
+     "name": "Gift",
+     "canonical": "Gift",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "log-out": [
+    {
+     "name": "LogOut",
+     "canonical": "LogOut",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "ellipsis-vertical": [
+    {
+     "name": "MoreVertical",
+     "canonical": "EllipsisVertical",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "type": [
+    {
+     "name": "Type",
+     "canonical": "Type",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "layout-grid": [
+    {
+     "name": "LayoutGrid",
+     "canonical": "LayoutGrid",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "eye": [
+    {
+     "name": "Eye",
+     "canonical": "Eye",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "headphones": [
+    {
+     "name": "Headphones",
+     "canonical": "Headphones",
+     "where": "src/components/GlobalHeader.tsx:5"
+    }
+   ],
+   "chart-column": [
+    {
+     "name": "BarChart3",
+     "canonical": "ChartColumn",
+     "where": "src/components/luka/GrossMarginResponse.tsx:3"
+    }
+   ],
+   "activity": [
+    {
+     "name": "Activity",
+     "canonical": "Activity",
+     "where": "src/components/luka/LukaActivityPanel.tsx:3"
+    }
+   ],
+   "folder-open": [
+    {
+     "name": "FolderOpen",
+     "canonical": "FolderOpen",
+     "where": "src/components/luka/LukaAttachMenu.tsx:2"
+    }
+   ],
+   "hard-drive": [
+    {
+     "name": "HardDrive",
+     "canonical": "HardDrive",
+     "where": "src/components/luka/LukaCreditsEstimator.tsx:3"
+    }
+   ],
+   "cloud": [
+    {
+     "name": "Cloud",
+     "canonical": "Cloud",
+     "where": "src/components/luka/LukaCreditsEstimator.tsx:3"
+    }
+   ],
+   "trending-up": [
+    {
+     "name": "TrendingUp",
+     "canonical": "TrendingUp",
+     "where": "src/components/luka/LukaCreditsEstimator.tsx:3"
+    }
+   ],
+   "sliders-horizontal": [
+    {
+     "name": "SlidersHorizontal",
+     "canonical": "SlidersHorizontal",
+     "where": "src/components/luka/LukaDevToggles.tsx:3"
+    }
+   ],
+   "lock-open": [
+    {
+     "name": "Unlock",
+     "canonical": "LockOpen",
+     "where": "src/components/luka/LukaProcessingScreen.tsx:4"
+    },
+    {
+     "name": "LockOpen",
+     "canonical": "LockOpen",
+     "where": "src/components/luka/workspace/EngagementAutomationView.tsx:3"
+    }
+   ],
+   "bot": [
+    {
+     "name": "Bot",
+     "canonical": "Bot",
+     "where": "src/components/luka/LukaProcessingScreen.tsx:4"
+    }
+   ],
+   "mail": [
+    {
+     "name": "Mail",
+     "canonical": "Mail",
+     "where": "src/components/luka/LukaProcessingScreen.tsx:4"
+    }
+   ],
+   "shield": [
+    {
+     "name": "Shield",
+     "canonical": "Shield",
+     "where": "src/components/luka/LukaProcessingScreen.tsx:4"
+    }
+   ],
+   "brain": [
+    {
+     "name": "Brain",
+     "canonical": "Brain",
+     "where": "src/components/luka/LukaProcessingScreen.tsx:4"
+    }
+   ],
+   "refresh-cw": [
+    {
+     "name": "RefreshCw",
+     "canonical": "RefreshCw",
+     "where": "src/components/luka/LukaResponseActions.tsx:2"
+    }
+   ],
+   "sheet": [
+    {
+     "name": "Sheet",
+     "canonical": "Sheet",
+     "where": "src/components/luka/LukaResponseActions.tsx:2"
+    }
+   ],
+   "library": [
+    {
+     "name": "Library",
+     "canonical": "Library",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "chevron-up": [
+    {
+     "name": "ChevronUp",
+     "canonical": "ChevronUp",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "play": [
+    {
+     "name": "Play",
+     "canonical": "Play",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "pause": [
+    {
+     "name": "Pause",
+     "canonical": "Pause",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "bug": [
+    {
+     "name": "Bug",
+     "canonical": "Bug",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "cloud-upload": [
+    {
+     "name": "UploadCloud",
+     "canonical": "CloudUpload",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "book-open": [
+    {
+     "name": "BookOpen",
+     "canonical": "BookOpen",
+     "where": "src/components/luka/LukaSettingsOverlay.tsx:8"
+    }
+   ],
+   "link": [
+    {
+     "name": "Link",
+     "canonical": "Link",
+     "where": "src/components/luka/TaxPayableFlow.tsx:3"
+    }
+   ],
+   "clipboard-check": [
+    {
+     "name": "ClipboardCheck",
+     "canonical": "ClipboardCheck",
+     "where": "src/components/luka/TaxPayableFlow.tsx:3"
+    }
+   ],
+   "mic-off": [
+    {
+     "name": "MicOff",
+     "canonical": "MicOff",
+     "where": "src/components/luka/TellLukaVoiceOverlay.tsx:3"
+    }
+   ],
+   "shield-alert": [
+    {
+     "name": "ShieldAlert",
+     "canonical": "ShieldAlert",
+     "where": "src/components/luka/TellLukaVoiceOverlay.tsx:3"
+    }
+   ],
+   "chevrons-up-down": [
+    {
+     "name": "ChevronsUpDown",
+     "canonical": "ChevronsUpDown",
+     "where": "src/components/luka/TrialBalanceGIFIResponse.tsx:3"
+    }
+   ],
+   "paperclip": [
+    {
+     "name": "Paperclip",
+     "canonical": "Paperclip",
+     "where": "src/components/luka/composer/LukaComposer.tsx:2"
+    }
+   ],
+   "rotate-ccw": [
+    {
+     "name": "RotateCcw",
+     "canonical": "RotateCcw",
+     "where": "src/components/luka/composer/LukaComposer.tsx:2"
+    }
+   ],
+   "history": [
+    {
+     "name": "History",
+     "canonical": "History",
+     "where": "src/components/luka/workspace/AuditTrailTray.tsx:2"
+    }
+   ],
+   "file-check": [
+    {
+     "name": "FileCheck",
+     "canonical": "FileCheck",
+     "where": "src/components/luka/workspace/AuditTrailTray.tsx:2"
+    }
+   ],
+   "triangle-alert": [
+    {
+     "name": "AlertTriangle",
+     "canonical": "TriangleAlert",
+     "where": "src/components/luka/workspace/AuditTrailTray.tsx:2"
+    }
+   ],
+   "arrow-left": [
+    {
+     "name": "ArrowLeft",
+     "canonical": "ArrowLeft",
+     "where": "src/components/luka/workspace/AutomationIntakeWizard.tsx:5"
+    }
+   ],
+   "users": [
+    {
+     "name": "Users",
+     "canonical": "Users",
+     "where": "src/components/luka/workspace/AutomationIntakeWizard.tsx:5"
+    }
+   ],
+   "circle-dot": [
+    {
+     "name": "CircleDot",
+     "canonical": "CircleDot",
+     "where": "src/components/luka/workspace/AutomationIntakeWizard.tsx:5"
+    }
+   ],
+   "layout-list": [
+    {
+     "name": "LayoutList",
+     "canonical": "LayoutList",
+     "where": "src/components/luka/workspace/AutomationIntakeWizard.tsx:5"
+    }
+   ],
+   "arrow-up-down": [
+    {
+     "name": "ArrowUpDown",
+     "canonical": "ArrowUpDown",
+     "where": "src/components/luka/workspace/AutomationIntakeWizard.tsx:5"
+    }
+   ],
+   "pen-line": [
+    {
+     "name": "Edit3",
+     "canonical": "PenLine",
+     "where": "src/components/luka/workspace/ChecklistDocument.tsx:3"
+    }
+   ],
+   "square-check-big": [
+    {
+     "name": "CheckSquare",
+     "canonical": "SquareCheckBig",
+     "where": "src/components/luka/workspace/ChecklistDocument.tsx:3"
+    }
+   ],
+   "ellipsis": [
+    {
+     "name": "MoreHorizontal",
+     "canonical": "Ellipsis",
+     "where": "src/components/luka/workspace/ChecklistView.tsx:3"
+    }
+   ],
+   "list": [
+    {
+     "name": "List",
+     "canonical": "List",
+     "where": "src/components/luka/workspace/ChecklistView.tsx:3"
+    }
+   ],
+   "archive": [
+    {
+     "name": "Archive",
+     "canonical": "Archive",
+     "where": "src/components/luka/workspace/CompletionArchiveView.tsx:3"
+    }
+   ],
+   "shield-check": [
+    {
+     "name": "ShieldCheck",
+     "canonical": "ShieldCheck",
+     "where": "src/components/luka/workspace/CompletionArchiveView.tsx:3"
+    }
+   ],
+   "share2": [
+    {
+     "name": "Share2",
+     "canonical": "Share2",
+     "where": "src/components/luka/workspace/CompletionArchiveView.tsx:3"
+    }
+   ],
+   "package-check": [
+    {
+     "name": "PackageCheck",
+     "canonical": "PackageCheck",
+     "where": "src/components/luka/workspace/CompletionArchiveView.tsx:3"
+    }
+   ],
+   "folder-archive": [
+    {
+     "name": "FolderArchive",
+     "canonical": "FolderArchive",
+     "where": "src/components/luka/workspace/CompletionArchiveView.tsx:3"
+    }
+   ],
+   "file-check2": [
+    {
+     "name": "FileCheck2",
+     "canonical": "FileCheck2",
+     "where": "src/components/luka/workspace/CompletionArchiveView.tsx:3"
+    }
+   ],
+   "redo2": [
+    {
+     "name": "Redo2",
+     "canonical": "Redo2",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "underline": [
+    {
+     "name": "Underline",
+     "canonical": "Underline",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "image-plus": [
+    {
+     "name": "ImagePlus",
+     "canonical": "ImagePlus",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "list-ordered": [
+    {
+     "name": "ListOrdered",
+     "canonical": "ListOrdered",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "wrap-text": [
+    {
+     "name": "WrapText",
+     "canonical": "WrapText",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "a-large-small": [
+    {
+     "name": "ALargeSmall",
+     "canonical": "ALargeSmall",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "separator-horizontal": [
+    {
+     "name": "SeparatorHorizontal",
+     "canonical": "SeparatorHorizontal",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "calendar-days": [
+    {
+     "name": "CalendarDays",
+     "canonical": "CalendarDays",
+     "where": "src/components/luka/workspace/CoverPageToolbar.tsx:4"
+    }
+   ],
+   "file": [
+    {
+     "name": "File",
+     "canonical": "File",
+     "where": "src/components/luka/workspace/DocumentUploadView.tsx:4"
+    }
+   ],
+   "grip-vertical": [
+    {
+     "name": "GripVertical",
+     "canonical": "GripVertical",
+     "where": "src/components/luka/workspace/DocumentUploadView.tsx:4"
+    }
+   ],
+   "at-sign": [
+    {
+     "name": "AtSign",
+     "canonical": "AtSign",
+     "where": "src/components/luka/workspace/DocumentUploadView.tsx:4"
+    }
+   ],
+   "panel-left-open": [
+    {
+     "name": "PanelLeftOpen",
+     "canonical": "PanelLeftOpen",
+     "where": "src/components/luka/workspace/DocumentUploadView.tsx:4"
+    }
+   ],
+   "panel-right-open": [
+    {
+     "name": "PanelRightOpen",
+     "canonical": "PanelRightOpen",
+     "where": "src/components/luka/workspace/DocumentUploadView.tsx:4"
+    }
+   ],
+   "table2": [
+    {
+     "name": "Table2",
+     "canonical": "Table2",
+     "where": "src/components/luka/workspace/DocumentsTab.tsx:3"
+    }
+   ],
+   "image": [
+    {
+     "name": "Image",
+     "canonical": "Image",
+     "where": "src/components/luka/workspace/DocumentsTab.tsx:3"
+    }
+   ],
+   "move": [
+    {
+     "name": "Move",
+     "canonical": "Move",
+     "where": "src/components/luka/workspace/DraggableImageOverlay.tsx:3"
+    }
+   ],
+   "list-checks": [
+    {
+     "name": "ListChecks",
+     "canonical": "ListChecks",
+     "where": "src/components/luka/workspace/EngagementAutomationView.tsx:3"
+    }
+   ],
+   "user-plus": [
+    {
+     "name": "UserPlus",
+     "canonical": "UserPlus",
+     "where": "src/components/luka/workspace/EngagementAutomationView.tsx:3"
+    }
+   ],
+   "file-x2": [
+    {
+     "name": "FileX2",
+     "canonical": "FileX2",
+     "where": "src/components/luka/workspace/EngagementVerificationMessage.tsx:3"
+    }
+   ],
+   "calendar": [
+    {
+     "name": "Calendar",
+     "canonical": "Calendar",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "landmark": [
+    {
+     "name": "Landmark",
+     "canonical": "Landmark",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "factory": [
+    {
+     "name": "Factory",
+     "canonical": "Factory",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "shopping-cart": [
+    {
+     "name": "ShoppingCart",
+     "canonical": "ShoppingCart",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "heart": [
+    {
+     "name": "Heart",
+     "canonical": "Heart",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "graduation-cap": [
+    {
+     "name": "GraduationCap",
+     "canonical": "GraduationCap",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "cpu": [
+    {
+     "name": "Cpu",
+     "canonical": "Cpu",
+     "where": "src/components/luka/workspace/EngagementWizard.tsx:6"
+    }
+   ],
+   "inbox": [
+    {
+     "name": "Inbox",
+     "canonical": "Inbox",
+     "where": "src/components/luka/workspace/EngagementWorkspaceShell.tsx:3"
+    }
+   ],
+   "pin-off": [
+    {
+     "name": "PinOff",
+     "canonical": "PinOff",
+     "where": "src/components/luka/workspace/EngagementWorkspaceShell.tsx:3"
+    }
+   ],
+   "grid3x3": [
+    {
+     "name": "Grid3X3",
+     "canonical": "Grid3x3",
+     "where": "src/components/luka/workspace/FSSettingsPanel.tsx:3"
+    }
+   ],
+   "clipboard-list": [
+    {
+     "name": "ClipboardList",
+     "canonical": "ClipboardList",
+     "where": "src/components/luka/workspace/FinalSignoffsView.tsx:3"
+    }
+   ],
+   "type lucide-icon": [
+    {
+     "name": "type LucideIcon",
+     "canonical": "type LucideIcon",
+     "where": "src/components/luka/workspace/FinalSignoffsView.tsx:3"
+    }
+   ],
+   "strikethrough": [
+    {
+     "name": "Strikethrough",
+     "canonical": "Strikethrough",
+     "where": "src/components/luka/workspace/FsFormattingToolbar.tsx:2"
+    }
+   ],
+   "align-justify": [
+    {
+     "name": "AlignJustify",
+     "canonical": "AlignJustify",
+     "where": "src/components/luka/workspace/FsFormattingToolbar.tsx:2"
+    }
+   ],
+   "remove-formatting": [
+    {
+     "name": "RemoveFormatting",
+     "canonical": "RemoveFormatting",
+     "where": "src/components/luka/workspace/FsFormattingToolbar.tsx:2"
+    }
+   ],
+   "palette": [
+    {
+     "name": "Palette",
+     "canonical": "Palette",
+     "where": "src/components/luka/workspace/FsFormattingToolbar.tsx:2"
+    }
+   ],
+   "droplet": [
+    {
+     "name": "Droplet",
+     "canonical": "Droplet",
+     "where": "src/components/luka/workspace/FsFormattingToolbar.tsx:2"
+    }
+   ],
+   "columns3": [
+    {
+     "name": "Columns3",
+     "canonical": "Columns3",
+     "where": "src/components/luka/workspace/LayoutSettingsPanel.tsx:4"
+    }
+   ],
+   "user-minus": [
+    {
+     "name": "UserMinus",
+     "canonical": "UserMinus",
+     "where": "src/components/luka/workspace/TeamMembersTray.tsx:4"
+    }
+   ],
+   "crown": [
+    {
+     "name": "Crown",
+     "canonical": "Crown",
+     "where": "src/components/luka/workspace/TeamMembersTray.tsx:4"
+    }
+   ],
+   "pencil-line": [
+    {
+     "name": "PencilLine",
+     "canonical": "PencilLine",
+     "where": "src/components/luka/workspace/TeamMembersTray.tsx:4"
+    }
+   ],
+   "wrench": [
+    {
+     "name": "Wrench",
+     "canonical": "Wrench",
+     "where": "src/components/luka/workspace/WorkspaceEngagements.tsx:3"
+    }
+   ],
+   "timer": [
+    {
+     "name": "Timer",
+     "canonical": "Timer",
+     "where": "src/components/luka/workspace/WorkspaceHistory.tsx:3"
+    }
+   ],
+   "coins": [
+    {
+     "name": "Coins",
+     "canonical": "Coins",
+     "where": "src/components/luka/workspace/WorkspaceHistory.tsx:3"
+    }
+   ],
+   "folder-closed": [
+    {
+     "name": "FolderClosed",
+     "canonical": "FolderClosed",
+     "where": "src/components/luka/templates/CopyToMyTemplatesModal.tsx:2"
+    }
+   ],
+   "file-chart-column-increasing": [
+    {
+     "name": "FileBarChart",
+     "canonical": "FileChartColumnIncreasing",
+     "where": "src/components/luka/templates/EngagementTemplatePreview.tsx:2"
+    }
+   ],
+   "eye-off": [
+    {
+     "name": "EyeOff",
+     "canonical": "EyeOff",
+     "where": "src/components/luka/templates/TemplatePreview.tsx:4"
+    }
+   ],
+   "badge-check": [
+    {
+     "name": "BadgeCheck",
+     "canonical": "BadgeCheck",
+     "where": "src/components/luka/templates/TemplatePreview.tsx:4"
+    }
+   ],
+   "settings2": [
+    {
+     "name": "Settings2",
+     "canonical": "Settings2",
+     "where": "src/components/luka/templates/TemplatePreview.tsx:4"
+    }
+   ]
+  },
+  "customIcons": {
+   "Feedback": {
+    "name": "ThumbsBoth",
+    "source": "src/components/AskLukaOverlay.tsx:921"
+   }
+  }
+ },
  "tokens": [
   {
    "name": "--la-accent",
