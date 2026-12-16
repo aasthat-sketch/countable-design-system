@@ -3262,18 +3262,33 @@
 :is(.la-menu, .la-srch) .la-menu-ic .la-brand-logo { width: 16px; height: 16px; object-fit: contain; display: block; }
 :is(.la-menu, .la-srch) .la-menu-ic .la-brand-logo[hidden] { display: none; }
 
-/* ---------- Left panel: Delete on hover (replaces Rename; double-click the name to rename) ----------
-   The row keeps its actions showing while the confirm is open. The confirm uses the shared popover look;
-   Delete is the error-colour button (the design system's --destructive), Cancel the ghost button. */
-.luka-alive .luka-thread-item.is-confirming .la-acts { display: flex; }
-.la-menu.la-menu.la-del-pop { width: 240px; }
-.la-del-pop .la-del-in { padding: 4px 6px 2px; }
-.la-del-pop .la-pop-title { margin: 0; }
-.la-del-pop .la-pop-body { margin: 2px 0 0; }
-.la-del-pop .la-del-acts { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
-.la-menu.la-menu .la-pop-btn.is-danger { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
-.la-menu.la-menu .la-pop-btn.is-danger:hover { filter: brightness(0.95); }
 /* Delete on the thread row: the design system's destructive red (--destructive), a light tint of it on hover.
    Same 24px round shape as Pin */
 .luka-alive .luka-thread-item .la-act.is-delete { color: hsl(var(--destructive)); }
 .luka-alive .luka-thread-item .la-act.is-delete:hover { color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.1); }
+
+/* ---------- Delete thread dialog ----------
+   Centred inside Luka (same host and 40% backdrop as Settings). Shared Luka popover surface: white, 1px #ececec,
+   radius 12, soft shadow; 20px padding; min(400px, Luka width − 48px). Cancel: the platform secondary button.
+   Delete: a light tint of the DS destructive red with red text, a stronger tint on hover. Fade + 0.98 → 1 over 150ms. */
+.la-del-dlg {
+  position: fixed; left: 50%; top: 50%; z-index: 50;
+  width: min(400px, calc(100vw - 48px)); padding: 20px;
+  background: #fff; border: 1px solid #ececec; border-radius: 12px;
+  box-shadow: 0 12px 32px -8px rgba(24, 27, 31, 0.18), 0 2px 6px rgba(24, 27, 31, 0.06);
+  transform: translate(-50%, -50%);
+  outline: none;
+}
+.la-del-dlg.is-scoped { position: absolute; width: min(400px, calc(100% - 48px)); }
+.la-del-dlg[data-state="open"] { animation: la-del-in 150ms cubic-bezier(0.2, 0, 0, 1); }
+.la-del-dlg[data-state="closed"] { animation: la-del-out 120ms ease-in forwards; }
+@keyframes la-del-in { from { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes la-del-out { from { opacity: 1; transform: translate(-50%, -50%) scale(1); } to { opacity: 0; transform: translate(-50%, -50%) scale(0.98); } }
+.la-del-dlg .la-del-title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: #181b1f; }
+.la-del-dlg .la-del-body { margin: 6px 0 0; font-size: 14px; line-height: 20px; color: #4f545a; overflow-wrap: anywhere; }
+.la-del-dlg .la-del-acts { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+.la-del-dlg .la-del-btn.la-del-btn { color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.1); }
+.la-del-dlg .la-del-btn.la-del-btn:hover { color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.16); }
+.la-del-dlg .la-del-btn.la-del-btn:active { background: hsl(var(--destructive) / 0.2); }
+.la-del-dlg .la-del-btn.la-del-btn:focus-visible { box-shadow: 0 0 0 2px hsl(var(--destructive) / 0.3); }
+@media (prefers-reduced-motion: reduce) { .la-del-dlg[data-state] { animation: none; } }

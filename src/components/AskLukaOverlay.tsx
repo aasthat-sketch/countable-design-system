@@ -131,6 +131,8 @@ import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogPortal, DialogOverlay } from "@/components/ui/dialog";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
 import { LukaMenu, LukaMenuTrigger, LukaMenuContent, LukaMenuItem, LukaMenuSub, LukaMenuSubTrigger, LukaMenuSubContent, LukaMenuSeparator, LukaMenuLabel, LukaPopoverContent, LukaMenuRowBody, lukaMenuMotion } from "@/components/luka/LukaMenu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -828,7 +830,8 @@ interface ThreadRowProps {
  onOpen?: () => void;
  onPinToggle: () => void;
  onRename: (name: string) => void;
- onDelete: () => void;
+ /** Opens the delete dialog; the row gets focus back when it closes */
+ onDelete: (row: HTMLElement | null) => void;
 }
 
 const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
@@ -1219,8 +1222,7 @@ const tableText = (cols: string[], rows: (string | number)[][]) => [cols, ...row
 
 const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRename, onDelete }: ThreadRowProps) => {
  const [editing, setEditing] = useState(false);
- const [confirmDel, setConfirmDel] = useState(false);
- const delBtn = useRef<HTMLButtonElement>(null);
+
  const [draft, setDraft] = useState(thread.name);
  const cancelled = useRef(false);
  const startEdit = () => {
@@ -1252,10 +1254,10 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  (st === "working" ? " st-p" : st === "ready" ? " st-r" : st === "needs-input" ? " st-q" : "") + (fading ? " st-fade" : "");
  return (
  <TooltipProvider delayDuration={350}>
- <Tooltip delayDuration={350} open={editing || confirmDel ? false : undefined}>
+ <Tooltip delayDuration={350} open={editing ? false : undefined}>
  <TooltipTrigger asChild>
  <div
- className={`luka-thread-item group${stClass}${isActive ? " is-active" : ""}${editing ? " is-editing" : ""}${confirmDel ? " is-confirming" : ""}`}
+ className={`luka-thread-item group${stClass}${isActive ? " is-active" : ""}${editing ? " is-editing" : ""}`}
  role="button"
  tabIndex={0}
  aria-current={isActive ? "true" : undefined}
@@ -1301,43 +1303,15 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  >
  <Pin size={14} strokeWidth={1.5} fill={isPinned ? "currentColor" : "none"} />
  </button>
- <PopoverPrimitive.Root open={confirmDel} onOpenChange={setConfirmDel}>
- <PopoverPrimitive.Trigger asChild>
  <button
- ref={delBtn}
  type="button"
  className="la-act is-delete"
  aria-label="Delete"
  title="Delete"
- onClick={(e) => e.stopPropagation()}
+ onClick={(e) => { e.stopPropagation(); onDelete(e.currentTarget.closest<HTMLElement>(".luka-thread-item")); }}
  >
  <Trash2 size={14} strokeWidth={1.5} />
  </button>
- </PopoverPrimitive.Trigger>
- {/* Confirm: shared popover look; focus starts on Cancel so Enter never deletes by accident */}
- <LukaPopoverContent
- side="bottom"
- align="end"
- sideOffset={6}
- collisionPadding={12}
- className="la-del-pop"
- role="alertdialog"
- aria-labelledby={`del-t-${thread.id}`}
- aria-describedby={`del-b-${thread.id}`}
- onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLButtonElement>(".is-ghost")?.focus(); }}
- onClick={(e) => e.stopPropagation()}
- onDoubleClick={(e) => e.stopPropagation()}
- >
- <div className="la-del-in">
- <p id={`del-t-${thread.id}`} className="la-pop-title">Delete this thread?</p>
- <p id={`del-b-${thread.id}`} className="la-pop-body">This can't be undone.</p>
- <div className="la-del-acts">
- <button type="button" className="la-pop-btn is-danger" onClick={() => { setConfirmDel(false); onDelete(); }}>Delete</button>
- <button type="button" className="la-pop-btn is-ghost" onClick={() => setConfirmDel(false)}>Cancel</button>
- </div>
- </div>
- </LukaPopoverContent>
- </PopoverPrimitive.Root>
  </span>
  )}
  </div>
@@ -2767,12 +2741,18 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPinnedThreads(rename);
  setRecentThreads(rename);
  };
- // Delete from the left panel: removed from Pinned and Recents; if it was open, Luka starts a new empty thread
+ // Delete from the left panel: a confirm dialog inside Luka; Delete removes it from Pinned and Recents,
+ // and if it was open, Luka starts a new empty thread
+ const [delTarget, setDelTarget] = useState<{ id: string; name: string } | null>(null);
+ const delRowRef = useRef<HTMLElement | null>(null);
+ const askDeleteThread = (t: ThreadItem, row: HTMLElement | null) => { delRowRef.current = row; setDelTarget({ id: t.id, name: t.name }); };
  const deleteThread = (id: string) => {
  if (activeThreadIdRef.current === id) handleNewThreadRef.current();
  const drop = (list: ThreadItem[]) => list.filter((t) => t.id !== id);
  setPinnedThreads(drop);
  setRecentThreads(drop);
+ setDelTarget(null);
+ toast("Thread deleted", { duration: 2000 });
  };
  const activeThreadIdRef = useRef(activeThreadId);
  const handleNewThreadRef = useRef<() => void>(() => {});
@@ -3583,7 +3563,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onOpen={() => openThread(t.id)}
  onPinToggle={() => unpinThread(i)}
  onRename={(name) => renameThread(t.id, name)}
- onDelete={() => deleteThread(t.id)}
+ onDelete={(row) => askDeleteThread(t, row)}
  />
  ))}
  </>
@@ -3603,7 +3583,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onOpen={() => openThread(t.id)}
  onPinToggle={() => pinThread(i)}
  onRename={(name) => renameThread(t.id, name)}
- onDelete={() => deleteThread(t.id)}
+ onDelete={(row) => askDeleteThread(t, row)}
  />
  ))}
  {q && pinned.length === 0 && recents.length === 0 && (
@@ -6411,6 +6391,31 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onAsk={askLukaFromSearch}
  />
  )}
+ {/* Delete thread: centred in Luka with the Settings backdrop; focus starts on Cancel and returns to the row */}
+ <Dialog open={!!delTarget} onOpenChange={(o) => { if (!o) setDelTarget(null); }}>
+ <DialogPortal container={LUKA_EXTRAS ? undefined : settingsHost ?? undefined}>
+ <DialogOverlay className={cn("bg-black/40", !LUKA_EXTRAS && settingsHost && "absolute")} />
+ <DialogPrimitive.Content
+ className={cn("la-del-dlg", !LUKA_EXTRAS && settingsHost && "is-scoped")}
+ onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLButtonElement>("[data-del-cancel]")?.focus(); }}
+ onCloseAutoFocus={(e) => {
+ const row = delRowRef.current;
+ e.preventDefault();
+ if (row && row.isConnected) row.focus();
+ else inputRef.current?.focus();
+ }}
+ >
+ <DialogPrimitive.Title className="la-del-title">Delete thread</DialogPrimitive.Title>
+ <DialogPrimitive.Description className="la-del-body">
+ Are you sure you want to delete “{delTarget?.name}”?<br />This can't be undone.
+ </DialogPrimitive.Description>
+ <div className="la-del-acts">
+ <Button type="button" variant="secondary" size="sm" data-del-cancel onClick={() => setDelTarget(null)}>Cancel</Button>
+ <Button type="button" variant="ghost" size="sm" className="la-del-btn" onClick={() => delTarget && deleteThread(delTarget.id)}>Delete</Button>
+ </div>
+ </DialogPrimitive.Content>
+ </DialogPortal>
+ </Dialog>
  <LukaSettingsOverlay
  variant={LUKA_EXTRAS ? "panel" : "dialog"}
  returnFocusRef={settingsOpenerRef}
