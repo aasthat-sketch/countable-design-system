@@ -3,7 +3,9 @@
  * Shown in dev builds, or on any build with ?lukaDev in the URL (kept for the session once seen).
  */
 export type LukaButtonPreview = "live" | "off" | "on" | "working" | "attention";
-export type LukaRole = "super-admin" | "user";
+/** Platform roles. CMS is treated like Admin for Luka usage (to be confirmed) */
+export type LukaRole = "super-admin" | "admin" | "general" | "basic" | "cms";
+const ROLES: LukaRole[] = ["super-admin", "admin", "general", "basic", "cms"];
 export type LukaModeSwitch = "a" | "b";
 export type LukaShare = "on" | "off";
 type DevState = { button: LukaButtonPreview; role: LukaRole; mode: LukaModeSwitch; share: LukaShare };
@@ -12,7 +14,12 @@ const KEY = "luka-dev-v1";
 const FLAG = "luka-dev-on";
 const listeners = new Set<(s: DevState) => void>();
 let state: DevState = (() => {
-  try { return { button: "live", role: "super-admin", mode: "a", share: "on", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin", mode: "a", share: "on" }; }
+  const base: DevState = { button: "live", role: "super-admin", mode: "a", share: "on" };
+  try {
+    const s = { ...base, ...JSON.parse(sessionStorage.getItem(KEY) || "{}") };
+    // An older session may hold a role that no longer exists ("user")
+    return ROLES.includes(s.role) ? s : { ...s, role: "super-admin" };
+  } catch { return base; }
 })();
 
 export const lukaDevEnabled = () => {

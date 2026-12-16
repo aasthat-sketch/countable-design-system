@@ -22,7 +22,7 @@ export function LukaDevToggles() {
         <button type="button" onClick={() => setLukaIntroSeen(false)}>Reset intro</button>
       </div>
       {group<LukaButtonPreview>("State", s.button, [["live", "Live"], ["off", "Off"], ["on", "On"], ["working", "Working"], ["attention", "Attention"]], (button) => setLukaDev({ button }))}
-      {group<LukaRole>("Role", s.role, [["super-admin", "Super admin"], ["user", "User"]], (role) => setLukaDev({ role }))}
+      {group<LukaRole>("Role", s.role, [["super-admin", "Super admin"], ["admin", "Admin"], ["general", "General"], ["basic", "Basic"], ["cms", "CMS"]], (role) => setLukaDev({ role }))}
       {group<LukaModeSwitch>("Mode switch", s.mode, [["a", "A"], ["b", "B"]], (mode) => setLukaDev({ mode }))}
       <LukaThemeRow />
       {group<LukaShare>("Share", s.share, [["on", "On"], ["off", "Off"]], (share) => setLukaDev({ share }))}

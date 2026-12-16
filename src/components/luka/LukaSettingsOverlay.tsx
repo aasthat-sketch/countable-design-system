@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getLukaPrefs, setLukaPrefs, type LukaPrefs } from "@/components/luka/lukaPrefs";
+import { getLukaUsage, fmtCount, plural } from "@/components/luka/lukaUsage";
 import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { createPortal } from "react-dom";
@@ -2247,37 +2248,74 @@ const AppearanceTab = () => {
  </div>
  );
 };
-// Demo usage. Bars: purple under 60%, warning 60–85%, red 85%+ (the same levels as the usage dial)
-const USAGE_ROWS = [
- { key: "me", title: "My usage", used: 62, reset: "Resets daily at 12:00 AM" },
- { key: "firm", title: "Firm usage", used: 25, reset: "Resets Jan 1" },
-];
-const usageLevel = (pct: number) => (pct >= 85 ? "hsl(var(--destructive))" : pct >= 60 ? "var(--la-warning)" : "#5B5FDB");
-const DialogUsageTab = () => {
+// Usage, like Billing › AI Credits & Usage: the firm's shared thread credits and workspace autopilots, counted
+// this month, then the signed-in person's own use. Super admins also see each team member's use and Manage billing.
+// Usage only: no plans, prices or buying here. Bar: purple under 60%, warning 60–85%, red 85%+ (the dial's levels)
+const usageBarColour = (pct: number) => (pct >= 85 ? "hsl(var(--destructive))" : pct >= 60 ? "var(--la-warning)" : "#5B5FDB");
+const TXT = "hsl(222 35% 14%)";
+const SUB = "hsl(222 15% 45%)";
+const UsageLine = ({ id, title, right }: { id: string; title: string; right: string }) => (
+ <div className="flex items-baseline justify-between gap-4">
+ <span id={id} className="text-[13px] font-semibold" style={{ color: TXT }}>{title}</span>
+ <span className="text-[13px] tabular-nums text-right" style={{ color: TXT }}>{right}</span>
+ </div>
+);
+const DialogUsageTab = ({ onManageBilling }: { onManageBilling?: () => void }) => {
  const [role, setRole] = useState(() => getLukaDev().role);
  useEffect(() => subscribeLukaDev((d) => setRole(d.role)), []);
+ const u = getLukaUsage();
+ const balance = u.creditsUsed + u.creditsAvailable;
+ const superAdmin = role === "super-admin";
  return (
  <div className="space-y-5">
- <Section title="Usage" description="How much of your limits you've used.">
+ <Section title="Luka credits" description="Shared by your whole firm. Usage counts this month.">
  <div className="-mt-2 space-y-5">
- {USAGE_ROWS.map((r) => (
- <div key={r.key}>
- <div className="flex items-baseline justify-between mb-2">
- <span id={`us-${r.key}`} className="text-[13px] font-semibold" style={{ color: "hsl(222 35% 14%)" }}>{r.title}</span>
- <span className="text-[12px] tabular-nums" style={{ color: "hsl(222 15% 45%)" }}>{r.used}% used</span>
+ <div>
+ <UsageLine id="us-credits" title="Thread credits" right={`${fmtCount(u.creditsAvailable)} available`} />
+ <div className="h-2 mt-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}
+ role="meter" aria-labelledby="us-credits" aria-valuemin={0} aria-valuemax={balance} aria-valuenow={u.creditsUsed}
+ aria-valuetext={`${fmtCount(u.creditsUsed)} of ${fmtCount(balance)} used this month, ${fmtCount(u.creditsAvailable)} available`}>
+ <div className="h-full rounded-full" style={{ width: `${u.pct}%`, background: usageBarColour(u.pct) }} />
  </div>
- <div className="h-2 rounded-full overflow-hidden" style={{ background: "hsl(var(--muted))" }}
- role="meter" aria-labelledby={`us-${r.key}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={r.used} aria-valuetext={`${r.used}% used. ${r.reset}`}>
- <div className="h-full rounded-full" style={{ width: `${r.used}%`, background: usageLevel(r.used) }} />
+ <div className="text-[12px] mt-1.5" style={{ color: SUB }}>Shared firm balance · {fmtCount(u.creditsUsed)} used this month</div>
  </div>
- <div className="text-[12px] mt-1.5" style={{ color: "hsl(222 15% 50%)" }}>{r.reset}</div>
+ <div className="pt-4" style={{ borderTop: "1px solid hsl(220 20% 94%)" }}>
+ <UsageLine id="us-auto" title="Workspace autopilots" right={`${fmtCount(u.autopilotsAvailable)} available`} />
+ <div className="text-[12px] mt-1.5" style={{ color: SUB }}>{fmtCount(u.autopilotsUsed)} used this month</div>
  </div>
- ))}
  </div>
  </Section>
- {role === "super-admin" && (
+ <Section title="My usage" description="What you've used this month.">
+ <div className="-mt-2 space-y-3">
+ <UsageLine id="us-me-credits" title="Thread credits" right={plural(u.me.credits, "credit")} />
+ <UsageLine id="us-me-auto" title="Workspace autopilots" right={plural(u.me.runs, "run")} />
+ </div>
+ </Section>
+ {superAdmin && (
+ <Section title="Usage by team member" description="This month, most thread credits first.">
+ <table className="-mt-2 w-full text-[13px]">
+ <thead>
+ <tr style={{ color: SUB }}>
+ <th scope="col" className="text-left font-medium pb-2">Team member</th>
+ <th scope="col" className="text-right font-medium pb-2">Thread credits</th>
+ <th scope="col" className="text-right font-medium pb-2">Autopilot runs</th>
+ </tr>
+ </thead>
+ <tbody>
+ {u.team.map((m) => (
+ <tr key={m.name} style={{ borderTop: "1px solid hsl(220 20% 94%)", color: TXT }}>
+ <th scope="row" className="text-left font-normal py-2">{m.name}{m.you && <span style={{ color: SUB }}> (you)</span>}</th>
+ <td className="text-right py-2 tabular-nums">{fmtCount(m.credits)}</td>
+ <td className="text-right py-2 tabular-nums">{fmtCount(m.runs)}</td>
+ </tr>
+ ))}
+ </tbody>
+ </table>
+ </Section>
+ )}
+ {superAdmin && (
  <div className="flex justify-end">
- <a href="#billing" onClick={(e) => e.preventDefault()} className="inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm" style={{ color: "hsl(222 35% 14%)" }}>
+ <a href="#billing" onClick={(e) => e.preventDefault()} className="inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm" style={{ color: TXT }}>
  Manage billing <ChevronRight size={14} aria-hidden="true" />
  </a>
  </div>
