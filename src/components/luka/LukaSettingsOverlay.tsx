@@ -2220,11 +2220,6 @@ const DialogGeneralTab = () => {
  </div>
  );
 };
-// The two accents for review: today's purple, and the original blue-to-magenta gradient
-const ACCENTS: { value: LukaPrefs["accent"]; label: string; swatch: string }[] = [
- { value: "purple", label: "Purple", swatch: "linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)" },
- { value: "gradient", label: "Blue to magenta", swatch: "linear-gradient(90deg, #1C63A6 0%, #7A31D8 100%)" },
-];
 const AppearanceTab = () => {
  const [prefs, update] = usePrefs();
  const { setTheme } = useThemeContext();
@@ -2245,22 +2240,6 @@ const AppearanceTab = () => {
  <PrefRow id="ap-theme" first title="Light or dark" sub="Applies across Countable.">
  <Segmented label="Theme" value={prefs.theme} onChange={applyTheme} options={[{ value: "light", label: "Light" }, { value: "dark", label: "Dark" }, { value: "system", label: "Match system" }]} />
  </PrefRow>
- </Section>
- <Section title="Luka accent" description="The colour of Luka's button.">
- <div role="radiogroup" aria-label="Luka accent" className="flex gap-3">
- {ACCENTS.map((a) => {
- const on = prefs.accent === a.value;
- return (
- <button key={a.value} type="button" role="radio" aria-checked={on} onClick={() => update({ accent: a.value })}
- className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
- style={{ border: `1px solid ${on ? "hsl(222 35% 14%)" : "hsl(220 20% 88%)"}`, background: "hsl(0 0% 100%)" }}>
- <span aria-hidden="true" className="h-8 w-8 rounded-full shrink-0" style={{ background: a.swatch }} />
- <span className="text-[13px] font-medium" style={{ color: "hsl(222 35% 14%)" }}>{a.label}</span>
- {on && <Check size={14} className="ml-1" aria-hidden="true" />}
- </button>
- );
- })}
- </div>
  </Section>
  </div>
  );
