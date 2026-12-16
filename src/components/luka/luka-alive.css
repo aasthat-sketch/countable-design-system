@@ -2624,8 +2624,13 @@
 .luka-dev-chip svg { color: hsl(var(--muted-foreground)); }
 .luka-dev-chip:hover svg { color: hsl(var(--primary)); }
 :is(.luka-dev-x, .luka-dev-chip):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
+/* Title, then groups (12px apart); rows 8px apart; a group's label sits 4px above its first row */
+.luka-dev.luka-dev { gap: 12px; }
+.luka-dev-title { font-size: 12px; line-height: 16px; font-weight: 500; color: hsl(var(--muted-foreground)); }
+.luka-dev-group { display: flex; flex-direction: column; gap: 8px; }
+.luka-dev-glabel { font-size: 11px; line-height: 14px; color: hsl(var(--muted-foreground)); margin-bottom: -4px; }
 .luka-dev-row { display: flex; align-items: center; gap: 4px; }
-.luka-dev-label { width: 72px; color: hsl(var(--muted-foreground)); }
+.luka-dev-label { width: 124px; flex: none; color: hsl(var(--muted-foreground)); }
 .luka-dev-row button { height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .luka-dev-row button.is-on { background: hsl(var(--foreground)); border-color: hsl(var(--foreground)); color: hsl(var(--background)); }
 .luka-dev-row button:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }

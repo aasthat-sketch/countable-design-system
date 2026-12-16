@@ -14,9 +14,10 @@ const KEY = "luka-dev-v1";
 const FLAG = "luka-dev-on";
 const listeners = new Set<(s: DevState) => void>();
 let state: DevState = (() => {
-  const base: DevState = { button: "live", role: "super-admin", mode: "a", share: "on" };
+  const base: DevState = { button: "live", role: "super-admin", mode: "a", share: "off" };
   try {
-    const s = { ...base, ...JSON.parse(sessionStorage.getItem(KEY) || "{}") };
+    // Share is parked: always off (the code stays; an older session's "on" is ignored)
+    const s = { ...base, ...JSON.parse(sessionStorage.getItem(KEY) || "{}"), share: "off" as LukaShare };
     // An older session may hold a role that no longer exists ("user")
     return ROLES.includes(s.role) ? s : { ...s, role: "super-admin" };
   } catch { return base; }

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { SlidersHorizontal, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/luka/LukaTooltip";
-import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, setLukaIntroSeen, type LukaButtonPreview, type LukaRole, type LukaModeSwitch, type LukaShare } from "./lukaDev";
+import { Tooltip, TooltipContent, TooltipTrigger, LukaTip } from "@/components/luka/LukaTooltip";
+import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, setLukaIntroSeen, type LukaButtonPreview, type LukaRole, type LukaModeSwitch } from "./lukaDev";
 import { LukaThemeRow } from "./demo/themeSwitch"; // DEMO ONLY: not for handover
 
-/** Dev-only: a small fixed panel to preview the Luka button states, switch role (super admin / user) and the mode switch (A / B) and Share. */
+/** Dev-only review controls (bottom left): decisions still open (theme, Threads/Workspaces switch) and previews (Ask Luka
+ *  button state, role, first-time intro). Share is parked: forced off in lukaDev.ts, so it has no row. */
 // Hidden (chip) or shown (panel), remembered per browser
 const HIDDEN_KEY = "luka-dev-hidden-v1";
 const readHidden = () => { try { return localStorage.getItem(HIDDEN_KEY) === "1"; } catch { return false; } };
@@ -39,14 +40,18 @@ export function LukaDevToggles() {
   if (!lukaDevEnabled()) return null;
   // Fade + scale from the bottom-left corner, 150ms; instant under reduced motion
   const anim = { initial: { opacity: 0, scale: 0.96 }, animate: { opacity: 1, scale: 1 }, exit: { opacity: 0, scale: 0.96 }, transition: { duration: reduce ? 0 : 0.15, ease: [0.2, 0, 0, 1] }, style: { transformOrigin: "bottom left" } } as const;
-  const group = <T extends string>(label: string, value: T, opts: [T, string][], set: (v: T) => void) => (
+  // One row of options; each option's tooltip says what it shows
+  const group = <T extends string>(label: string, value: T, opts: [T, string, string][], set: (v: T) => void) => (
     <div className="luka-dev-row" role="radiogroup" aria-label={label}>
       <span className="luka-dev-label">{label}</span>
-      {opts.map(([v, t]) => (
-        <button key={v} type="button" role="radio" aria-checked={value === v} className={value === v ? "is-on" : ""} onClick={() => set(v)}>{t}</button>
+      {opts.map(([v, t, tip]) => (
+        <LukaTip key={v} label={`${t}: ${tip}`}>
+          <button type="button" role="radio" aria-checked={value === v} className={value === v ? "is-on" : ""} onClick={() => set(v)}>{t}</button>
+        </LukaTip>
       ))}
     </div>
   );
+  const OWN_USAGE = "Settings › Usage shows only their own usage; no team list or Manage billing";
   return (
     <AnimatePresence initial={false} mode="wait">
     {hidden ? (
@@ -70,15 +75,38 @@ export function LukaDevToggles() {
         </TooltipTrigger>
         <TooltipContent side="top" align="end">Hide review controls</TooltipContent>
       </Tooltip>
-      <div className="luka-dev-row">
-        <span className="luka-dev-label">Intro</span>
-        <button type="button" onClick={() => setLukaIntroSeen(false)}>Reset intro</button>
+      <div className="luka-dev-title">Review controls</div>
+      <div className="luka-dev-group" role="group" aria-labelledby="luka-dev-g1">
+        <div className="luka-dev-glabel" id="luka-dev-g1">Needs your decision</div>
+        <LukaThemeRow />
+        {group<LukaModeSwitch>("Threads/Workspaces", s.mode, [
+          ["a", "Icon toggle", "Threads and Workspaces as two icons at the top of the left menu, each with a tooltip"],
+          ["b", "Menu with descriptions", "Threads and Workspaces in a dropdown with a one-line definition each"],
+        ], (mode) => setLukaDev({ mode }))}
       </div>
-      {group<LukaButtonPreview>("State", s.button, [["live", "Live"], ["off", "Off"], ["on", "On"], ["working", "Working"], ["attention", "Attention"]], (button) => setLukaDev({ button }))}
-      {group<LukaRole>("Role", s.role, [["super-admin", "Super admin"], ["admin", "Admin"], ["general", "General"], ["basic", "Basic"], ["cms", "CMS"]], (role) => setLukaDev({ role }))}
-      {group<LukaModeSwitch>("Mode switch", s.mode, [["a", "A"], ["b", "B"]], (mode) => setLukaDev({ mode }))}
-      <LukaThemeRow />
-      {group<LukaShare>("Share", s.share, [["on", "On"], ["off", "Off"]], (share) => setLukaDev({ share }))}
+      <div className="luka-dev-group" role="group" aria-labelledby="luka-dev-g2">
+        <div className="luka-dev-glabel" id="luka-dev-g2">Preview</div>
+        {group<LukaButtonPreview>("Ask Luka button", s.button, [
+          ["live", "Live", "follows real usage (open, working, needs attention)"],
+          ["off", "Closed", "the button at rest, Luka closed"],
+          ["on", "Open", "the button while Luka is open"],
+          ["working", "Working", "the button while a thread is working"],
+          ["attention", "Needs attention", "the button when a thread needs your input"],
+        ], (button) => setLukaDev({ button }))}
+        {group<LukaRole>("View as", s.role, [
+          ["super-admin", "Super admin", "Settings › Usage shows the team list and Manage billing"],
+          ["admin", "Admin", OWN_USAGE],
+          ["general", "General", OWN_USAGE],
+          ["basic", "Basic", OWN_USAGE],
+          ["cms", "CMS", OWN_USAGE],
+        ], (role) => setLukaDev({ role }))}
+        <div className="luka-dev-row">
+          <span className="luka-dev-label">First-time intro</span>
+          <LukaTip label="Show again: the one-time intro under the Ask Luka button shows again">
+            <button type="button" onClick={() => setLukaIntroSeen(false)}>Show again</button>
+          </LukaTip>
+        </div>
+      </div>
     </motion.div>
     )}
     </AnimatePresence>
