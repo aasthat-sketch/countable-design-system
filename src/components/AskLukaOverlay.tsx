@@ -9,7 +9,7 @@ import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, useIsPresent } from "framer-motion";
 import {
  Tooltip,
  TooltipContent,
@@ -862,6 +862,14 @@ const runStepsFor = (prompt: string): string[] => {
  return ["Read your request", "Gathered the engagement context", "Working through the details", "Check the result", "Draft the answer"];
 };
 const formatRunTime = (sec: number) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
+/* Tells the overlay while the new-thread start (orb + greeting) is on screen; false as soon as it starts leaving */
+const StartMarker = ({ onChange }: { onChange: (on: boolean) => void }) => {
+  const present = useIsPresent();
+  useLayoutEffect(() => { onChange(present); }, [present, onChange]);
+  useLayoutEffect(() => () => onChange(false), [onChange]);
+  return null;
+};
+
 const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" | "stopped"; seconds: number; steps: string[]; done: number }) => {
  const [open, setOpen] = useState(false);
  const listId = useRef(`la-steps-${Math.random().toString(36).slice(2, 8)}`).current;
@@ -2883,6 +2891,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  id = `n${now.getTime()}`;
  eng = selectedEngagement?.id ?? "";
  base = [];
+ glideOnSend.current = isStart;
  const name = text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
  setRecentThreads((prev) => [{ id, name, eng, status: "working", createdAt: now, lastActivityAt: now }, ...prev]);
  setActiveThreadId(id);
@@ -3303,11 +3312,74 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const railIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const pointerInRail = useRef(false);
  const reduceMotion = useReducedMotion();
- // Frame: the composer is always docked at the bottom; an empty thread centres the orb and welcome above it.
- // The first send moves nothing: messages fade in above the composer.
+ // New thread: the orb, greeting and composer sit together, centred in the chat area (24px between greeting and
+ // composer). The composer stays docked at the bottom in the layout; the centred start is a transform on it and on the
+ // greeting (FLIP: the docked layout is the "last" position, the centred one its inverse). The first send plays it back
+ // to the bottom (450ms, cubic-bezier(0.22, 1, 0.36, 1)) while the orb and greeting fade out and the messages rise in
+ // ~300ms later; New thread / deleting the open thread plays it in reverse. Opening a thread from the rail, and reduced
+ // motion, switch instantly.
  const glideRef = useRef<HTMLDivElement>(null);
- const convoEntering = false;
+ const [isStart, setIsStart] = useState(false);
+ const [startShift, setStartShift] = useState({ welcome: 0, composer: 0 });
+ const [glide, setGlide] = useState({ y: 0, anim: false });
+ const [convoEntering, setConvoEntering] = useState(false);
+ const glideOnSend = useRef(false);
+ const hadMsgs = useRef(false);
+ const glideTimer = useRef<number | undefined>(undefined);
+ const START_GAP = 24;
+ const GLIDE_MS = 450;
+ const GLIDE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
  const homeFade = { duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] as const };
+ // Where the centred group sits: measured from the untransformed layout (offsetTop/offsetHeight ignore transforms)
+ const measureStart = useCallback(() => {
+   const g = glideRef.current, col = g?.parentElement;
+   const home = col?.querySelector<HTMLElement>(".la-home:not([data-leaving])");
+   const welcome = home?.querySelector<HTMLElement>(".la-welcome");
+   const wrap = g?.firstElementChild as HTMLElement | null;
+   const chat = home?.parentElement;
+   if (!g || !col || !home || !welcome || !wrap || !chat) return;
+   const cs = getComputedStyle(wrap);
+   const inset = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
+   const W = welcome.offsetHeight, C = g.offsetHeight;
+   const group = W + START_GAP + (C - inset - padB);
+   const top = (col.clientHeight - group) / 2;
+   const welcomeTop = chat.offsetTop + (chat.offsetHeight - W) / 2;
+   const next = { welcome: Math.round(top - welcomeTop), composer: Math.round(top + W + START_GAP - inset - g.offsetTop) };
+   setStartShift((p) => (p.welcome === next.welcome && p.composer === next.composer ? p : next));
+ }, []);
+ useLayoutEffect(() => {
+   if (!isStart) return;
+   measureStart();
+   const g = glideRef.current, col = g?.parentElement;
+   if (!g || !col || typeof ResizeObserver === "undefined") return;
+   const ro = new ResizeObserver(() => measureStart());
+   ro.observe(col); ro.observe(g);
+   const w = col.querySelector(".la-home .la-welcome"); if (w) ro.observe(w);
+   return () => ro.disconnect();
+ }, [isStart, measureStart]);
+ // Start ↔ chat: glide only after a first send (to the bottom) or from a thread with messages (back to the centre)
+ const prevStart = useRef(isStart);
+ useLayoutEffect(() => {
+   const was = prevStart.current;
+   prevStart.current = isStart;
+   const y = isStart ? startShift.composer : 0;
+   const changed = was !== isStart;
+   const anim = !reduceMotion && changed && (isStart ? hadMsgs.current : glideOnSend.current);
+   if (changed && !isStart) {
+     setConvoEntering(anim);
+     glideOnSend.current = false;
+   }
+   if (changed && isStart) hadMsgs.current = false;
+   setGlide((p) => (changed ? { y, anim } : p.y === y ? p : { y, anim: p.anim }));
+   if (anim) {
+     window.clearTimeout(glideTimer.current);
+     glideTimer.current = window.setTimeout(() => { setGlide((p) => ({ ...p, anim: false })); setConvoEntering(false); }, GLIDE_MS + 400);
+   }
+ }, [isStart, startShift.composer, reduceMotion]);
+ useEffect(() => () => window.clearTimeout(glideTimer.current), []);
+ // Latched once the chat shows messages; the start uses it (to glide back) and clears it
+ useEffect(() => { if (demoMsgs.length > 0) hadMsgs.current = true; });
+
  // In Focus the preview takes the middle area; the rail drops to its icon strip
  // (the pinned/collapsed preference itself is kept for when Focus ends).
  const railCollapsed = threadsSidebarCollapsed || (previewActive && previewView === "focus");
@@ -5862,10 +5934,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  className={cn("flex-1 flex flex-col items-center luka-chat-body", LUKA_EXTRAS ? "justify-center" : "justify-center la-home")}
  style={{ position: "relative" }}
  initial={{ opacity: 0 }}
- animate={{ opacity: 1 }}
- exit={{ opacity: 0 }}
- transition={{ ...homeFade, delay: reduceMotion ? 0 : 0.15 }}
+ animate={{ opacity: 1, transition: { ...homeFade, delay: reduceMotion ? 0 : 0.15 } }}
+ exit={{ opacity: 0, transition: homeFade }}
  >
+ {!LUKA_EXTRAS && <StartMarker onChange={setIsStart} />}
+ <div className="la-start-shift" style={LUKA_EXTRAS ? undefined : { transform: `translateY(${startShift.welcome}px)` }}>
  <motion.div
  initial={{ y: 8, opacity: 0 }}
  animate={{ y: 0, opacity: 1 }}
@@ -5907,6 +5980,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </div>
  </motion.div>
+ </div>
  </motion.div>
  )}
  </AnimatePresence>
@@ -5915,7 +5989,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
  {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
- <div ref={glideRef} className="la-glide">{(() => {
+ <div ref={glideRef} className={cn("la-glide", isStart && "is-start")} style={LUKA_EXTRAS ? undefined : {
+ transform: glide.y ? `translateY(${glide.y}px)` : undefined,
+ transition: glide.anim ? `transform ${GLIDE_MS}ms ${GLIDE_EASE}` : "none",
+ }}>{(() => {
  // The "/" prompt menu and the Attach tray are shared by both composers
  const promptWin = (<>
  {/* Prompt Window */}

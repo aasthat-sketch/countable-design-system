@@ -2285,7 +2285,9 @@
 
 
 /* ---------- Empty thread ↔ conversation (frame build) ---------- */
-/* The composer is always docked at the bottom; an empty thread centres the orb and welcome in the chat area above it */
+/* The composer is docked at the bottom in the layout. A new thread moves it and the orb + greeting into one centred
+   group with transforms (AskLukaOverlay: startShift / glide); the first send glides it back down. */
+.luka-alive .la-home .la-welcome { padding-bottom: 0; }
 .luka-alive .la-glide { flex-shrink: 0; position: relative; z-index: 1; }
 /* Messages fade in with a 6px rise above the composer */
 @media (prefers-reduced-motion: no-preference) {
