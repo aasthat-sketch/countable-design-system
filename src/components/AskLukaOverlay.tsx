@@ -898,7 +898,7 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
 };
 
 /* ── Message actions ──────────────────────────────────────────────────────────
-   Luka's replies: Copy · Read aloud · Share | Feedback · Report, always shown, left-aligned, two groups 12px apart.
+   Luka's replies: Copy · Read aloud · Share · Feedback · Report, left-aligned, 4px apart (Read aloud follows Settings › General).
    Your prompts: time · Copy · Save prompt · Edit, shown on hover or focus, right-aligned (space reserved). */
 const useCopy = (text: string) => {
  const [copied, setCopied] = useState(false);
@@ -941,9 +941,14 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  // Share follows the dev Share switch (off hides it here and in the top bar)
  const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
  useEffect(() => subscribeLukaDev((s) => setShareOn(s.share !== "off")), []);
+ // Settings › General › Show Read aloud (off hides the button; the row closes up)
+ const [readAloudOn, setReadAloudOn] = useState(() => getLukaPrefs().readAloud);
+ useEffect(() => subscribeLukaPrefs((p) => setReadAloudOn(p.readAloud)), []);
  const rowRef = useRef<HTMLDivElement>(null);
  const fbBtn = useRef<HTMLButtonElement>(null);
  useEffect(() => () => { if (speaking) window.speechSynthesis?.cancel(); }, [speaking]);
+ // Turned off mid-read: stop reading
+ useEffect(() => { if (!readAloudOn && speaking) { window.speechSynthesis?.cancel(); setSpeaking(false); } }, [readAloudOn, speaking]);
  const speak = () => {
  const synth = window.speechSynthesis;
  if (!synth) { toast.error("Read aloud isn't available in this browser"); return; }
@@ -969,9 +974,11 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  <ActBtn label={copied ? "Copied" : "Copy"} tip={copied ? "Copied" : "Copy"} onClick={copy}>
  {copied ? <Check size={16} strokeWidth={1.5} /> : <Copy size={16} strokeWidth={1.5} />}
  </ActBtn>
+ {readAloudOn && (
  <ActBtn label={speaking ? "Stop reading" : "Read aloud"} tip={speaking ? "Stop" : "Read aloud"} on={speaking} onClick={speak} aria-pressed={speaking}>
  {speaking ? <Square size={16} strokeWidth={1.5} /> : <Volume2 size={16} strokeWidth={1.5} />}
  </ActBtn>
+ )}
  {shareOn && (
  <SharePopover
  label="Share response"

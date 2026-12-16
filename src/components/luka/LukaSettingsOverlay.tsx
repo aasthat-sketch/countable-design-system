@@ -2216,6 +2216,9 @@ const DialogGeneralTab = () => {
  <PrefRow id="mb-sugg" title="Show suggestions" sub="Next steps after Luka replies.">
  <Toggle labelledBy="mb-sugg" checked={prefs.suggestions} onChange={(suggestions) => update({ suggestions })} />
  </PrefRow>
+ <PrefRow id="mb-read" title="Show Read aloud" sub="Show the read aloud button on Luka's replies.">
+ <Toggle labelledBy="mb-read" checked={prefs.readAloud} onChange={(readAloud) => update({ readAloud })} />
+ </PrefRow>
  </Section>
  </div>
  );

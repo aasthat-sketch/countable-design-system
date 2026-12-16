@@ -16,6 +16,8 @@ export type LukaPrefs = {
   sendKey: "enter" | "mod-enter";
   /** Show suggestions after Luka replies (stored; demo) */
   suggestions: boolean;
+  /** Show the Read aloud button on Luka's replies */
+  readAloud: boolean;
   /** Appearance: theme (drives the platform's existing light/dark theme) */
   theme: "light" | "dark" | "system";
 };
@@ -25,7 +27,7 @@ const KEY = "luka-prefs-v1";
 const LAST_KEY = "luka-last-v1";
 const DEFAULTS: LukaPrefs = {
   size: "side", mode: "threads", autoFilter: true,
-  rail: "collapsed", panelWidth: "medium", autoOpenFiles: true, sendKey: "enter", suggestions: true,
+  rail: "collapsed", panelWidth: "medium", autoOpenFiles: true, sendKey: "enter", suggestions: true, readAloud: true,
   theme: "light",
 };
 /** Chat share of Luka's width beside the file panel, per default width (the panel never goes under 320px) */
