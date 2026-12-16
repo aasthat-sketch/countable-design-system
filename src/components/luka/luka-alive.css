@@ -1203,8 +1203,6 @@
   .luka-alive .la-mini-line.is-working::after { animation: none !important; }
 }
 
-/* Thread row tooltip: engagement ID · start date */
-.la-tooltip.la-tooltip.la-row-tip { padding: 5px 9px !important; max-width: 240px; }
 
 /* ---------- Welcome hero orb (CSS only) ---------- */
 .luka-alive .la-hero { position: relative; width: 72px; height: 72px; margin-bottom: 22px; flex: none; }
