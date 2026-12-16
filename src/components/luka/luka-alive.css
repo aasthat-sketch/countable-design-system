@@ -2596,6 +2596,22 @@
   background: hsl(var(--card)); border: 1px dashed hsl(var(--border)); border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); font-size: 11px; color: hsl(var(--foreground));
 }
+/* Hide / bring back: a × in the panel's top-right corner; hidden, the panel is a small "Review" chip in the same spot */
+.luka-dev-pos { position: fixed; left: 12px; bottom: 12px; z-index: 80; }
+.luka-dev { padding-right: 32px; }
+.luka-dev-x {
+  position: absolute; top: 4px; right: 4px; display: grid; place-items: center; width: 24px; height: 24px; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: hsl(var(--muted-foreground)); cursor: pointer;
+}
+.luka-dev-x:hover { color: hsl(var(--primary)); }
+.luka-dev-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+  background: hsl(var(--card)); border: 1px dashed hsl(var(--border)); border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08); font-size: 11px; color: hsl(var(--foreground)); cursor: pointer;
+}
+.luka-dev-chip svg { color: hsl(var(--muted-foreground)); }
+.luka-dev-chip:hover svg { color: hsl(var(--primary)); }
+:is(.luka-dev-x, .luka-dev-chip):focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 1px; }
 .luka-dev-row { display: flex; align-items: center; gap: 4px; }
 .luka-dev-label { width: 72px; color: hsl(var(--muted-foreground)); }
 .luka-dev-row button { height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid hsl(var(--border)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
