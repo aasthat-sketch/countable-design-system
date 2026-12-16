@@ -3273,3 +3273,7 @@
 .la-del-pop .la-del-acts { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .la-menu.la-menu .la-pop-btn.is-danger { background: hsl(var(--destructive)); color: hsl(var(--destructive-foreground)); }
 .la-menu.la-menu .la-pop-btn.is-danger:hover { filter: brightness(0.95); }
+/* Delete on the thread row: the design system's destructive red (--destructive), a light tint of it on hover.
+   Same 24px round shape as Pin */
+.luka-alive .luka-thread-item .la-act.is-delete { color: hsl(var(--destructive)); }
+.luka-alive .luka-thread-item .la-act.is-delete:hover { color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.1); }

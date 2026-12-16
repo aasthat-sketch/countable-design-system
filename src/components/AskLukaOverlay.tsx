@@ -1306,7 +1306,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  <button
  ref={delBtn}
  type="button"
- className="la-act"
+ className="la-act is-delete"
  aria-label="Delete"
  title="Delete"
  onClick={(e) => e.stopPropagation()}
