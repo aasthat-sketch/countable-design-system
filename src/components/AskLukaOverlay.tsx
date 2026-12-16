@@ -131,7 +131,8 @@ import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { getLukaUsage, usageLevelOf, fmtCount, plural } from "@/components/luka/lukaUsage";
+import { getLukaUsage, usageLevelOf, fmtCount, plural, LUKA_BILLING_ROUTE } from "@/components/luka/lukaUsage";
+import { useNavigate } from "react-router-dom";
 import { Dialog, DialogPortal, DialogOverlay } from "@/components/ui/dialog";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
@@ -2559,6 +2560,20 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  /* ─── Window geometry: default 55% of the screen; expanded fills the area below the
     platform top bar and right of its left menu (measured live, so it never covers them) ─── */
  const standalone = useMemo(() => isLukaStandalone(), []);
+ // Settings › Usage › Manage billing (super admin): close Luka and go to the platform's Luka billing page.
+ // Popped out, the billing page opens in the main Countable window and this one closes.
+ const navigate = useNavigate();
+ const handleManageBilling = () => {
+ setSettingsOpen(false);
+ if (standalone && window.opener && !window.opener.closed) {
+ window.opener.location.assign(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${LUKA_BILLING_ROUTE}`);
+ window.opener.focus();
+ window.close();
+ return;
+ }
+ onOpenChange(false);
+ navigate(LUKA_BILLING_ROUTE);
+ };
  // Frame: docked flush to the right edge, under the platform top bar (no margins around it)
  const LUKA_GAP = standalone || !LUKA_EXTRAS ? 0 : 16;
  const [chrome, setChrome] = useState(() => ({ top: 54, left: 56, vw: typeof window !== "undefined" ? window.innerWidth : 1440 }));
@@ -6413,6 +6428,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  container={LUKA_EXTRAS ? null : settingsHost}
  activeTab={activeTab}
  onOpenNewWindow={handleOpenNewWindow}
+ onManageBilling={handleManageBilling}
  onFullscreen={handleFullscreen}
  onMinimize={handleMinimize}
  isFullscreen={isFullscreen}

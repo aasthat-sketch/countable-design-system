@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getLukaPrefs, setLukaPrefs, type LukaPrefs } from "@/components/luka/lukaPrefs";
-import { getLukaUsage, fmtCount, plural } from "@/components/luka/lukaUsage";
+import { getLukaUsage, fmtCount, plural, LUKA_BILLING_ROUTE } from "@/components/luka/lukaUsage";
 import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { createPortal } from "react-dom";
@@ -59,6 +59,8 @@ interface LukaSettingsOverlayProps {
  onClose: () => void;
  activeTab?: "threads" | "workspace";
  onOpenNewWindow?: () => void;
+ /** Super admin: leave Luka for the platform's Luka billing page */
+ onManageBilling?: () => void;
  onFullscreen?: () => void;
  onMinimize?: () => void;
  isFullscreen?: boolean;
@@ -2315,7 +2317,8 @@ const DialogUsageTab = ({ onManageBilling }: { onManageBilling?: () => void }) =
  )}
  {superAdmin && (
  <div className="flex justify-end">
- <a href="#billing" onClick={(e) => e.preventDefault()} className="inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm" style={{ color: TXT }}>
+ {/* Leaves Luka for the platform's billing page (Billing › AI Credits & Usage); nothing happens inside Luka */}
+ <a href={`${import.meta.env.BASE_URL.replace(/\/$/, "")}${LUKA_BILLING_ROUTE}`} onClick={(e) => { if (onManageBilling && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); onManageBilling(); } }} className="inline-flex items-center gap-1 text-[13px] font-medium underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm" style={{ color: TXT }}>
  Manage billing <ChevronRight size={14} aria-hidden="true" />
  </a>
  </div>
@@ -2329,6 +2332,7 @@ const LukaSettingsOverlay = ({
  onClose,
  activeTab = "workspace",
  onOpenNewWindow,
+ onManageBilling,
  onFullscreen,
  onMinimize,
  isFullscreen = false,
@@ -2391,7 +2395,7 @@ const LukaSettingsOverlay = ({
  </TabsList>
  {/* Tabs crossfade (opacity, 150ms ease-out); each scrolls on its own, so the modal never changes size */}
  <div ref={scrollRef} className="relative min-w-0 flex-1">
- {([["general", <DialogGeneralTab key="g" />], ["appearance", <AppearanceTab key="a" />], ["usage", <DialogUsageTab key="u" />], ["help", <HelpLinks key="h" />]] as const).map(([v, body]) => (
+ {([["general", <DialogGeneralTab key="g" />], ["appearance", <AppearanceTab key="a" />], ["usage", <DialogUsageTab key="u" onManageBilling={onManageBilling} />], ["help", <HelpLinks key="h" />]] as const).map(([v, body]) => (
  <TabsContent
  key={v}
  value={v}
