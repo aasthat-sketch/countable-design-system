@@ -3288,3 +3288,9 @@
 .la-del-dlg .la-del-btn.la-del-btn:active { background: hsl(var(--destructive) / 0.2); }
 .la-del-dlg .la-del-btn.la-del-btn:focus-visible { box-shadow: 0 0 0 2px hsl(var(--destructive) / 0.3); }
 @media (prefers-reduced-motion: reduce) { .la-del-dlg[data-state] { animation: none; } }
+
+/* ---------- Usage popover: thread credits (count + bar), workspace autopilots, my usage (no bar) ---------- */
+.la-usage-mini .la-usage-mini-lbl.is-strong { font-weight: 500; color: #181b1f; }
+.la-usage-mini .la-usage-mini-line.is-sub { font-size: 12px; line-height: 16px; color: #6b7076; }
+.la-usage-mini .la-usage-mini-line.is-sub .la-usage-mini-meta { color: #6b7076; }
+.la-usage-mini .la-usage-mini-foot { display: flex; justify-content: flex-end; padding: 8px 10px 2px; border-top: 1px solid #ececec; }

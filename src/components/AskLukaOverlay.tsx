@@ -131,6 +131,7 @@ import { cn } from "@/lib/utils";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { getLukaUsage, usageLevelOf, fmtCount, plural } from "@/components/luka/lukaUsage";
 import { Dialog, DialogPortal, DialogOverlay } from "@/components/ui/dialog";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
@@ -3618,61 +3619,65 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-usage-a-pct" aria-hidden="true">{usagePct}%</span>
  </div>
  );
- // Today's usage (demo 62%). Dev only: ?usagePct=30|70|95 sets both limits, to preview each colour level
- const usagePreviewPct = (() => {
- if (import.meta.env.DEV && typeof window !== "undefined") {
- const q = Number(new URLSearchParams(window.location.search).get("usagePct"));
- if (Number.isFinite(q) && q > 0) return Math.min(100, Math.round(q));
- }
- return null;
- })();
- const usageDailyPct = usagePreviewPct ?? 62;
- // B: like Claude Code's usage limits: a small ring that opens a panel of limits, each with when it resets
- const USAGE_LIMITS = [
- { label: "Daily · you", reset: "Resets at 12:00 AM", pct: usageDailyPct },
- { label: "Monthly · firm credits", reset: `Resets ${CREDITS_RESET}`, pct: usagePreviewPct ?? usagePct },
- ];
- const usageToday = USAGE_LIMITS[0].pct;
- // One rule for the dial and the popover bars: Luka purple under 60%, warning 60–85%, red 85% and above
- const usageLevelOf = (pct: number) => (pct >= 85 ? "is-high" : pct >= 60 ? "is-mid" : "is-low");
- const usageLevel = usageLevelOf(usageToday);
- const usagePeak = Math.max(...USAGE_LIMITS.map((l) => l.pct));
+ // Firm usage (demo): one shared balance of thread credits, counted this month, like Billing › AI Credits & Usage.
+ // The dial fills by the share of this month's balance used; dev only, ?usagePct=25|70|92 previews each level
+ const usage = getLukaUsage();
+ const usageLevel = usageLevelOf(usage.pct);
+ const usageBalance = usage.creditsUsed + usage.creditsAvailable;
+ const usageTip = `Thread credits: ${fmtCount(usage.creditsUsed)} of ${fmtCount(usageBalance)} used this month`;
  const renderUsageGaugeB = (className: string, tipSide: "top" | "right" = "top") => (
  <PopoverPrimitive.Root open={usageMiniOpen} onOpenChange={openUsageMini}>
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage: ${usageToday}% of today's limit`} aria-expanded={usageMiniOpen}>
+ <button ref={usageTriggerRef} type="button" className={className} aria-label={`Usage. ${usageTip}`} aria-expanded={usageMiniOpen}>
  {/* Dial at rail-icon size and stroke: neutral full-circle track; an arc clockwise from 12 o'clock to
- today's %; a needle from the centre to the arc's end. Arc and needle take the level colour */}
+ the share used; a needle from the centre to the arc's end. Arc and needle take the level colour */}
  <svg className={cn("la-usage-dial", usageLevel)} width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
  <circle className="la-usage-dial-track" cx="8" cy="8" r="6.25" />
- <circle className="la-usage-dial-arc" cx="8" cy="8" r="6.25" pathLength={100} strokeDasharray={`${usageToday} 100`} transform="rotate(-90 8 8)" />
- <line className="la-usage-dial-needle" x1="8" y1="8" x2="8" y2="4.25" style={{ transform: `rotate(${usageToday * 3.6}deg)` }} />
+ <circle className="la-usage-dial-arc" cx="8" cy="8" r="6.25" pathLength={100} strokeDasharray={`${usage.pct} 100`} transform="rotate(-90 8 8)" />
+ <line className="la-usage-dial-needle" x1="8" y1="8" x2="8" y2="4.25" style={{ transform: `rotate(${usage.pct * 3.6}deg)` }} />
  </svg>
- {/* Expanded menu: the % beside the dial */}
- <span className="la-foot-txt" aria-hidden="true">{usageToday}%</span>
+ {/* Expanded menu: the count beside the dial */}
+ <span className="la-foot-txt" aria-hidden="true">{fmtCount(usage.creditsUsed)} / {fmtCount(usageBalance)}</span>
  </button>
  </PopoverPrimitive.Trigger>
  </TooltipTrigger>
- {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Usage: {usageToday}% of today's limit</p></TooltipContent>}
+ {!usageMiniOpen && <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>{usageTip}</p></TooltipContent>}
  </Tooltip>
- <LukaPopoverContent side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} className="la-usage-mini" aria-label="Usage limits">
- <div className="la-usage-mini-head">
- <span className="la-usage-mini-title">Your usage limits · Firm</span>
+ <LukaPopoverContent side="right" align="end" sideOffset={LUKA_EXTRAS ? 20 : usageMiniOffset} className="la-usage-mini" aria-label="Luka usage">
+ {/* Firm: thread credits (with the bar) and workspace autopilots; then the signed-in person's share (no bar) */}
+ <div className={cn("la-usage-mini-row", usageLevel)}>
+ <div className="la-usage-mini-line">
+ <span className="la-usage-mini-lbl is-strong">Thread credits</span>
+ <span className="la-usage-mini-meta">{fmtCount(usage.creditsAvailable)} available</span>
+ </div>
+ <span className="la-usage-mini-bar" role="meter" aria-label="Thread credits used this month" aria-valuemin={0} aria-valuemax={usageBalance} aria-valuenow={usage.creditsUsed} aria-valuetext={`${fmtCount(usage.creditsUsed)} of ${fmtCount(usageBalance)} used this month`}><span style={{ width: `${usage.pct}%` }} /></span>
+ <div className="la-usage-mini-line is-sub">
+ <span>Shared firm balance</span>
+ <span className="la-usage-mini-meta">{fmtCount(usage.creditsUsed)} used this month</span>
+ </div>
+ </div>
+ <div className="la-usage-mini-row">
+ <div className="la-usage-mini-line">
+ <span className="la-usage-mini-lbl is-strong">Workspace autopilots</span>
+ <span className="la-usage-mini-meta">{fmtCount(usage.autopilotsAvailable)} available</span>
+ </div>
+ <div className="la-usage-mini-line is-sub">
+ <span>{fmtCount(usage.autopilotsUsed)} used this month</span>
+ </div>
+ </div>
+ <div className="la-usage-mini-row">
+ <div className="la-usage-mini-line">
+ <span className="la-usage-mini-lbl is-strong">My usage</span>
+ <span className="la-usage-mini-meta">{plural(usage.me.credits, "credit")} · {plural(usage.me.runs, "autopilot")} this month</span>
+ </div>
+ </div>
+ <div className="la-usage-mini-foot">
  <button type="button" className="la-usage-mini-all" onClick={() => { setUsageMiniOpen(false); openSettings({ tab: "usage" }, usageTriggerRef.current); }}>
  See all <ArrowRight size={13} strokeWidth={1.75} aria-hidden="true" />
  </button>
  </div>
- {USAGE_LIMITS.map((l) => (
- <div key={l.label} className={cn("la-usage-mini-row", usageLevelOf(l.pct))}>
- <div className="la-usage-mini-line">
- <span className="la-usage-mini-lbl">{l.label}</span>
- <span className="la-usage-mini-meta">{l.reset}<span className="la-usage-mini-pct">{l.pct}%</span></span>
- </div>
- <span className="la-usage-mini-bar" role="meter" aria-label={`${l.label}, ${l.reset.toLowerCase()}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={l.pct}><span style={{ width: `${l.pct}%` }} /></span>
- </div>
- ))}
  </LukaPopoverContent>
  </PopoverPrimitive.Root>
  );
