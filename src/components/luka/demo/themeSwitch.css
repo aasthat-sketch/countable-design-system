@@ -15,11 +15,8 @@
   --lt-ring-14: 0 0 0 3px rgba(28, 99, 166, 0.14);
 }
 
-/* 1. Top-bar button: gradient fill (the New pill already uses this gradient; the Current button gets it too) */
-:root[data-luka-theme="b"] .luka-pill,
-:root[data-luka-theme="b"] .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn,
-:root[data-luka-theme="b"] .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn:hover,
-:root[data-luka-theme="b"] .luka-hdr-btn.luka-hdr-btn.luka-hdr-btn.is-open { background: var(--lt-grad); }
+/* 1. Top-bar button: gradient fill (the pill already uses this gradient) */
+:root[data-luka-theme="b"] .luka-pill { background: var(--lt-grad); }
 
 /* 2. Orb: the gradient as its base; the white highlight and the inset shading stay */
 :root[data-luka-theme="b"] .luka-alive {

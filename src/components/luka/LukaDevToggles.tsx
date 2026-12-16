@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, setLukaIntroSeen, type LukaButtonStyle, type LukaButtonPreview, type LukaRole, type LukaModeSwitch, type LukaReportIcon, type LukaShare } from "./lukaDev";
+import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, setLukaIntroSeen, type LukaButtonPreview, type LukaRole, type LukaModeSwitch, type LukaReportIcon, type LukaShare } from "./lukaDev";
 import { LukaThemeRow } from "./demo/themeSwitch"; // DEMO ONLY: not for handover
 
 /** Dev-only: a small fixed panel to preview the Luka button states, switch role (super admin / user) and the mode switch (A / B) the report icon and Share. */
@@ -17,7 +17,6 @@ export function LukaDevToggles() {
   );
   return (
     <div className="luka-dev" aria-label="Dev preview">
-      {group<LukaButtonStyle>("Luka button", s.btnStyle, [["current", "Current"], ["new", "New"]], (btnStyle) => setLukaDev({ btnStyle }))}
       <div className="luka-dev-row">
         <span className="luka-dev-label">Intro</span>
         <button type="button" onClick={() => setLukaIntroSeen(false)}>Reset intro</button>

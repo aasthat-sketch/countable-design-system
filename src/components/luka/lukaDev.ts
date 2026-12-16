@@ -7,14 +7,13 @@ export type LukaRole = "super-admin" | "user";
 export type LukaModeSwitch = "a" | "b";
 export type LukaReportIcon = "flag" | "message" | "circle";
 export type LukaShare = "on" | "off";
-export type LukaButtonStyle = "current" | "new";
-type DevState = { button: LukaButtonPreview; role: LukaRole; mode: LukaModeSwitch; report: LukaReportIcon; share: LukaShare; btnStyle: LukaButtonStyle };
+type DevState = { button: LukaButtonPreview; role: LukaRole; mode: LukaModeSwitch; report: LukaReportIcon; share: LukaShare };
 
 const KEY = "luka-dev-v1";
 const FLAG = "luka-dev-on";
 const listeners = new Set<(s: DevState) => void>();
 let state: DevState = (() => {
-  try { return { button: "live", role: "super-admin", mode: "a", report: "flag", share: "on", btnStyle: "new", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin", mode: "a", report: "flag", share: "on", btnStyle: "new" }; }
+  try { return { button: "live", role: "super-admin", mode: "a", report: "flag", share: "on", ...JSON.parse(sessionStorage.getItem(KEY) || "{}") }; } catch { return { button: "live", role: "super-admin", mode: "a", report: "flag", share: "on" }; }
 })();
 
 export const lukaDevEnabled = () => {
@@ -33,7 +32,6 @@ export const setLukaDev = (patch: Partial<DevState>) => {
 export const subscribeLukaDev = (l: (s: DevState) => void) => { listeners.add(l); return () => { listeners.delete(l); }; };
 
 /** Platform top bar: the Luka button style for review. Outside dev builds it is always the new pill. */
-export const lukaButtonStyle = (s: DevState = state): LukaButtonStyle => (lukaDevEnabled() ? s.btnStyle : "new");
 
 /** One-time intro (coachmark) under the new Luka button: shown until "Try it" or "Dismiss" (demo: localStorage). */
 const INTRO_KEY = "luka-intro-seen-v1";
