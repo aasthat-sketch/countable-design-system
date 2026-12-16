@@ -7,7 +7,6 @@ import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaAct
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
-import { useNavigate } from "react-router-dom";
 import { loadClients } from "@/data/clientsData";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -2054,7 +2053,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  // Narrow Luka (< 720px): the client shows as initials; a click expands it, pointer-leave folds it back
  const [crumbExpanded, setCrumbExpanded] = useState(false);
  const crumbFoldTimer = useRef<number | null>(null);
- const navigate = useNavigate();
  const [activeFormCommand, setActiveFormCommand] = useState<FormCommand | null>(null);
  const [formCommandPhase, setFormCommandPhase] = useState<"idle" | "analyzing" | "done" | "scraping" | "preview">("idle");
  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
@@ -4235,8 +4233,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {engs.map((e, i) => opt(`${e.id}-${i}`, sel.id === e.id, <Briefcase size={14} strokeWidth={1.5} />,
  [engagementTypeLabel(e.id) || "Engagement", e.yearEnd].filter(Boolean).join(" · "), e.id, () => pick(e)))}
  {opt("no-eng", !sel.id, <Building2 size={14} strokeWidth={1.5} />, "No engagement", "Work at client level", () => pick(clientLevel(sel.client)))}
- <div className="la-eng-div" role="presentation" />
- {opt("create", false, <Plus size={14} strokeWidth={1.5} />, "Create engagement", "", () => { close(false); navigate("/engagements/create-new"); }, "is-create")}
  </>
  ) : null}
  </div>
