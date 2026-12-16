@@ -17,6 +17,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Section, SampleCard, SpecRow } from "./design-system/dsParts";
+import LukaDesignSystem, { lukaExport } from "./design-system/LukaDesignSystem";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -168,36 +170,6 @@ function Swatch({ token }: { token: Token }) {
 
 function ColorGrid({ tokens }: { tokens: Token[] }) {
  return <div className="grid grid-cols-1 md:grid-cols-2 gap-0.5 bg-muted rounded-lg p-1">{tokens.map(t => <Swatch key={t.css + t.label} token={t} />)}</div>;
-}
-
-function SpecRow({ label, value }: { label: string; value: React.ReactNode }) {
- return (
- <div className="flex items-start gap-3 py-1.5 border-b border-border/50 last:border-0">
- <span className="text-label-sm font-medium text-muted-foreground w-32 shrink-0">{label}</span>
- <span className="text-body-sm flex-1">{value}</span>
- </div>
- );
-}
-
-function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
- return (
- <section className="space-y-3">
- <div>
- <h3 className="text-title-md text-foreground">{title}</h3>
- {description && <p className="text-body-sm text-muted-foreground mt-1">{description}</p>}
- </div>
- {children}
- </section>
- );
-}
-
-function SampleCard({ title, children }: { title: string; children: React.ReactNode }) {
- return (
- <div className="rounded-xl border border-border bg-card p-5 space-y-4">
- <h4 className="text-title-sm text-foreground">{title}</h4>
- {children}
- </div>
- );
 }
 
 /* ─── Icon catalog ─── */
@@ -673,6 +645,9 @@ export default function DesignSystem() {
  typography,
  spacing: Object.fromEntries(spacing.map(s => [s.token, s.value])),
  motion: { easing: motionEasing, durations: motionDurations },
+ // Luka: theme A (purple) only. Demo-only and parked features (theme B, the Luka theme switch, Share,
+ // Mode switch B, LUKA_EXTRAS) are left out
+ luka: lukaExport(),
  };
  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
  const url = URL.createObjectURL(blob);
@@ -698,6 +673,14 @@ export default function DesignSystem() {
  </Button>
  </div>
 
+ {/* Two design systems: the Countable platform (unchanged) and Luka */}
+ <Tabs defaultValue="platform" className="w-full">
+ <TabsList className="flex flex-wrap h-auto gap-1 bg-muted p-1">
+ <TabsTrigger value="platform">Countable platform</TabsTrigger>
+ <TabsTrigger value="luka">Luka</TabsTrigger>
+ </TabsList>
+ <TabsContent value="luka" className="mt-6"><LukaDesignSystem /></TabsContent>
+ <TabsContent value="platform" className="mt-6">
  <Tabs defaultValue="overview" className="w-full">
  <TabsList className="flex flex-wrap h-auto gap-1 bg-muted p-1">
  <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -1226,6 +1209,8 @@ export default function DesignSystem() {
  {/* Table & Pagination — full width */}
  <TablePaginationDemo />
 
+ </TabsContent>
+ </Tabs>
  </TabsContent>
  </Tabs>
  </div>
