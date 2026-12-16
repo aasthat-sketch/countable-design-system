@@ -1278,7 +1278,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  aria-label="Thread name"
  onChange={(e) => setDraft(e.target.value)}
  onClick={(e) => e.stopPropagation()}
- onFocus={(e) => e.currentTarget.select()}
+ onFocus={(e) => { const i = e.currentTarget; i.setSelectionRange(0, i.value.length, "backward"); i.scrollLeft = 0; }}
  onKeyDown={(e) => {
  e.stopPropagation();
  if (e.key === "Enter") { e.preventDefault(); finishEdit(); }
