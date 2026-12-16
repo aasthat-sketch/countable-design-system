@@ -1289,7 +1289,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  title={isPinned ? "Unpin" : "Pin"}
  onClick={(e) => { e.stopPropagation(); onPinToggle(); }}
  >
- <Pin size={14} strokeWidth={1.5} fill={isPinned ? "currentColor" : "none"} />
+ <Pin size={16} strokeWidth={1.5} />
  </button>
  <button
  type="button"
@@ -1298,7 +1298,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  title="Delete"
  onClick={(e) => { e.stopPropagation(); onDelete(e.currentTarget.closest<HTMLElement>(".luka-thread-item")); }}
  >
- <Trash2 size={14} strokeWidth={1.5} />
+ <Trash2 size={16} strokeWidth={1.5} />
  </button>
  </span>
  )}

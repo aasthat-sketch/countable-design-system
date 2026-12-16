@@ -241,21 +241,23 @@
   .luka-alive .la-ri-dot.is-in { animation: none; }
 }
 
-/* Hover actions: pin + rename only */
-.luka-alive .la-acts { display: none; align-items: center; gap: 2px; margin-left: auto; flex: none; }
-.luka-alive .luka-thread-item:hover .la-acts,
-.luka-alive .luka-thread-item:focus-within .la-acts { display: flex; }
-.luka-alive .la-act {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  color: var(--la-text-2);
+/* Thread row actions: Pin and Delete. One shared style for every row (normal, hovered, active, unread,
+   Pinned or Recents); tripled .luka-alive so no row-state icon rule (e.g. the active row's svg colour) reaches them.
+   Shown on row hover or focus. 24px rounded square, 16px outline icon at 1.5 stroke, 4px apart.
+   Rest: muted icon colour, no background. Hover: white surface; Pin → primary text, Delete → the DS destructive red
+   (outline only, no tint). Focus: the shared ring, same radius. */
+.luka-alive .la-acts { display: none; align-items: center; gap: 4px; margin-left: auto; flex: none; }
+.luka-alive .luka-thread-item:is(:hover, :focus-within) .la-acts { display: flex; }
+.luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act {
+  display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px;
+  color: var(--la-icon); background: transparent; box-shadow: none;
   transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease);
 }
-.luka-alive .la-act:hover { color: var(--la-text); background: var(--la-white); }
-.luka-alive .luka-thread-item .la-act svg.lucide { width: 14px; height: 14px; color: currentColor; }
+.luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act svg.lucide { width: 16px; height: 16px; stroke-width: 1.5; color: currentColor; fill: none; }
+.luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act:hover { background: var(--la-white); color: var(--la-text); }
+.luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act.is-delete:hover { color: hsl(var(--destructive)); }
+.luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act:focus-visible { outline: none; box-shadow: var(--la-focus); }
+@media (prefers-reduced-motion: reduce) { .luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act { transition: none; } }
 
 /* Inline rename */
 .luka-alive .luka-thread-item.is-editing { background: transparent; }
@@ -3260,10 +3262,6 @@
 :is(.la-menu, .la-srch) .la-menu-ic .la-brand-logo { width: 16px; height: 16px; object-fit: contain; display: block; }
 :is(.la-menu, .la-srch) .la-menu-ic .la-brand-logo[hidden] { display: none; }
 
-/* Delete on the thread row: the design system's destructive red (--destructive), a light tint of it on hover.
-   Same 24px round shape as Pin */
-.luka-alive .luka-thread-item .la-act.is-delete { color: hsl(var(--destructive)); }
-.luka-alive .luka-thread-item .la-act.is-delete:hover { color: hsl(var(--destructive)); background: hsl(var(--destructive) / 0.1); }
 
 /* ---------- Delete thread dialog ----------
    Centred inside Luka (same host and 40% backdrop as Settings). Shared Luka popover surface: white, 1px #ececec,
