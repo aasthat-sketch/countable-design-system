@@ -81,8 +81,6 @@ import {
  Share,
  Link2,
  Trash2,
- MessageSquareWarning,
- CircleAlert,
  Bookmark,
  BookmarkCheck,
  PanelRight,
@@ -940,10 +938,6 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  const [bugOpen, setBugOpen] = useState(false);
  const [bugText, setBugText] = useState("");
  const [bugSent, setBugSent] = useState(false);
- // Report icon: three options behind the dev switch (Flag by default)
- const [reportIcon, setReportIcon] = useState(() => getLukaDev().report);
- useEffect(() => subscribeLukaDev((s) => setReportIcon(s.report)), []);
- const ReportIcon = reportIcon === "message" ? MessageSquareWarning : reportIcon === "circle" ? CircleAlert : Flag;
  // Share follows the dev Share switch (off hides it here and in the top bar)
  const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
  useEffect(() => subscribeLukaDev((s) => setShareOn(s.share !== "off")), []);
@@ -1015,7 +1009,7 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  </PopoverPrimitive.Root>
  <PopoverPrimitive.Root open={bugOpen} onOpenChange={(o) => { setBugOpen(o); if (!o) { setBugText(""); setBugSent(false); } }}>
  <PopoverPrimitive.Trigger asChild>
- <ActBtn label="Report a problem" on={bugOpen}><ReportIcon size={16} strokeWidth={1.5} /></ActBtn>
+ <ActBtn label="Report a problem" on={bugOpen}><Flag size={16} strokeWidth={1.5} /></ActBtn>
  </PopoverPrimitive.Trigger>
  <LukaPopoverContent side="bottom" align="start" className="la-act-pop" aria-label="Report a problem">
  {bugSent ? (
