@@ -15,7 +15,8 @@ import {
  TooltipContent,
  TooltipTrigger,
  TooltipProvider,
-} from "@/components/ui/tooltip";
+ LukaTip,
+} from "@/components/luka/LukaTooltip";
 import WorkspaceView from "@/components/luka/workspace/WorkspaceView";
 import WorkspaceEmptyState from "@/components/luka/workspace/WorkspaceEmptyState";
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
@@ -1284,24 +1285,26 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  )}
  {!editing && (
  <span className="la-acts">
+ <LukaTip label={isPinned ? "Unpin" : "Pin"}>
  <button
  type="button"
  className="la-act"
  aria-label={isPinned ? "Unpin" : "Pin"}
- title={isPinned ? "Unpin" : "Pin"}
  onClick={(e) => { e.stopPropagation(); onPinToggle(); }}
  >
  <Pin size={16} strokeWidth={1.5} />
  </button>
+ </LukaTip>
+ <LukaTip label="Delete">
  <button
  type="button"
  className="la-act is-delete"
  aria-label="Delete"
- title="Delete"
  onClick={(e) => { e.stopPropagation(); onDelete(e.currentTarget.closest<HTMLElement>(".luka-thread-item")); }}
  >
  <Trash2 size={16} strokeWidth={1.5} />
  </button>
+ </LukaTip>
  </span>
  )}
  </div>
@@ -4988,16 +4991,18 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <Check size={12} strokeWidth={2.5} />
  Replace
  </motion.button>
+ <LukaTip label="Dismiss">
  <motion.button
  whileHover={{ scale: 1.08, backgroundColor: "hsl(var(--muted) / 0.7)" }}
  whileTap={{ scale: 0.92 }}
  onClick={handleDismissEnhanced}
  className="w-7 h-7 rounded-lg flex items-center justify-center cursor-pointer"
  style={{ color: "hsl(var(--muted-foreground))" }}
- title="Dismiss"
+ aria-label="Dismiss"
  >
  <X size={13} />
  </motion.button>
+ </LukaTip>
  </div>
  )}
  </div>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Bookmark, BookmarkCheck, Copy, FileText, Mic, Paperclip, RotateCcw, Square, Undo2, Wand2, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/luka/LukaTooltip";
 import { cn } from "@/lib/utils";
 import { enhancePrompt as defaultEnhance, type EnhanceContext, type EnhanceResult } from "./enhancePrompt";
 import "./luka-composer.css";

@@ -9,6 +9,8 @@ import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+// Ask Luka uses Luka's own tooltip; the platform icons keep the platform tooltip
+import { Tooltip as LukaTooltip, TooltipContent as LukaTooltipContent, TooltipTrigger as LukaTooltipTrigger } from "@/components/luka/LukaTooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -188,9 +190,9 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {/* Ask Luka pill (left of the utility icons, then a divider) */}
  <>
  <PopoverPrimitive.Root open={!introSeen && !askLukaOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
- <Tooltip>
+ <LukaTooltip>
  <PopoverPrimitive.Anchor asChild>
- <TooltipTrigger asChild>
+ <LukaTooltipTrigger asChild>
  <button
  ref={lukaPillRef}
  type="button"
@@ -206,10 +208,10 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  )}
  {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-pill-badge" />}
  </button>
- </TooltipTrigger>
+ </LukaTooltipTrigger>
  </PopoverPrimitive.Anchor>
- {introSeen && <TooltipContent>Ask Luka <span className="luka-pill-kbd">{lukaMod}</span></TooltipContent>}
- </Tooltip>
+ {introSeen && <LukaTooltipContent>Ask Luka<span className="luka-pill-kbd">{lukaMod}</span></LukaTooltipContent>}
+ </LukaTooltip>
  <LukaPopoverContent
  side="bottom"
  align="center"

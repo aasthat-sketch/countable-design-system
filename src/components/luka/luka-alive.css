@@ -918,20 +918,30 @@
   box-shadow: var(--la-card-shadow);
 }
 
-/* Tooltips opened from the panel. Radix portals them to <body>, so they sit
-   outside .luka-alive; only elements given .la-tooltip are affected. */
-.la-tooltip.la-tooltip { /* doubled: beats the platform's .text-sm !important */
+/* Luka's one tooltip (LukaTooltip.tsx), Claude-style. Radix portals it to <body>, outside .luka-alive, so
+   Luka's values are written out (#181b1f is --la-text). !important beats the platform's text utilities. */
+.la-tooltip.la-tooltip {
+  z-index: 100;
+  max-width: 240px;
   padding: 4px 8px !important;
   border-radius: 6px !important;
   background: #181b1f !important;
   color: #fff !important;
   font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 400 !important;
-  line-height: 1.4 !important;
+  line-height: 16px !important;
+  letter-spacing: normal;
+  white-space: normal;
+  overflow-wrap: break-word;
   box-shadow: none !important;
+  pointer-events: none;
 }
-.la-tooltip.la-tooltip > span:last-child { display: none; } /* no arrow */
+.la-tooltip.la-tooltip :is(p, span) { font: inherit !important; margin: 0; }
+/* Fade in over 100ms after the hover delay; moving to the next icon (instant-open) and leaving are instant */
+.la-tooltip.la-tooltip[data-state="delayed-open"] { animation: la-tip-in 100ms ease-out; }
+@keyframes la-tip-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .la-tooltip.la-tooltip[data-state="delayed-open"] { animation: none; } }
 
 /* Tooltips used by the collapsed strip */
 .luka-alive .la-tip { position: relative; }
@@ -3018,7 +3028,8 @@
 .luka-alive.la-frame .la-search-row svg.lucide { flex: none; color: currentColor; }
 .luka-alive.la-frame .la-search-row .la-search-row-lbl { flex: 1; min-width: 0; }
 .luka-alive.la-frame .la-search-row .la-kbd { flex: none; font: inherit; font-size: 12px; line-height: 16px; color: var(--la-muted); }
-.la-tooltip .la-tip-kbd { margin-left: 6px; opacity: 0.7; }
+/* Shortcut after the label: muted white, 6px gap */
+.la-tooltip.la-tooltip :is(.la-tip-kbd, .luka-pill-kbd) { margin-left: 6px; opacity: 0.7; }
 @media (prefers-reduced-motion: reduce) { .luka-alive.la-frame .la-search-row { transition: none; } }
 
 /* ---------- Search dialog (frame build) ----------

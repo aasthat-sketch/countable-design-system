@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { SlidersHorizontal, X } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/luka/LukaTooltip";
 import { getLukaDev, setLukaDev, subscribeLukaDev, lukaDevEnabled, setLukaIntroSeen, type LukaButtonPreview, type LukaRole, type LukaModeSwitch, type LukaShare } from "./lukaDev";
 import { LukaThemeRow } from "./demo/themeSwitch"; // DEMO ONLY: not for handover
 
