@@ -3141,9 +3141,9 @@
 @media (prefers-reduced-motion: reduce) { .la-srch .la-srch-grp .la-srch-all { transition: none; } }
 
 /* ---------- Platform top bar: "Ask Luka" pill ----------
-   Countable blue → Luka purple (the platform's existing AI gradient, #1C63A6 → #7A31D8), 36px, pill radius.
+   Countable blue → Luka purple (the platform's existing AI gradient, #1C63A6 → #7A31D8), pill radius.
    White 14px medium on #1C63A6 = 6.0:1 and on #7A31D8 = 6.4:1. A faint glow in the gradient colours lifts it off the navy bar.
-   1px border: the earlier Luka button's white at 14%, in every state, so the pill separates from the blue bar.
+   32px tall, 12px side padding. 1px border, white at 20%, in every state, so the pill separates from the blue bar.
    Badges and the open dot sit 1px further out than before so they keep the same place against the outer edge. */
 .luka-pill {
   --lp-glow: 0.2;
@@ -3151,9 +3151,9 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 999px;
   background: linear-gradient(90deg, #1C63A6 0%, #7A31D8 100%);
   color: #fff;
