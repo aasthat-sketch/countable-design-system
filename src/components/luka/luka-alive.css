@@ -3209,9 +3209,9 @@
   .luka-pill:active { transform: none; }
 }
 
-/* ---------- Luka reply actions: Copy · Read aloud · Share | Feedback · Report ----------
-   Two groups 12px apart (no divider), 4px between icons inside a group. */
-.luka-alive.luka-alive.luka-alive .la-msg-acts.is-luka { gap: 12px; }
+/* ---------- Luka reply actions: Copy · Read aloud · Share · Feedback · Report ----------
+   One even 4px gap between every icon. The two groups stay in the markup for screen readers only. */
+.luka-alive.luka-alive.luka-alive .la-msg-acts.is-luka { gap: 4px; }
 .luka-alive .la-msg-acts.is-luka > .la-msg-grp { display: flex; align-items: center; gap: 4px; }
 /* Share this response: the popover's title */
 .la-share-pop .la-share-title { margin: 0; padding: 2px 6px 8px; font-size: 14px; line-height: 20px; font-weight: 500; color: #181b1f; }
