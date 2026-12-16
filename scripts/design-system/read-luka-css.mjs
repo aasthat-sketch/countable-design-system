@@ -93,8 +93,19 @@ const sizes = {
   minimised: findLine(/animate=\{\{ opacity: isMinimized \? 0 : 1 \}\}/), openDefault: findLine(/Every open starts at the default size/),
 };
 
+/* The tooltip: its CSS rule and the timing constants in LukaTooltip.tsx */
+const TIP = "src/components/luka/LukaTooltip.tsx";
+const tipSrc = readFileSync(TIP, "utf8");
+const tipRule = (sel) => { const r = rules.find((x) => x.sel === sel); return r ? { line: r.line, decls: Object.fromEntries(decls(r.body).map(([k, v]) => [k, clean(v)])) } : null; };
+const tipConst = (n) => { const m = tipSrc.match(new RegExp(`${n} = (\\d+)`)); return m ? Number(m[1]) : null; };
+const tooltip = {
+  source: TIP, style: tipRule(".la-tooltip.la-tooltip"), shortcut: tipRule(".la-tooltip.la-tooltip :is(.la-tip-kbd, .luka-pill-kbd)"),
+  fade: tipRule('.la-tooltip.la-tooltip[data-state="delayed-open"]'),
+  delay: tipConst("LUKA_TIP_DELAY"), skip: tipConst("LUKA_TIP_SKIP"), offset: tipConst("LUKA_TIP_OFFSET"),
+};
+
 writeFileSync("src/pages/design-system/luka-css.json", JSON.stringify({
-  source: FILE, themeSource: THEME_FILE, sizesSource: TSX, themeB, sizes, tokens, radius, shadows, borders, gaps, padding, heights,
+  source: FILE, themeSource: THEME_FILE, sizesSource: TSX, themeB, sizes, tooltip, tokens, radius, shadows, borders, gaps, padding, heights,
   durations: [...durations.values()].sort((a, b) => parseFloat(a.value) - parseFloat(b.value)),
   easings: [...easings.values()].sort((a, b) => b.count - a.count),
   animations, keyframes, reducedMotion: { reduceRules: reduced, noPreferenceRules: noPref },

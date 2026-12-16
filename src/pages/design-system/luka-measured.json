@@ -357,29 +357,18 @@
     "Message row",
     "Rail",
     "Search",
+    "Tooltip",
     "Usage popover"
    ],
    "classes": [
     "la-hint",
     "la-kbd",
+    "la-tooltip",
+    "p",
     "la-msg-time",
-    "la-usage-mini-line",
-    "la-usage-mini-meta",
-    "la-menu-hint"
+    "la-usage-mini-line"
    ],
    "sample": "Always review what Luka prepares"
-  },
-  {
-   "size": "11px",
-   "weight": "400",
-   "lineHeight": "15.4px",
-   "where": [
-    "Tooltip"
-   ],
-   "classes": [
-    "la-tooltip"
-   ],
-   "sample": "Minimize Luka"
   },
   {
    "size": "11px",
@@ -817,6 +806,7 @@
   "row-selected",
   "row-working",
   "tooltip",
+  "tooltip-shortcut",
   "usage-default",
   "usage-focus",
   "usage-high",

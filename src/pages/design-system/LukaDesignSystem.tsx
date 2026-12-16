@@ -7,6 +7,7 @@
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Section, SampleCard, SpecRow } from "./dsParts";
+import { LukaTip } from "@/components/luka/LukaTooltip";
 import css from "./luka-css.json";
 import measured from "./luka-measured.json";
 
@@ -127,6 +128,8 @@ function StateShots({ items }: { items: { state: string; img: string }[] }) {
 // Share is demo-only (behind the dev Share switch): shown on the page with a note, left out of the JSON
 const isDemoOnly = (tooltip: string) => /^Share (thread|response)/.test(tooltip);
 const size = (k: keyof typeof css.sizes) => css.sizes[k];
+const tip = css.tooltip;
+const tipCss = (k: string) => (tip.style?.decls as Record<string, string> | undefined)?.[k] ?? NOT_DEFINED;
 const codeRef = (k: keyof typeof css.sizes) => { const s = size(k); return s ? <span className="font-mono text-label-sm text-muted-foreground">AskLukaOverlay.tsx:{s.line} · {s.code}</span> : NOT_DEFINED; };
 const num = (k: keyof typeof css.sizes, re: RegExp) => { const s = size(k); const m = s?.code.match(re); return m ? m[1] : NOT_DEFINED; };
 
@@ -399,7 +402,26 @@ export default function LukaDesignSystem() {
             <StateShots items={[{ state: "Default", img: "menu-default" }, { state: "Row hover", img: "menu-hover" }, { state: "Usage popover", img: "usage-popover" }]} />
           </SampleCard>
           <SampleCard title="Tooltip">
-            <StateShots items={[{ state: "Default", img: "tooltip" }]} />
+            <p className="text-body-sm text-muted-foreground">One shared tooltip for all of Luka, the Ask Luka button and the review controls (<span className="font-mono">{tip.source}</span>). Hover or Tab to the live samples.</p>
+            <div className="flex items-center gap-4">
+              <LukaTip label="Minimize Luka"><button type="button" className="h-8 px-3 rounded-md border border-border text-body-sm">Label only</button></LukaTip>
+              <LukaTip label="Ask Luka" shortcut="⌘J"><button type="button" className="h-8 px-3 rounded-md border border-border text-body-sm">With a shortcut</button></LukaTip>
+              <LukaTip label="Workspaces: autopilot that drives an engagement to completion"><button type="button" className="h-8 px-3 rounded-md border border-border text-body-sm">Long label (wraps at 240px)</button></LukaTip>
+            </div>
+            <StateShots items={[{ state: "Label", img: "tooltip" }, { state: "With a shortcut", img: "tooltip-shortcut" }]} />
+            <div>
+              <SpecRow label="Text" value={`${tipCss("font-size")} / ${tipCss("line-height")}, weight ${tipCss("font-weight")}, ${tipCss("color")} on ${tipCss("background")} (--la-text)`} />
+              <SpecRow label="Padding" value={tipCss("padding")} />
+              <SpecRow label="Radius" value={tipCss("border-radius")} />
+              <SpecRow label="Arrow" value="None" />
+              <SpecRow label="Max width" value={`${tipCss("max-width")}, wraps after that`} />
+              <SpecRow label="Shortcut" value={tip.shortcut ? `After the label, ${tip.shortcut.decls["margin-left"]} gap, white at ${tip.shortcut.decls.opacity} opacity` : NOT_DEFINED} />
+              <SpecRow label="Position" value={`${tip.offset ?? NOT_DEFINED}px from the trigger, prefers below (the collapsed strip: right); flips to stay in the viewport and inside Luka`} />
+              <SpecRow label="Timing" value={`Opens after ${tip.delay ?? NOT_DEFINED}ms of hover; instantly on the next icon within ${tip.skip ?? NOT_DEFINED}ms; hides at once on leave`} />
+              <SpecRow label="Motion" value={`${tip.fade?.decls.animation ?? NOT_DEFINED} (fade in); none under reduced motion`} />
+              <SpecRow label="Keyboard" value="Focus opens it too" />
+              <SpecRow label="Source" value={<span className="font-mono text-label-sm">luka-alive.css:{tip.style?.line ?? "?"}</span>} />
+            </div>
           </SampleCard>
           <SampleCard title="Usage meter">
             <StateShots items={[{ state: "Under 60%", img: "usage-low" }, { state: "60–85%", img: "usage-mid" }, { state: "85% and above", img: "usage-high" }, { state: "Hover (with tooltip)", img: "usage-hover" }, { state: "Focus", img: "usage-focus" }]} />
@@ -424,6 +446,12 @@ export const lukaExport = () => ({
     panelDefault: "50% of the screen", panelMin: `${num("dockMin", /= (\d+)/)}px`,
     railCollapsed: "64px", railDefault: `${num("railDefault", /= (\d+)/)}px`, railMin: `${num("railMin", /= (\d+)/)}px`, railMax: `${num("railMax", /= (\d+)/)}px`,
     chatMin: "360px", filePanelMin: "320px", poppedOut: "85% × 90% of the screen, at most 1,440px wide",
+  },
+  tooltip: {
+    font: `${tipCss("font-size")}/${tipCss("line-height")} ${tipCss("font-weight")}`, color: tipCss("color"), background: tipCss("background"),
+    padding: tipCss("padding"), radius: tipCss("border-radius"), arrow: "none", maxWidth: tipCss("max-width"),
+    shortcut: tip.shortcut?.decls ?? NOT_DEFINED, offset: `${tip.offset}px`, side: "bottom (collapsed strip: right), flips to stay inside the viewport and Luka",
+    delay: `${tip.delay}ms`, nextIconInstantWithin: `${tip.skip}ms`, hide: "immediately", fadeIn: tip.fade?.decls.animation ?? NOT_DEFINED, reducedMotion: "no fade",
   },
   radius: css.radius.map(({ value, count }) => ({ value, count })),
   borders: css.borders.map(({ value, count }) => ({ value, count })),

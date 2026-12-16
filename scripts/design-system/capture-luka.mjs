@@ -204,6 +204,9 @@ for (const st of ["off", "working", "attention", "on"]) {
     if (st === "off") {
       await harvest(p, "pill");
       await pill.hover(); await p.waitForTimeout(300); await shot(p, "pill-hover", pill, 12);
+      // The tooltip with a shortcut (Ask Luka ⌘J), with its trigger
+      await p.waitForTimeout(500);
+      await shot(p, "tooltip-shortcut", pill, 8, { bottom: 36, left: 10, right: 10 });
       await kbFocus(p, pill); await shot(p, "pill-focus", pill, 12);
     }
     await ctx.close();
