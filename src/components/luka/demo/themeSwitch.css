@@ -1,0 +1,54 @@
+/* DEMO ONLY: not for handover.
+   Luka theme B: the original Luka gradient, #1C63A6 (Countable blue) → #7A31D8 (Luka violet),
+   from the first Ask Luka button (commits 244854cb, afaafd88, 5f9b592c).
+   Theme A is the base CSS in luka-alive.css and needs nothing from this file.
+   Every rule is scoped to :root[data-luka-theme="b"], so with the attribute absent (or this file deleted)
+   nothing here applies. The attribute sits on <html> because Luka's popovers are portalled outside the panel. */
+
+:root[data-luka-theme="b"] {
+  --lt-from: #1C63A6;
+  --lt-to: #7A31D8;
+  --lt-grad: linear-gradient(90deg, var(--lt-from) 0%, var(--lt-to) 100%);
+  /* Selected thread row: both ends at low opacity */
+  --lt-tint: linear-gradient(90deg, rgba(28, 99, 166, 0.08) 0%, rgba(122, 49, 216, 0.08) 100%);
+  /* Focus: the blue end at today's widths and opacities */
+  --lt-ring-14: 0 0 0 3px rgba(28, 99, 166, 0.14);
+}
+
+/* 1. Top-bar button: gradient fill (the pill already uses this gradient) */
+:root[data-luka-theme="b"] .luka-pill { background: var(--lt-grad); }
+
+/* 2. Orb: the gradient as its base; the white highlight and the inset shading stay */
+:root[data-luka-theme="b"] .luka-alive {
+  --la-orb:
+    radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.8) 22%, rgba(255, 255, 255, 0) 60%),
+    linear-gradient(135deg, var(--lt-from) 0%, var(--lt-to) 100%);
+  /* 6. Focus ring and focused field line (composer, Search chats, buttons) */
+  --la-focus: var(--lt-ring-14);
+  --la-field-focus-line: rgba(28, 99, 166, 0.4);
+}
+:root[data-luka-theme="b"] .luka-alive .la-hero-orb { background: var(--la-orb); }
+
+/* 3. Send (active): gradient fill. Disabled and Stop stay as they are */
+:root[data-luka-theme="b"] .luka-alive.luka-alive .luka-send-btn.enabled:not(.is-stop) { background: var(--lt-grad); }
+
+/* 4. New thread: gradient fill (hover and pressed keep their brightness filter) */
+:root[data-luka-theme="b"] .luka-alive.luka-alive.la-frame .la-new-c,
+:root[data-luka-theme="b"] .luka-alive.luka-alive.la-frame .la-new-c:hover,
+:root[data-luka-theme="b"] .luka-alive.luka-alive.la-frame .la-new-c:active,
+:root[data-luka-theme="b"] .luka-alive.luka-alive .la-btn-new { background: var(--lt-grad); }
+
+/* 5. Selected thread row: light tint of both ends; text unchanged */
+:root[data-luka-theme="b"] .luka-alive.la-frame .luka-thread-item.is-active,
+:root[data-luka-theme="b"] .luka-alive.la-frame .luka-thread-item.is-active:hover { background: var(--lt-tint); }
+
+/* 6. Focus inside Luka's popovers (portalled, so they don't inherit --la-focus) */
+:root[data-luka-theme="b"] .la-usage-pop .la-usage-pop-link:focus-visible,
+:root[data-luka-theme="b"] .la-share-pop .la-share-row.is-add:focus-visible,
+:root[data-luka-theme="b"] .la-srch .la-srch-x:focus-visible,
+:root[data-luka-theme="b"] .la-srch .la-srch-empty .la-menu-act:focus-visible { box-shadow: var(--lt-ring-14); }
+:root[data-luka-theme="b"] .la-usage-mini .la-usage-mini-all:focus-visible { box-shadow: 0 0 0 3px rgba(28, 99, 166, 0.2); }
+:root[data-luka-theme="b"] .la-menu.la-menu .la-pop-btn:focus-visible { box-shadow: 0 0 0 3px rgba(28, 99, 166, 0.3); }
+:root[data-luka-theme="b"] .la-act-pop .la-act-pop-input:focus,
+:root[data-luka-theme="b"] :is(.la-menu, .la-srch) .la-menu-search:focus-within { border-color: var(--lt-from); box-shadow: var(--lt-ring-14); }
+:root[data-luka-theme="b"] .la-srch .la-srch-field:focus-within { border-color: rgba(28, 99, 166, 0.4); }

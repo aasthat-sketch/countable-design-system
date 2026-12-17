@@ -1,0 +1,146 @@
+/* Luka composer with Enhance prompt (proposal). Alive tokens only (see luka-alive.css). */
+
+.luka-alive .lc .lc-box { display: flex; flex-direction: column; }
+.luka-alive .lc .lc-input { transition: opacity 0.18s var(--la-ease); }
+.luka-alive .lc .lc-box.is-busy .lc-input { opacity: 0.55; }
+
+/* Controls row: Attach + context left; Enhance, Mic, Send right; all centred */
+.luka-alive .lc .lc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.luka-alive .lc .lc-left,
+.luka-alive .lc .lc-right { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.luka-alive .lc .lc-right { flex: none; }
+.luka-alive .lc .lc-context {
+  min-width: 0;
+  margin-left: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--la-muted);
+}
+
+/* Icon buttons: 32px round, 18px gray icons */
+.luka-alive .lc .lc-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: #6b7076;
+  background: transparent;
+  overflow: hidden;
+  transition: background-color 0.15s var(--la-ease), color 0.15s var(--la-ease), opacity 0.15s var(--la-ease);
+}
+.luka-alive .lc .lc-icon svg { width: 18px; height: 18px; }
+.luka-alive .lc .lc-icon:hover:not(:disabled) { background: var(--la-hover-bg); color: var(--la-icon-hover); }
+.luka-alive .lc .lc-icon:disabled { opacity: 0.45; cursor: default; }
+.luka-alive .lc .lc-send:disabled { opacity: 0.45; cursor: default; box-shadow: none; transform: none; }
+
+/* Keyboard focus: 2px accent ring */
+.luka-alive .lc :is(.lc-icon, .lc-send, .lc-primary, .lc-text-btn):focus-visible {
+  outline: 2px solid var(--la-accent);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+.luka-alive .lc .lc-answer:focus-visible { outline: none; box-shadow: none; }
+
+/* Enhancing: a soft sweep across the wand (transform + opacity only) */
+.luka-alive .lc .lc-icon.is-enhancing { color: var(--la-icon-hover); }
+.luka-alive .lc .lc-icon.is-enhancing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(100deg, transparent 20%, rgba(24, 27, 31, 0.1) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: lc-sweep 1.2s var(--la-ease) infinite;
+  pointer-events: none;
+}
+.luka-alive .lc .lc-icon.is-enhancing svg { animation: lc-breathe 1.2s ease-in-out infinite; }
+@keyframes lc-sweep { to { transform: translateX(100%); } }
+@keyframes lc-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+
+/* Attached files: plain rows inside the box, above the text */
+.luka-alive .lc .lc-files { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 10px 12px 0 14px; list-style: none; }
+.luka-alive .lc .lc-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 24px; font-size: 13px; line-height: 18px; color: var(--la-text-2); }
+.luka-alive .lc .lc-file > svg { flex: none; color: #6b7076; }
+.luka-alive .lc .lc-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.luka-alive .lc .lc-file-x.lc-icon { width: 24px; height: 24px; }
+.luka-alive .lc .lc-file-x.lc-icon svg { width: 14px; height: 14px; }
+.luka-alive .lc .lc-files + .lc-input { padding-top: 6px; }
+
+/* Failed: quiet inline note with Retry */
+.luka-alive .lc .lc-fail { display: inline-flex; align-items: center; gap: 6px; margin-right: 4px; font-size: 12px; line-height: 16px; color: var(--la-muted); white-space: nowrap; }
+.luka-alive .lc .lc-text-btn {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--la-text);
+  background: none;
+  transition: background-color 0.15s var(--la-ease);
+}
+.luka-alive .lc .lc-text-btn:hover { background: var(--la-hover-bg); }
+
+/* Too vague: one short question (indigo), answer or skip */
+.luka-alive .lc .lc-question { display: flex; flex-direction: column; gap: 6px; padding: 12px 10px 0 16px; }
+.luka-alive .lc .lc-question-q { font-size: 13px; font-weight: 500; line-height: 18px; color: var(--la-accent); }
+.luka-alive .lc .lc-question-row { display: flex; align-items: center; gap: 4px; }
+.luka-alive .lc .lc-answer {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--la-field-line);
+  background: #fff;
+  font-size: 14px;
+  color: var(--la-text);
+  transition: border-color 0.15s var(--la-ease);
+}
+.luka-alive .lc .lc-answer:focus { border-color: rgba(91, 95, 219, 0.4); outline: none; }
+.luka-alive .lc .lc-answer::placeholder { color: var(--la-muted); }
+
+/* Long drafts: preview above the box, same frame as the box */
+.luka-alive .lc .lc-preview {
+  margin-bottom: 8px;
+  padding: 12px 10px 8px 16px;
+  border: 1px solid #e3e5e8;
+  border-radius: 12px;
+  background: #fff;
+  animation: lc-in 0.18s var(--la-ease);
+}
+.luka-alive .lc .lc-preview-text { margin: 0 6px 8px 0; font-size: 14px; line-height: 22px; color: var(--la-text); white-space: pre-wrap; }
+.luka-alive .lc .lc-preview-acts { display: flex; align-items: center; gap: 4px; }
+.luka-alive .lc .lc-preview-x.lc-icon { margin-left: -8px; }
+.luka-alive .lc .lc-spacer { flex: 1; }
+.luka-alive .lc .lc-primary {
+  height: 32px;
+  margin-left: 4px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--la-accent);
+  transition: background-color 0.15s var(--la-ease);
+}
+.luka-alive .lc .lc-primary:hover { background: var(--la-accent-hi); }
+.luka-alive .lc .lc-question { animation: lc-in 0.18s var(--la-ease); }
+@keyframes lc-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .luka-alive .lc *,
+  .luka-alive .lc *::after { animation: none !important; transition: none !important; }
+}
+
+/* Save prompt: name field with Cancel and Save, inside the box */
+.luka-alive .lc .lc-save { display: flex; align-items: center; gap: 6px; padding: 12px 10px 0 16px; animation: lc-in 0.18s var(--la-ease); }
+.luka-alive .lc .lc-save .lc-primary:disabled { opacity: 0.45; cursor: default; }
+.luka-alive .lc .lc-preview .lc-save { padding: 0 0 8px; }
+.luka-alive .lc .lc-attach { position: relative; flex: none; }
+.luka-alive .lc .lc-icon[aria-pressed="true"] { background: var(--la-hover-bg); color: var(--la-icon-hover); }

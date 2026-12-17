@@ -1,4 +1,5 @@
 import React, { useCallback, useState, useMemo } from "react";
+import { IconCard as SharedIconCard, saveSvg, NOT_DEFINED, type IconDetails } from "@/pages/design-system/IconCards";
 import { Layout } from "@/components/Layout";
 import {
  Copy, Download, Plus, Trash2, Search, Bell, Settings, Mail, Star,
@@ -17,6 +18,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Section, SampleCard, SpecRow } from "./design-system/dsParts";
+import LukaDesignSystem, { lukaExport } from "./design-system/LukaDesignSystem";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -170,36 +173,6 @@ function ColorGrid({ tokens }: { tokens: Token[] }) {
  return <div className="grid grid-cols-1 md:grid-cols-2 gap-0.5 bg-muted rounded-lg p-1">{tokens.map(t => <Swatch key={t.css + t.label} token={t} />)}</div>;
 }
 
-function SpecRow({ label, value }: { label: string; value: React.ReactNode }) {
- return (
- <div className="flex items-start gap-3 py-1.5 border-b border-border/50 last:border-0">
- <span className="text-label-sm font-medium text-muted-foreground w-32 shrink-0">{label}</span>
- <span className="text-body-sm flex-1">{value}</span>
- </div>
- );
-}
-
-function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
- return (
- <section className="space-y-3">
- <div>
- <h3 className="text-title-md text-foreground">{title}</h3>
- {description && <p className="text-body-sm text-muted-foreground mt-1">{description}</p>}
- </div>
- {children}
- </section>
- );
-}
-
-function SampleCard({ title, children }: { title: string; children: React.ReactNode }) {
- return (
- <div className="rounded-xl border border-border bg-card p-5 space-y-4">
- <h4 className="text-title-sm text-foreground">{title}</h4>
- {children}
- </div>
- );
-}
-
 /* ─── Icon catalog ─── */
 type IconEntry = {
  name: string;
@@ -262,51 +235,47 @@ const lucideIcons: { name: string; Component: React.ComponentType<any> }[] = [
  { name: "AlertTriangle", Component: AlertTriangle }, { name: "CheckCircle2", Component: CheckCircle2 },
 ];
 
-function IconCard({ name, children, refKey }: { name: string; children: React.ReactNode; refKey: string }) {
- const ref = React.useRef<HTMLDivElement>(null);
-
- const download = () => {
- const svg = ref.current?.querySelector("svg");
- if (!svg) {
- sonnerToast.error("Icon not found");
- return;
- }
- const clone = svg.cloneNode(true) as SVGElement;
- if (!clone.getAttribute("xmlns")) clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
- clone.setAttribute("width", "64");
- clone.setAttribute("height", "64");
- const serializer = new XMLSerializer();
- const source = serializer.serializeToString(clone);
- const blob = new Blob([source], { type: "image/svg+xml;charset=utf-8" });
- const url = URL.createObjectURL(blob);
- const a = document.createElement("a");
- a.href = url; a.download = `${name}.svg`; a.click();
- URL.revokeObjectURL(url);
- sonnerToast.success(`Downloaded ${name}.svg`);
- };
-
- const copy = () => {
- navigator.clipboard.writeText(name);
- sonnerToast.success(`Copied: ${name}`);
- };
-
- return (
- <div className="group relative flex flex-col items-center gap-2 p-4 rounded-lg border border-border bg-card hover:border-primary transition-colors">
- <div ref={ref} className="h-10 w-10 flex items-center justify-center text-foreground">
- {children}
- </div>
- <button onClick={copy} className="text-label-sm font-mono text-muted-foreground truncate max-w-full hover:text-primary transition-colors">
- {name}
- </button>
- <button
- onClick={download}
- className="absolute top-1.5 right-1.5 opacity-0 group-hover:opacity-100 transition-opacity p-1 rounded hover:bg-muted"
- title={`Download ${name}.svg`}
- >
- <Download className="h-3.5 w-3.5 text-primary" />
- </button>
- </div>
- );
+/* Platform icon cards: hover downloads the SVG (64px, as before); click opens the details popover */
+const iconSources = import.meta.glob("/src/components/icons/*.tsx", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+function customIconFile(name: string) {
+  for (const [path, src] of Object.entries(iconSources)) {
+    if (new RegExp(`export (const|function) ${name}\\b`).test(src)) return path.replace(/^\//, "");
+  }
+  return null;
+}
+function platformIconDetails(name: string, category: "Custom" | "Lucide", svg: SVGSVGElement | null): IconDetails {
+  const attr = (k: string) => svg?.getAttribute(k) ?? null;
+  const file = category === "Custom" ? customIconFile(name) : null;
+  const w = attr("width"), sw = attr("stroke-width") ?? svg?.querySelector("[stroke-width]")?.getAttribute("stroke-width") ?? null;
+  const filled = attr("fill") === "currentColor";
+  const colour = attr("stroke") ?? (filled ? "currentColor" : null) ?? svg?.querySelector("[stroke]")?.getAttribute("stroke") ?? svg?.querySelector("[fill]")?.getAttribute("fill") ?? null;
+  return {
+    library: category === "Lucide" ? "Lucide (lucide-react)" : "Custom",
+    importLine: category === "Lucide" ? `import { ${name} } from "lucide-react"` : file ? `import { ${name} } from "@/${file.replace(/^src\//, "").replace(/\.tsx$/, "")}"` : null,
+    importNote: category === "Custom" && !file ? "no file in src/components/icons/ exports it" : undefined,
+    size: w ? `${w}px` : `${NOT_DEFINED} (sized by its class)`,
+    stroke: sw ?? (filled ? "None (filled)" : NOT_DEFINED),
+    colour: colour ?? NOT_DEFINED,
+    usedIn: category === "Lucide" ? "Platform · Lucide Icons (in use)" : `Platform · ${file ?? NOT_DEFINED}`,
+    tooltip: NOT_DEFINED,
+  };
+}
+function downloadPlatformIcon(name: string, svg: SVGSVGElement | null) {
+  if (!svg) { sonnerToast.error("Icon not found"); return; }
+  const clone = svg.cloneNode(true) as SVGElement;
+  if (!clone.getAttribute("xmlns")) clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+  clone.setAttribute("width", "64");
+  clone.setAttribute("height", "64");
+  saveSvg(name, new XMLSerializer().serializeToString(clone));
+  sonnerToast.success(`Downloaded ${name}.svg`);
+}
+function IconCard({ name, category, children }: { name: string; category: "Custom" | "Lucide"; children: React.ReactNode }) {
+  return (
+    <SharedIconCard id={`platform:${name}`} name={name} tip="platform"
+      details={(svg) => platformIconDetails(name, category, svg)} onDownload={(svg) => downloadPlatformIcon(name, svg)}>
+      {children}
+    </SharedIconCard>
+  );
 }
 
 /* ─── Logo ─── */
@@ -673,6 +642,9 @@ export default function DesignSystem() {
  typography,
  spacing: Object.fromEntries(spacing.map(s => [s.token, s.value])),
  motion: { easing: motionEasing, durations: motionDurations },
+ // Luka: theme A (purple) only. Demo-only and parked features (theme B, the Luka theme switch, Share,
+ // Mode switch B, LUKA_EXTRAS) are left out
+ luka: lukaExport(),
  };
  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
  const url = URL.createObjectURL(blob);
@@ -698,6 +670,14 @@ export default function DesignSystem() {
  </Button>
  </div>
 
+ {/* Two design systems: the Countable platform (unchanged) and Luka */}
+ <Tabs defaultValue="platform" className="w-full">
+ <TabsList className="flex flex-wrap h-auto gap-1 bg-muted p-1">
+ <TabsTrigger value="platform">Countable platform</TabsTrigger>
+ <TabsTrigger value="luka">Luka</TabsTrigger>
+ </TabsList>
+ <TabsContent value="luka" className="mt-6"><LukaDesignSystem /></TabsContent>
+ <TabsContent value="platform" className="mt-6">
  <Tabs defaultValue="overview" className="w-full">
  <TabsList className="flex flex-wrap h-auto gap-1 bg-muted p-1">
  <TabsTrigger value="overview">Overview</TabsTrigger>
@@ -876,26 +856,26 @@ export default function DesignSystem() {
  <Section title="Custom Brand Icons" description="Hand-built SVG icons used throughout the platform. Hover to download as.svg.">
  <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
  {customIcons.map(({ name, Component }) => (
- <IconCard key={name} name={name} refKey={name}>
+ <IconCard key={name} name={name} category="Custom">
  <Component className="h-8 w-8" />
  </IconCard>
  ))}
  </div>
  <p className="text-label-sm text-muted-foreground">
- Custom icons live in <span className="font-mono">src/components/icons/</span>. Click name to copy, hover the corner to download.
+ Custom icons live in <span className="font-mono">src/components/icons/</span>. Click a card for its details, hover the corner to download.
  </p>
  </Section>
 
  <Section title="Lucide Icons (in use)" description="Curated subset of Lucide React icons used across the app.">
  <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-8 gap-3">
  {lucideIcons.map(({ name, Component }) => (
- <IconCard key={name} name={name} refKey={name}>
+ <IconCard key={name} name={name} category="Lucide">
  <Component className="h-6 w-6" />
  </IconCard>
  ))}
  </div>
  <p className="text-label-sm text-muted-foreground">
- Default size: 24px · Stroke 2 · Use <span className="font-mono">currentColor</span> for theming.
+ Default size: 24px · Stroke 2 · Use <span className="font-mono">currentColor</span> for theming. Click a card for its details.
  </p>
  </Section>
  </TabsContent>
@@ -1226,6 +1206,8 @@ export default function DesignSystem() {
  {/* Table & Pagination — full width */}
  <TablePaginationDemo />
 
+ </TabsContent>
+ </Tabs>
  </TabsContent>
  </Tabs>
  </div>
