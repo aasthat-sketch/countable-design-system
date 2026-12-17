@@ -863,10 +863,18 @@ const runStepsFor = (prompt: string): string[] => {
 };
 const formatRunTime = (sec: number) => (sec < 60 ? `${sec}s` : `${Math.floor(sec / 60)}m ${sec % 60}s`);
 /* Tells the overlay while the new-thread start (orb + greeting) is on screen; false as soon as it starts leaving */
+// A remount (e.g. StrictMode, or a parent remounting) mustn't flip it false → true within one commit, which loops:
+// the "gone" is checked a frame later, and only if no marker is mounted by then.
+let startMarkers = 0;
 const StartMarker = ({ onChange }: { onChange: (on: boolean) => void }) => {
   const present = useIsPresent();
-  useLayoutEffect(() => { onChange(present); }, [present, onChange]);
-  useLayoutEffect(() => () => onChange(false), [onChange]);
+  // Not a layout effect: a state update while the page is still committing can chain into an update loop (seen in the
+  // popped-out window in dev)
+  useEffect(() => { onChange(present); }, [present, onChange]);
+  useLayoutEffect(() => {
+    startMarkers++;
+    return () => { startMarkers--; requestAnimationFrame(() => { if (startMarkers === 0) onChange(false); }); };
+  }, [onChange]);
   return null;
 };
 
@@ -3305,6 +3313,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  return n;
  });
  const railFilterBtnRefs = useRef<Partial<Record<RailSec, HTMLButtonElement | null>>>({});
+
  const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
@@ -3312,8 +3321,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const railIntentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
  const pointerInRail = useRef(false);
  const reduceMotion = useReducedMotion();
- // New thread: the orb, greeting and composer sit together, centred in the chat area (24px between greeting and
- // composer). The composer stays docked at the bottom in the layout; the centred start is a transform on it and on the
+ // New thread: the orb, greeting and composer sit together, their centre at 40% of the chat area (at least 48px from its
+ // top); 32px from the orb to the greeting, 24px from the greeting to the composer. The composer stays docked at the bottom in the layout; the centred start is a transform on it and on the
  // greeting (FLIP: the docked layout is the "last" position, the centred one its inverse). The first send plays it back
  // to the bottom (450ms, cubic-bezier(0.22, 1, 0.36, 1)) while the orb and greeting fade out and the messages rise in
  // ~300ms later; New thread / deleting the open thread plays it in reverse. Opening a thread from the rail, and reduced
@@ -3327,6 +3336,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const hadMsgs = useRef(false);
  const glideTimer = useRef<number | undefined>(undefined);
  const START_GAP = 24;
+ const START_CENTRE = 0.4;
+ const START_MIN_TOP = 48;
  const GLIDE_MS = 450;
  const GLIDE_EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
  const homeFade = { duration: reduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] as const };
@@ -3340,9 +3351,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
    if (!g || !col || !home || !welcome || !wrap || !chat) return;
    const cs = getComputedStyle(wrap);
    const inset = parseFloat(cs.paddingTop) || 0, padB = parseFloat(cs.paddingBottom) || 0;
-   const W = welcome.offsetHeight, C = g.offsetHeight;
+   const W = welcome.getBoundingClientRect().height, C = g.offsetHeight; // sub-pixel height (transforms don't change it)
    const group = W + START_GAP + (C - inset - padB);
-   const top = (col.clientHeight - group) / 2;
+   // Optical centre: the group's centre at 40% of the chat area, never closer than 48px to its top
+   const top = Math.max(START_MIN_TOP, col.clientHeight * START_CENTRE - group / 2);
    const welcomeTop = chat.offsetTop + (chat.offsetHeight - W) / 2;
    const next = { welcome: Math.round(top - welcomeTop), composer: Math.round(top + W + START_GAP - inset - g.offsetTop) };
    setStartShift((p) => (p.welcome === next.welcome && p.composer === next.composer ? p : next));
@@ -5954,7 +5966,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <span className="la-hero-p p4" />
  </div>
  <h2>Welcome back, {DEMO_USER_FIRST_NAME}</h2>
- <p>How can I help you today?</p>
 
  {/* Quick prompts: one centred row */}
  <div className="la-wchips">
