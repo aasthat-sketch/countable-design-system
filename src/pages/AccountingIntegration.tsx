@@ -19,7 +19,7 @@ import {
   type AccountingProvider,
 } from "@/lib/clientSource";
 import { DEMO_USER_INITIALS } from "@/lib/demoUser";
-import { getXeroConnectionState } from "@/lib/xeroPermissions";
+import { getXeroConnectionState, getXeroPermissionsUpdatedAt } from "@/lib/xeroPermissions";
 import { cn } from "@/lib/utils";
 
 // Provider brand colors, as on the platform's buttons
@@ -40,7 +40,7 @@ function ProviderLogo({ provider }: { provider: AccountingProvider }) {
 }
 
 // "Dec 22, 2026 06:47 PM"
-const formatVerifiedAt = (iso: string) => {
+const formatDateTime = (iso: string) => {
   const date = new Date(iso);
   const day = date.toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" });
   return `${day} ${date.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}`;
@@ -60,8 +60,14 @@ export default function AccountingIntegration() {
   const needsVerifying = verification === "pending" && !broken;
   const verified = verification === "pending" ? null : verification;
   const sourceName = verified?.entityName ?? getSourceEntityName(clientName);
-  const outdated = getXeroConnectionState(clientName) === "outdated";
-  const justUpdated = params.get("updated") === "true" && provider === "xero" && !outdated;
+  const xeroState = getXeroConnectionState(clientName);
+
+  // Shown once: dropping ?updated from the URL keeps a reload from showing the success box again
+  const [returnedFromUpdate] = useState(params.get("updated") === "true");
+  useEffect(() => {
+    if (returnedFromUpdate) navigate(`?${new URLSearchParams({ client: clientParam })}`, { replace: true });
+  }, [returnedFromUpdate, clientParam, navigate]);
+  const updatedAt = returnedFromUpdate && xeroState === "connected" ? getXeroPermissionsUpdatedAt(clientName) : null;
 
   const [connecting, setConnecting] = useState<AccountingProvider | null>(null);
   useEffect(() => {
@@ -81,7 +87,7 @@ export default function AccountingIntegration() {
   }, [connecting, clientName]);
 
   const goToConsent = (reauth: boolean) =>
-    navigate(`${XERO_CONSENT_PATH}?${new URLSearchParams({ client: clientParam, ...(reauth && { reauth: "true" }), ...(broken && params.get("different") === "true" && { different: "true" }) })}`);
+    navigate(`${XERO_CONSENT_PATH}?${new URLSearchParams({ client: clientParam, ...(reauth && { reauth: "true" }) })}`);
 
   const showStart = () => navigate(`?${new URLSearchParams({ client: clientParam })}`, { replace: true });
 
@@ -176,7 +182,7 @@ export default function AccountingIntegration() {
                 </div>
               </section>
 
-              {outdated && (
+              {xeroState === "outdated" && (
                 <div role="status" className="flex items-center gap-3 rounded-[8px] border border-amber-400 bg-amber-50 px-5 py-4 text-sm dark:border-amber-700 dark:bg-amber-950/30">
                   <Info className="mt-0.5 h-5 w-5 shrink-0 self-start text-amber-600 dark:text-amber-400" aria-hidden="true" />
                   <div className="min-w-0 flex-1">
@@ -190,10 +196,10 @@ export default function AccountingIntegration() {
                 </div>
               )}
 
-              {justUpdated && (
-                <div role="status" className="flex items-start gap-3 rounded-[8px] border border-connection-success/40 bg-connection-success-surface px-5 py-4 text-sm text-connection-success">
-                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                  <p>Xero permissions updated. Countable can now pull the general ledger for {clientName}.</p>
+              {updatedAt && (
+                <div role="status" className="flex items-center gap-3 rounded-[8px] border border-connection-success/40 bg-connection-success-surface px-5 py-4 text-sm text-connection-success">
+                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  <p className="font-bold">Xero permissions updated on {formatDateTime(updatedAt)}</p>
                 </div>
               )}
 
@@ -205,7 +211,7 @@ export default function AccountingIntegration() {
                   </p>
                   <div className="flex items-center gap-3">
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground">{verified.initials}</span>
-                    <p>Verified on:<span className="block font-bold">{formatVerifiedAt(verified.verifiedAt)}</span></p>
+                    <p>Verified on:<span className="block font-bold">{formatDateTime(verified.verifiedAt)}</span></p>
                   </div>
                 </section>
               )}

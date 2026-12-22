@@ -4,6 +4,20 @@ import { loadClients } from "@/data/clientsData";
 export const INTEGRATION_PATH = "/accounting-integration";
 export const XERO_CONSENT_PATH = `${INTEGRATION_PATH}/xero-consent`;
 
+const OTHER_ORG_PARAM = "xero-other-org";
+
+// Demo switch: ?xero-other-org makes Xero return another organisation than the one last connected.
+// Remembered until the next load, because moving between pages drops the query string.
+let otherOrgRequested = false;
+
+export function isOtherOrgRequested(): boolean {
+  const params = new URLSearchParams(window.location.search);
+  // ?different=true is the switch's earlier name
+  if (params.has(OTHER_ORG_PARAM) || params.get("different") === "true") otherOrgRequested = true;
+  return otherOrgRequested;
+}
+isOtherOrgRequested();
+
 const normalize = (value: string) => value.trim().toLowerCase();
 
 /** The popup's ?client= value is a client id. Engagements only know the client's name, so that is accepted too. */
@@ -18,6 +32,7 @@ export function findIntegrationClient(idOrName: string) {
 export function openAccountingIntegration(idOrName: string, { reauth = false } = {}) {
   const params = new URLSearchParams({ client: findIntegrationClient(idOrName)?.id ?? idOrName });
   if (reauth) params.set("reauth", "true");
+  if (isOtherOrgRequested()) params.set(OTHER_ORG_PARAM, "true");
   // BASE_URL ends in "/" and holds the GitHub Pages project path
   const path = (reauth ? XERO_CONSENT_PATH : INTEGRATION_PATH).slice(1);
   const popup = window.open(`${import.meta.env.BASE_URL}${path}?${params}`, "countable-integration", "width=1020,height=700");

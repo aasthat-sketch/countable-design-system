@@ -275,7 +275,9 @@ function clientKeys(clientName: string): string[] {
 export function connectClientSource(
   clientName: string,
   provider: AccountingProvider = "quickbooks",
-  engagementId?: string
+  engagementId?: string,
+  // replace = the source returned another organisation, so this is a new connection even on the same provider
+  { replace = false } = {}
 ) {
   if (engagementId) localStorage.removeItem(`${ENGAGEMENT_CONN_PREFIX}${engagementId}`);
   const overrides = readOverrides();
@@ -284,7 +286,7 @@ export function connectClientSource(
   const keys = clientKeys(clientName);
   const current = getClientSourceIntegration(clientName);
   // A broken connection is replaced, not re-confirmed: repairClientSource is what keeps it
-  const sameConnection = current === provider && !isClientSourceBroken(clientName);
+  const sameConnection = !replace && current === provider && !isClientSourceBroken(clientName);
   const connectionId = sameConnection
     ? (getClientConnectionId(...keys) ?? initialConnectionId(provider))
     : `${provider}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
