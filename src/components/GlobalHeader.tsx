@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { LukaPopoverContent } from "@/components/luka/LukaMenu";
-import userAvatar from "@/assets/user-avatar.png";
-import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
+import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones, Sparkles } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 // Ask Luka uses Luka's own tooltip; the platform icons keep the platform tooltip
 import { Tooltip as LukaTooltip, TooltipContent as LukaTooltipContent, TooltipTrigger as LukaTooltipTrigger } from "@/components/luka/LukaTooltip";
@@ -24,6 +24,9 @@ import { getLukaDev, subscribeLukaDev, lukaDevEnabled, getLukaIntroSeen, setLuka
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
 import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
+
+// Initials of the signed-in demo user, shown in the profile menu
+const DEMO_USER_INITIALS = "AT";
 
 export function GlobalHeader({ title, headerContent }: { title?: string; headerContent?: React.ReactNode }) {
  const navigate = useNavigate();
@@ -43,7 +46,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
  return { on: askLukaOpen, working: lukaWindow.status === "working", attention: lukaWindow.status === "ready" };
  })();
- // Top bar "Ask Luka" pill. ⌘J / Ctrl+J opens and closes Luka; a one-time intro sits under it.
+ // Top bar "Luka" pill. ⌘J / Ctrl+J opens and closes Luka; a one-time intro sits under it.
  const [introSeen, setIntroSeen] = useState(() => getLukaIntroSeen());
  useEffect(() => subscribeLukaIntro(setIntroSeen), []);
  const lukaPillRef = useRef<HTMLButtonElement>(null);
@@ -187,7 +190,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {/* Right side - Credits, Theme, Notifications, Profile */}
  <div className="flex-1 flex items-center justify-end gap-3">
 
- {/* Ask Luka pill (left of the utility icons, then a divider) */}
+ {/* Luka pill (left of the utility icons, then a divider) */}
  <>
  <PopoverPrimitive.Root open={!introSeen && !askLukaOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
  <LukaTooltip>
@@ -201,8 +204,8 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  aria-keyshortcuts={lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
  aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
  >
- <span className="luka-hdr-orb luka-pill-orb" aria-hidden="true" />
- <span className="luka-pill-txt">Ask Luka</span>
+ <Sparkles className="luka-pill-orb" aria-hidden="true" />
+ <span className="luka-pill-txt">Luka</span>
  {lukaWindow.minimized && (
  <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
  )}
@@ -519,11 +522,9 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
  <div className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 cursor-pointer hover:bg-white/15 transition-all duration-200 border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" style={{ borderRadius: '12px' }}>
- {/* Avatar + online status dot */}
- <div className="relative flex-shrink-0">
- <img src={userAvatar} alt="User" className="w-7 h-7 rounded-full object-cover" />
- <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-[#0C2D55]" />
- </div>
+ <Avatar className="h-7 w-7">
+ <AvatarFallback className="bg-white/15 text-xs font-semibold text-white">{DEMO_USER_INITIALS}</AvatarFallback>
+ </Avatar>
  {/* Caret */}
  <ChevronDown className="h-3.5 w-3.5 text-white/70 flex-shrink-0" strokeWidth={3} />
  </div>

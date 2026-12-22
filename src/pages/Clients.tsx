@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { canSendInvites } from "@/lib/permissions";
-import { useColumnLayout, DraggableTh } from "@/hooks/useColumnLayout";
 import { cn } from "@/lib/utils";
 import { SHOW_REGION_LABELS, SHOW_MULTI_OFFICE, activeFirmIdOrMain } from "@/lib/featureFlags";
 
@@ -22,9 +21,8 @@ function Highlight({ text, query }: { text: string; query: string }) {
 }
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "sonner";
-import { Search, ChevronDown, Pencil, Trash2, Download, Mail, ClipboardPlus, UserPlus, RefreshCw, Users, UserX, UserCheck, Clock, UsersRound, Globe2, ListFilter, Check } from "lucide-react";
+import { Search, ChevronDown, Pencil, Trash2, Download, Mail, ClipboardPlus, UserPlus, RefreshCw, Users, UserX, UserCheck, Clock, UsersRound } from "lucide-react";
 import { ExpandableIconButton } from "@/components/ui/expandable-icon-button";
-import { ManageGridPopover } from "@/components/ManageGridPopover";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -32,14 +30,14 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Layout } from "@/components/Layout";
 import { StyledCard } from "@/components/ui/card";
 import { ClientRightPanel } from "@/components/ClientRightPanel";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import intuitQuickbooksLogo from "@/assets/intuit-quickbooks-logo.svg";
 import { clientsData, loadClients, Client } from "@/data/clientsData";
-import { REGION_OPTIONS } from "@/data/regionOptions";
+import { engagementsData } from "@/data/engagementsData";
 import { getClientSourceIntegration, CLIENT_CONNECTION_EVENT } from "@/lib/clientSource";
+import { isXeroConnectionOutdated, XERO_PERMISSIONS_EVENT } from "@/lib/xeroPermissions";
 import { SourceConnectionModal } from "@/components/SourceConnectionModal";
 import { accountingProviders } from "@/lib/accountingProviders";
 
@@ -65,146 +63,101 @@ const partners = [
  { id: "jd-1", name: "Joey doem", email: "joey.team@yopmail.com", role: "", color: "bg-teal-500" },
 ];
 
-// What the Industry column shows and filters on: the NAICS pick, else the typed industry, else the older industry type.
-const industryOf = (c: Client) => c.naics || c.industryDescription || c.industryType || "";
-
 const acceptedCount = clientsData.filter(c => c.status === 'Accepted').length;
 const pendingCount = clientsData.filter(c => c.status === 'Invite Now' || c.status === 'Pending').length;
-const caCount = clientsData.filter(c => c.clientCountry === 'ca').length;
-const usCount = clientsData.filter(c => c.clientCountry === 'us').length;
 
 const stats = [
  { label: "Active Clients", value: String(acceptedCount) },
  { label: "Pending Clients", value: String(pendingCount) },
  { label: "Total Clients", value: String(clientsData.length) },
- { label: "Canada / US", value: `${caCount} / ${usCount}` },
 ];
 
-const StatusBadge = ({ status }: { status: string }) => {
- const getStatusVariant = () => {
- switch (status) {
- case "Accepted":
- return "accepted" as const;
- case "Invite Now":
- return "inviteNow" as const;
- default:
- return "secondary" as const;
- }
- };
- return <Badge variant={getStatusVariant()}>{status}</Badge>;
+// Portal Status pill for each stored client status
+const PORTAL_STATUS: Record<Client["status"], { label: string; className: string }> = {
+ Accepted: { label: "Accepted", className: "border-emerald-600 text-emerald-600" },
+ Pending: { label: "Invited", className: "border-orange-600 text-orange-600" },
+ "Invite Now": { label: "Invite Now", className: "border-primary text-primary" },
+ Archived: { label: "Archived", className: "border-border text-muted-foreground" },
 };
 
-const IntegrationCell = ({ type, onConnect }: { type: string; onConnect?: () => void }) => {
+const PortalStatusBadge = ({ status }: { status: Client["status"] }) => {
+ const { label, className } = PORTAL_STATUS[status];
+ return <Badge variant="outline" className={cn("px-2.5 py-0.5", className)}>{label}</Badge>;
+};
+
+const IntegrationCell = ({ type, outdated, onConnect }: { type: string; outdated: boolean; onConnect: () => void }) => {
  // The row is clickable (selects the client), so the connect / manage buttons must not bubble up to it.
- const open = (e: React.MouseEvent) => { e.stopPropagation(); onConnect?.(); };
- if (type === "connect" || type === "none") {
- return <Button variant="outline" size="sm" className="h-7 text-xs font-medium" onClick={open}>Connect</Button>;
- }
- const badgeClasses = "inline-flex items-center justify-center h-7 w-20 px-1 bg-card dark:bg-[hsl(var(--m3-inverse-surface))] border border-border rounded-sm cursor-pointer hover:bg-muted hover:border-foreground/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+ const open = (e: React.MouseEvent) => { e.stopPropagation(); onConnect(); };
+ const pillClasses = "flex items-center justify-center gap-1.5 h-7 w-full px-2 border rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
  if (type === "xero") {
  return (
- <button type="button" aria-label="Manage Xero connection" onClick={open} className={`${badgeClasses} gap-1`}>
- <img src="https://upload.wikimedia.org/wikipedia/en/9/9f/Xero_software_logo.svg" alt="Xero" className="h-4" />
- <span className="text-xs font-medium text-foreground dark:text-[hsl(var(--m3-inverse-on-surface))]">Xero</span>
+ <button
+ type="button"
+ aria-label={outdated ? "Manage Xero connection, permissions need updating" : "Manage Xero connection"}
+ onClick={open}
+ className={cn(pillClasses, "bg-card hover:bg-muted", outdated ? "border-destructive" : "border-border")}
+ >
+ <img src={accountingProviders.xero.logo} alt="" className="h-4 w-4" />
+ <span className="text-xs font-medium text-foreground">Xero</span>
  </button>
  );
  }
  if (type === "quickbooks") {
- return <button type="button" aria-label="Manage QuickBooks connection" onClick={open} className={badgeClasses}><img src={intuitQuickbooksLogo} alt="Intuit QuickBooks" className="h-4" /></button>;
- }
- if (type === "sage") return <button type="button" aria-label="Manage Sage connection" onClick={open} className={badgeClasses}><img src={accountingProviders.sage.logo} alt="Sage" className="h-5" /></button>;
- return null;
-};
-
-function ColFilterHeader({ label, active, children }: { label: string; active: boolean; children: React.ReactNode }) {
  return (
- <div className="flex items-center gap-1.5">
-  <span>{label}</span>
-  <Popover>
-   <PopoverTrigger asChild>
-    <button
-     onClick={e => e.stopPropagation()}
-     className={cn(
-      "p-0.5 rounded transition-colors",
-      active ? "text-primary bg-primary/10" : "text-muted-foreground hover:bg-black/10"
-     )}
-    >
-     <ListFilter className="h-3.5 w-3.5" />
-    </button>
-   </PopoverTrigger>
-   <PopoverContent className="p-1 bg-card min-w-max" align="start" side="bottom">
-    {children}
-   </PopoverContent>
-  </Popover>
- </div>
+ <button type="button" aria-label="Manage QuickBooks connection" onClick={open} className={cn(pillClasses, "bg-muted dark:bg-[hsl(var(--m3-inverse-surface))] border-border hover:border-foreground/40")}>
+ <img src={accountingProviders.quickbooks.badgeLogo} alt="" className="h-4" />
+ </button>
  );
-}
-
-const FRAMEWORK_LABELS: Record<string, string> = { ASPE: "Accounting Standards for Private Enterprises (ASPE)" };
-
-// "Federal — CBCA", or the province / state name from the list Add Client uses.
-const jurisdictionLabel = (c: Client) => {
- if (!c.jurisdiction) return "";
- if (c.jurisdiction === "federal") return "Federal — CBCA";
- return REGION_OPTIONS[c.clientCountry]?.find(r => r.value === c.jurisdiction)?.label ?? c.jurisdiction;
+ }
+ if (type === "sage") {
+ return (
+ <button type="button" aria-label="Manage Sage connection" onClick={open} className={cn(pillClasses, "bg-card border-border hover:bg-muted")}>
+ <img src={accountingProviders.sage.logo} alt="" className="h-5" />
+ </button>
+ );
+ }
+ return <Button variant="secondary" size="sm" className="h-7 w-full text-xs font-semibold" onClick={open}>Connect</Button>;
 };
 
-// Team type / Access type labels as in Add Client; the old stored access value "normal" reads as Client User
-const teamTypeLabel = (t?: string) => (t === "internal" ? "Internal" : t === "external" ? "External" : "");
-const accessTypeLabel = (a?: string) => (a === "admin" ? "Client Admin" : a ? "Client User" : "");
+const EMPTY = "-";
 
-const textCell = (value?: string | null) => (
- <td className="px-6 py-2 text-sm text-foreground whitespace-nowrap">{value || '—'}</td>
+// Bulk buttons are grey until a row is checked
+const DISABLED_ACTION = "disabled:border-border disabled:bg-muted disabled:text-muted-foreground";
+
+// Engagements in engagementsData that belong to this client (it stores either the entity or the legal name)
+const engagementCount = (client: Client) => {
+ const names = [client.entityName, client.legalEntityName].map(n => n.trim().toLowerCase());
+ return Object.values(engagementsData).filter(e => names.includes(e.client.trim().toLowerCase())).length;
+};
+
+const partnerOf = (client: Client) => client.assignedPartner || client.engagementPartner;
+
+// Name plus a people icon, right-aligned; "-" plus the icon when nobody is assigned
+const PeopleCell = ({ name }: { name?: string | null }) => (
+ <div className="flex items-center justify-end gap-2">
+ <span className="truncate">{name || EMPTY}</span>
+ <Users className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+ </div>
 );
 
-// "{n} User" that opens the client's team (read-only). The row is clickable (selects the client),
-// so clicks on the trigger and inside the list must not bubble up to it.
-const ClientTeamCell = ({ people }: { people: Client["people"] }) => {
- const list = people ?? [];
- if (list.length === 0) return <span className="text-sm text-foreground">—</span>;
- return (
-  <Popover>
-   <PopoverTrigger asChild>
-    <button type="button" onClick={e => e.stopPropagation()} className="inline-flex items-center gap-1 text-sm text-link cursor-pointer hover:underline">
-     {list.length} User
-     <ChevronDown className="h-3 w-3" />
-    </button>
-   </PopoverTrigger>
-   <PopoverContent className="w-72 p-1 bg-card max-h-[60vh] overflow-y-auto" align="start" onClick={e => e.stopPropagation()}>
-    {list.map(p => {
-     const access = [teamTypeLabel(p.userType), accessTypeLabel(p.access), p.portalAccess ? "Portal" : ""].filter(Boolean).join(" · ");
-     return (
-      <div key={p.id} className="px-2.5 py-2 border-b border-border/40 last:border-b-0">
-       <p className="text-sm font-medium text-foreground">{p.name}</p>
-       {p.roles.length > 0 && (
-        <div className="flex flex-wrap gap-1 mt-1">
-         {p.roles.map(r => <span key={r} className="inline-flex items-center px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full">{r}</span>)}
-        </div>
-       )}
-       <p className="text-xs text-primary mt-1 truncate">{p.email}</p>
-       {access && <p className="text-xs text-muted-foreground">{access}</p>}
-      </div>
-     );
-    })}
-   </PopoverContent>
-  </Popover>
- );
-};
+const RowAction = ({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) => (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <Button variant="ghost" size="icon-sm" aria-label={label} disabled={disabled} className="[&_svg]:size-4" onClick={e => { e.stopPropagation(); onClick(); }}>
+ {children}
+ </Button>
+ </TooltipTrigger>
+ <TooltipContent>{label}</TooltipContent>
+ </Tooltip>
+);
 
-// One entry per movable table column: header (optionally a filter header), and the cell for a client.
-// Checkbox (first) and Actions (last) are fixed and are not part of this list.
+// Table columns in the platform's order. Checkbox (first) and Actions (last) are fixed and rendered separately.
 type ClientColumn = {
  id: string;
  label: string;
- header?: React.ReactNode;
+ className?: string;
  cell: (client: Client) => React.ReactNode;
 };
-
-// The unique-ID column: always shown, cannot be hidden in Manage grid.
-const LOCKED_COLUMNS = ["clientId"];
-
-// The extra Add Client fields: in Manage grid, but off until someone turns them on.
-const DEFAULT_HIDDEN_COLUMNS = ["legalEntityName", "dbaName", "jurisdiction", "incorporationDate", "fiscalYearEnd", "businessNumber", "reportingFramework", "businessPhone", "website"];
 
 export default function Clients() {
  const navigate = useNavigate();
@@ -213,18 +166,14 @@ export default function Clients() {
  const [activeTab, setActiveTab] = useState("my-clients");
  const [selectedClient, setSelectedClient] = useState<string | null>(null);
  const [clientList, setClientList] = useState<Client[]>(() => loadClients());
- const [countryFilter, setCountryFilter] = useState<"all" | "ca" | "us">("all");
- const [industryFilter, setIndustryFilter] = useState<string>("all");
- const [groupFilter, setGroupFilter] = useState<string>("__all__");
+ const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
+ const [assignOpen, setAssignOpen] = useState(false);
  const [activeFirm, setActiveFirm] = useState(getActiveFirm);
  useEffect(() => {
   const handler = () => setActiveFirm(getActiveFirm());
   window.addEventListener("firmSwitched", handler);
   return () => window.removeEventListener("firmSwitched", handler);
  }, []);
- useEffect(() => {
-  setCountryFilter(activeFirm.region);
- }, [activeFirm.region]);
  // A client connection can change from the modal below (or elsewhere), so re-render the badges when it does.
  const [, setConnVersion] = useState(0);
  const [connectingClient, setConnectingClient] = useState<Client | null>(null);
@@ -233,37 +182,56 @@ export default function Clients() {
  useEffect(() => {
   const bump = () => setConnVersion(v => v + 1);
   window.addEventListener(CLIENT_CONNECTION_EVENT, bump);
-  return () => window.removeEventListener(CLIENT_CONNECTION_EVENT, bump);
+  window.addEventListener(XERO_PERMISSIONS_EVENT, bump);
+  return () => {
+   window.removeEventListener(CLIENT_CONNECTION_EVENT, bump);
+   window.removeEventListener(XERO_PERMISSIONS_EVENT, bump);
+  };
  }, []);
 
- const allGroups = Array.from(new Set(clientList.map(c => c.groupName).filter((g): g is string => !!g))).sort();
- const allIndustries = Array.from(new Set(clientList.map(industryOf).filter(Boolean))).sort();
-
  const filteredClients = clientList
-  .filter(c => countryFilter === "all" || c.clientCountry === countryFilter)
-  .filter(c => industryFilter === "all" || industryOf(c) === industryFilter)
-  .filter(c => groupFilter === "__all__" || (groupFilter === "__none__" ? !c.groupName : c.groupName === groupFilter))
+  // Offices are region-based, so with multi-office on the list follows the active office
+  .filter(c => !SHOW_MULTI_OFFICE || c.clientCountry === activeFirm.region)
   .filter(c =>
    c.entityName.toLowerCase().includes(searchQuery.toLowerCase()) ||
    c.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
    c.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
- const handleCreateEngagement = (clientId: string, e: React.MouseEvent) => {
- e.stopPropagation();
- const client = clientList.find(c => c.id === clientId);
- navigate("/engagements/create", { state: { clientName: client?.entityName } });
+ // Bulk actions only touch checked rows that are still visible under the current search
+ const checkedClients = filteredClients.filter(c => checkedIds.has(c.id));
+ const hasChecked = checkedClients.length > 0;
+ const allChecked = hasChecked && checkedClients.length === filteredClients.length;
+ const clientsLabel = (n: number) => `${n} client${n === 1 ? "" : "s"}`;
+
+ const toggleChecked = (clientId: string) => setCheckedIds(prev => {
+  const next = new Set(prev);
+  if (!next.delete(clientId)) next.add(clientId);
+  return next;
+ });
+ const toggleAll = () => setCheckedIds(allChecked ? new Set() : new Set(filteredClients.map(c => c.id)));
+
+ const assignPartner = (name: string | null) => {
+  const ids = new Set(checkedClients.map(c => c.id));
+  setClientList(prev => prev.map(c => ids.has(c.id) ? { ...c, assignedPartner: name ?? "", engagementPartner: name ?? "" } : c));
+  setAssignOpen(false);
+  toast.success(name ? `${name} assigned to ${clientsLabel(ids.size)}` : `Partner removed from ${clientsLabel(ids.size)}`);
  };
 
- const handleDeleteClient = (clientId: string, e: React.MouseEvent) => {
- e.stopPropagation();
- setClientList(prev => prev.filter(c => c.id !== clientId));
- toast.success(`Client ${clientId} deleted`);
+ const inviteClients = (list: Client[]) => {
+  const toInvite = list.filter(c => c.status === "Invite Now" || c.status === "Pending");
+  if (toInvite.length === 0) {
+   toast.info("The selected clients have already accepted their invites");
+   return;
+  }
+  const ids = new Set(toInvite.map(c => c.id));
+  setClientList(prev => prev.map(c => ids.has(c.id) ? { ...c, status: "Pending" as const } : c));
+  toast.success(toInvite.length === 1 ? `Invite sent to ${toInvite[0].entityName}` : `Invites sent to ${clientsLabel(toInvite.length)}`);
  };
 
- const handleEditClient = (clientId: string, e: React.MouseEvent) => {
- e.stopPropagation();
- toast.info(`Edit client ${clientId}`);
+ const handleDeleteClient = (client: Client) => {
+  setClientList(prev => prev.filter(c => c.id !== client.id));
+  toast.success(`Client ${client.id} deleted`);
  };
 
  const tabs = [
@@ -275,157 +243,76 @@ export default function Clients() {
 
  const selectedClientData = clientsData.find(c => c.id === selectedClient);
 
- const filterOption = (value: string, label: string, current: string, onClick: () => void) => (
- <button
-  key={value}
-  onClick={onClick}
-  className={cn(
-   "w-full text-left px-2.5 py-1.5 text-xs rounded flex items-center gap-2 transition-colors whitespace-nowrap",
-   current === value ? "bg-primary/10 text-primary font-medium" : "hover:bg-muted text-foreground"
-  )}
- >
-  {current === value ? <Check className="h-3 w-3 flex-shrink-0" /> : <span className="h-3 w-3 flex-shrink-0" />}
-  {label}
- </button>
- );
-
- // Column config drives both the header and the row cells; order and visibility live in state (not persisted).
  const columns: ClientColumn[] = [
-  { id: "clientId", label: "Client ID", cell: client => (
-   <td className="px-6 py-2 text-sm text-foreground whitespace-nowrap"><Highlight text={client.id} query={searchQuery} /></td>
-  ) },
+  { id: "clientId", label: "Client ID", cell: client => client.id ? <Highlight text={client.id} query={searchQuery} /> : EMPTY },
   { id: "entityName", label: "Entity Name", cell: client => (
-   <td className="px-6 py-2 whitespace-nowrap">
-    <Link to={`/clients/${client.id}`} className="text-sm text-link font-medium hover:underline" onClick={e => e.stopPropagation()}>
-     <Highlight text={client.entityName} query={searchQuery} />
-    </Link>
-   </td>
+   <Link to={`/clients/${client.id}`} title={client.entityName} className="block max-w-[180px] truncate text-link hover:underline" onClick={e => e.stopPropagation()}>
+    <Highlight text={client.entityName} query={searchQuery} />
+   </Link>
   ) },
-  { id: "group", label: "Group",
-   header: (
-    <ColFilterHeader label="Group" active={groupFilter !== "__all__"}>
-     {filterOption("__all__", "All Groups", groupFilter, () => setGroupFilter("__all__"))}
-     {filterOption("__none__", "No group", groupFilter, () => setGroupFilter("__none__"))}
-     {allGroups.map(g => filterOption(g, g, groupFilter, () => setGroupFilter(g)))}
-    </ColFilterHeader>
-   ),
-   cell: client => <td className="px-6 py-2 text-sm text-foreground whitespace-nowrap">{client.groupName || '—'}</td> },
-  { id: "entityType", label: "Entity Type", cell: client => (
-   <td className="px-6 py-2 text-sm text-foreground whitespace-nowrap">{client.entityType}</td>
+  { id: "entityType", label: "Entity Type", cell: client => client.entityType || EMPTY },
+  { id: "integrations", label: "Integrations", className: "min-w-[148px]", cell: client => (
+   <IntegrationCell
+    type={getClientSourceIntegration(client.entityName) ?? "none"}
+    outdated={isXeroConnectionOutdated(client.entityName)}
+    onConnect={() => setConnectingClient(client)}
+   />
   ) },
-  { id: "country", label: "Country",
-   header: (
-    <ColFilterHeader label="Country" active={countryFilter !== "all"}>
-     {filterOption("all", "All", countryFilter, () => setCountryFilter("all"))}
-     {filterOption("ca", "🇨🇦 Canada", countryFilter, () => setCountryFilter("ca"))}
-     {filterOption("us", "🇺🇸 United States", countryFilter, () => setCountryFilter("us"))}
-    </ColFilterHeader>
-   ),
-   cell: client => (
-    <td className="px-4 py-2 text-sm whitespace-nowrap">
-     <span className={cn(
-      "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium border",
-      client.clientCountry === "us"
-       ? "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/30 dark:text-blue-400 dark:border-blue-800/40"
-       : "bg-red-50 text-red-700 border-red-200 dark:bg-red-950/30 dark:text-red-400 dark:border-red-800/40"
-     )}>
-      {client.clientCountry === "us" ? (SHOW_REGION_LABELS ? "🇺🇸 US" : "US") : (SHOW_REGION_LABELS ? "🇨🇦 CA" : "CA")}
-     </span>
-    </td>
-   ) },
-  { id: "industry", label: "Industry",
-   header: (
-    <ColFilterHeader label="Industry" active={industryFilter !== "all"}>
-     {filterOption("all", "All Industries", industryFilter, () => setIndustryFilter("all"))}
-     {allIndustries.map(ind => filterOption(ind, ind, industryFilter, () => setIndustryFilter(ind)))}
-    </ColFilterHeader>
-   ),
-   cell: client => textCell(industryOf(client)) },
-  { id: "status", label: "Status", cell: client => (
-   <td className="px-6 py-2 whitespace-nowrap"><StatusBadge status={client.status} /></td>
-  ) },
-  { id: "integrations", label: "Integrations", cell: client => (
-   <td className="px-6 py-2 whitespace-nowrap">
-    <IntegrationCell
-     type={getClientSourceIntegration(client.entityName) ?? (client.integration === "connect" ? "connect" : "none")}
-     onConnect={() => setConnectingClient(client)}
-    />
-   </td>
-  ) },
-  { id: "contactName", label: "Contact Name", cell: client => (
-   <td className="px-6 py-2 text-sm text-foreground whitespace-nowrap">{client.contactName}</td>
-  ) },
-  { id: "clientTeam", label: "Client Team", cell: client => (
-   <td className="px-6 py-2 whitespace-nowrap"><ClientTeamCell people={client.people} /></td>
-  ) },
-  { id: "email", label: "Email", cell: client => (
-   <td className="px-6 py-2 text-sm text-link cursor-pointer hover:underline whitespace-nowrap"><Highlight text={client.email} query={searchQuery} /></td>
-  ) },
-  { id: "repository", label: "Repository", cell: client => (
-   <td className="px-6 py-2 whitespace-nowrap">
-    <span className="text-sm text-link cursor-pointer hover:underline">{client.repository}</span>
-   </td>
-  ) },
-  { id: "assignedPartner", label: "Assigned Partner", cell: client => (
-   <td className="px-6 py-2 whitespace-nowrap">
-    <div className="flex items-center gap-1">
-     <span className="text-sm text-primary">{client.assignedPartner || client.engagementPartner || '—'}</span>
-     <Users className="h-3.5 w-3.5 text-primary" />
-    </div>
-   </td>
-  ) },
-  { id: "assignedTeam", label: "Assigned Manager", cell: client => textCell(client.engagementManager) },
-  { id: "cellPhone", label: "Cell Phone", cell: client => (
-   <td className="px-6 py-2 text-sm text-foreground whitespace-nowrap">{client.cellPhone || '-'}</td>
-  ) },
-  { id: "engagements", label: "Engagements", cell: client => (
-   <td className="px-6 py-2 text-sm text-primary font-medium text-center whitespace-nowrap">{client.engagements.length}</td>
-  ) },
-  { id: "legalEntityName", label: "Legal Entity Name", cell: client => textCell(client.legalEntityName) },
-  { id: "dbaName", label: "Operating Name", cell: client => textCell(client.dbaName) },
-  { id: "jurisdiction", label: "Jurisdiction", cell: client => textCell(jurisdictionLabel(client)) },
-  { id: "incorporationDate", label: "Incorporation Date", cell: client => textCell(client.incorporationDate) },
-  { id: "fiscalYearEnd", label: "Fiscal Year-End", cell: client => textCell(client.fiscalYearEnd) },
-  { id: "businessNumber", label: "Business Number", cell: client => textCell(client.businessNumber) },
-  { id: "reportingFramework", label: "Reporting Framework", cell: client => textCell(client.reportingFramework && (FRAMEWORK_LABELS[client.reportingFramework] ?? client.reportingFramework)) },
-  { id: "businessPhone", label: "Business Phone", cell: client => textCell(client.businessPhone) },
-  { id: "website", label: "Website", cell: client => textCell(client.website) },
+  { id: "contactName", label: "Contact Name", cell: client => client.contactName || EMPTY },
+  { id: "email", label: "Email", cell: client => client.email ? (
+   <a href={`mailto:${client.email}`} title={client.email} className="block max-w-[200px] truncate text-link hover:underline" onClick={e => e.stopPropagation()}>
+    <Highlight text={client.email} query={searchQuery} />
+   </a>
+  ) : EMPTY },
+  { id: "repository", label: "Repository", cell: () => <span className="text-link cursor-pointer hover:underline">Repository</span> },
+  { id: "assignedPartner", label: "Assigned Partner", className: "text-right", cell: client => <PeopleCell name={partnerOf(client)} /> },
+  { id: "engagements", label: "Engagements", className: "text-center", cell: client => {
+   const count = engagementCount(client);
+   return count > 0 ? <span className="text-link">{count}</span> : EMPTY;
+  } },
+  { id: "portalStatus", label: "Portal Status", cell: client => <PortalStatusBadge status={client.status} /> },
+  { id: "assignedTeam", label: "Assigned Team", className: "text-right", cell: client => <PeopleCell name={client.assignedTeam} /> },
+  { id: "cellPhone", label: "Cell Phone", cell: client => client.cellPhone || EMPTY },
  ];
 
- const layout = useColumnLayout("clients-columns-v1", columns.map(c => c.id), DEFAULT_HIDDEN_COLUMNS);
- const { columnOrder, hiddenColumns } = layout;
+ const headClasses = "sticky top-0 z-10 bg-muted border-b border-border px-4 py-3 text-left text-xs font-semibold text-foreground whitespace-nowrap";
+ const cellClasses = "border-b border-border px-4 py-2 text-sm text-foreground whitespace-nowrap";
 
- const visibleColumns = columnOrder
-  .filter(id => LOCKED_COLUMNS.includes(id) || !hiddenColumns.has(id))
-  .map(id => columns.find(c => c.id === id))
-  .filter((c): c is ClientColumn => !!c);
-
- const renderClientRow = (client: Client) => (
-  <tr
-   key={client.id}
-   className={`hover:bg-muted/50 transition-colors group cursor-pointer max-h-[50px] ${selectedClient === client.id ? 'bg-primary/5' : ''}`}
-   style={{ maxHeight: '50px' }}
-   onClick={() => setSelectedClient(client.id)}
-  >
-   <td className="px-6 py-2 whitespace-nowrap">
-    <Checkbox checked={selectedClient === client.id} />
-   </td>
-   {visibleColumns.map(col => <React.Fragment key={col.id}>{col.cell(client)}</React.Fragment>)}
-   <td className="px-6 py-2 whitespace-nowrap">
-    <div className="flex items-center gap-2">
-     <button className="p-1.5 hover:bg-muted rounded-lg transition-colors" title="Create Engagement" onClick={(e) => handleCreateEngagement(client.id, e)}>
-      <ClipboardPlus className="h-4 w-4 text-link" />
-     </button>
-     <button className="p-1.5 hover:bg-muted rounded-lg transition-colors" title="Edit Client" onClick={(e) => handleEditClient(client.id, e)}>
-      <Pencil className="h-4 w-4 text-link" />
-     </button>
-     <button className="p-1.5 hover:bg-muted rounded-lg transition-colors" title="Delete Client" onClick={(e) => handleDeleteClient(client.id, e)}>
-      <Trash2 className="h-4 w-4 text-destructive" />
-     </button>
-    </div>
-   </td>
-  </tr>
- );
+ const renderClientRow = (client: Client) => {
+  const highlighted = selectedClient === client.id || checkedIds.has(client.id);
+  return (
+   <tr
+    key={client.id}
+    className={cn("group cursor-pointer transition-colors hover:bg-muted", highlighted && "bg-muted")}
+    onClick={() => setSelectedClient(client.id)}
+   >
+    <td className={cellClasses} onClick={e => e.stopPropagation()}>
+     <Checkbox checked={checkedIds.has(client.id)} onCheckedChange={() => toggleChecked(client.id)} aria-label={`Select ${client.entityName}`} />
+    </td>
+    {columns.map(col => <td key={col.id} className={cn(cellClasses, col.className)}>{col.cell(client)}</td>)}
+    {/* Opaque background, so scrolled columns don't show through the sticky cell */}
+    <td className={cn(cellClasses, "sticky right-0 border-l transition-colors group-hover:bg-muted", highlighted ? "bg-muted" : "bg-card")}>
+     <div className="flex items-center justify-center gap-1">
+      {client.status === "Accepted" ? (
+       <RowAction label="Create engagement" onClick={() => navigate("/engagements/create", { state: { clientName: client.entityName } })}>
+        <ClipboardPlus className="text-muted-foreground/60" />
+       </RowAction>
+      ) : (
+       <RowAction label={client.status === "Pending" ? "Resend invite" : "Send invite"} disabled={!canSendInvites() || client.status === "Archived"} onClick={() => inviteClients([client])}>
+        <Mail className="text-muted-foreground/60" />
+       </RowAction>
+      )}
+      <RowAction label="Edit client" onClick={() => toast.info(`Edit client ${client.id}`)}>
+       <Pencil className="text-primary" />
+      </RowAction>
+      <RowAction label="Delete client" onClick={() => handleDeleteClient(client)}>
+       <Trash2 className="text-destructive" />
+      </RowAction>
+     </div>
+    </td>
+   </tr>
+  );
+ };
 
  return (
  <Layout title="Clients">
@@ -440,7 +327,6 @@ export default function Clients() {
  { color: 'text-primary', bg: 'bg-primary/10', icon: UserCheck, animation: '' },
  { color: 'text-primary', bg: 'bg-primary/10', icon: Clock, animation: '' },
  { color: 'text-primary', bg: 'bg-primary/10', icon: UsersRound, animation: '' },
- { color: 'text-primary', bg: 'bg-primary/10', icon: Globe2, animation: '' },
  ];
  const { color, bg, icon: Icon, animation } = config[index];
  return (
@@ -449,7 +335,7 @@ export default function Clients() {
  className="flex items-center gap-3 px-5 py-3 flex-1 bg-card border border-border shadow-sm cursor-default hover:shadow-md transition-shadow"
  style={{ borderRadius: '12px' }}
  >
- <div className={`w-9 h-9 rounded-lg ${bg} flex items-center justify-center shrink-0`}>
+ <div className={`w-9 h-9 rounded-full ${bg} flex items-center justify-center shrink-0`}>
  <Icon className={`h-4.5 w-4.5 ${color} ${animation}`} strokeWidth={2} />
  </div>
  <div className="flex flex-col">
@@ -468,14 +354,14 @@ export default function Clients() {
  )}
 
  {/* Tabs and Actions Row */}
- <div className="flex items-center justify-between flex-shrink-0">
+ <div className="flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
  {/* Tabs */}
  <div className="flex items-center gap-1 bg-card rounded-lg border border-border p-1">
  {tabs.map((tab) => (
  <button
  key={tab.id}
  onClick={() => setActiveTab(tab.id)}
- className={`px-4 py-1.5 text-sm font-medium transition-colors rounded-sm ${
+ className={`px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-colors rounded-sm ${
  activeTab === tab.id
  ? "bg-[#1C63A6] text-white"
  : "text-muted-foreground hover:bg-muted"
@@ -489,9 +375,15 @@ export default function Clients() {
  {/* Actions and Add Client Button */}
  <div className="flex items-center gap-2">
  <ExpandableIconButton variant="secondary" icon={<RefreshCw className="h-4 w-4" />} label="Refresh" />
- <Popover>
+ <Popover open={assignOpen} onOpenChange={setAssignOpen}>
  <PopoverTrigger asChild>
- <ExpandableIconButton variant="secondary" icon={<UserPlus className="h-4 w-4" />} label="Assign Partner" />
+ <ExpandableIconButton
+ variant="outline"
+ className={DISABLED_ACTION}
+ disabled={!hasChecked}
+ icon={<UserPlus className="h-4 w-4" />}
+ label={<span className="flex items-center gap-2">Assign Partner<ChevronDown className="!size-4" /></span>}
+ />
  </PopoverTrigger>
  <PopoverContent className="w-72 p-0 bg-card" align="start">
  <div className="p-3 border-b border-border">
@@ -501,7 +393,7 @@ export default function Clients() {
  </div>
  </div>
  <div className="p-2 border-b border-border">
- <button className="flex items-center gap-2 w-full px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted rounded transition-colors">
+ <button onClick={() => assignPartner(null)} className="flex items-center gap-2 w-full px-2 py-1.5 text-sm text-muted-foreground hover:bg-muted rounded transition-colors">
  <UserX className="h-4 w-4" />
  Unassign
  </button>
@@ -509,7 +401,7 @@ export default function Clients() {
  <ScrollArea className="h-72">
  <div className="p-2">
  {partners.filter(p => p.name.toLowerCase().includes(partnerSearch.toLowerCase()) || p.email.toLowerCase().includes(partnerSearch.toLowerCase())).map((partner) => (
- <button key={partner.id} className="flex items-start gap-3 w-full px-2 py-2.5 text-left hover:bg-primary hover:text-primary-foreground rounded transition-colors group">
+ <button key={partner.id} onClick={() => assignPartner(partner.name)} className="flex items-start gap-3 w-full px-2 py-2.5 text-left hover:bg-primary hover:text-primary-foreground rounded transition-colors group">
  <div className={`h-8 w-8 rounded-full ${partner.color} flex items-center justify-center text-white text-xs font-medium flex-shrink-0`}>
  {partner.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2)}
  </div>
@@ -524,24 +416,22 @@ export default function Clients() {
  </ScrollArea>
  </PopoverContent>
  </Popover>
- {canSendInvites() && <ExpandableIconButton variant="secondary" icon={<Mail className="h-4 w-4" />} label="Invite All" />}
+ {canSendInvites() && <ExpandableIconButton variant="outline" className={DISABLED_ACTION} disabled={!hasChecked} icon={<Mail className="h-4 w-4" />} label="Invite All" onClick={() => inviteClients(checkedClients)} />}
  <ExpandableIconButton variant="secondary" icon={<Download className="h-4 w-4" />} label="Export" />
- <ManageGridPopover layout={layout} columns={columns} lockedIds={LOCKED_COLUMNS} />
  <div className="relative">
  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
- <Input placeholder="Search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 w-44 h-9 text-sm" />
+ <Input placeholder="Search" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-9 w-40 h-9 text-sm" />
  </div>
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
- <Button className="bg-[#1C63A6] hover:bg-[#1a5a9e] text-white h-9 px-4 text-sm font-medium">
+ <Button>
  Add Client
+ <ChevronDown className="!size-4" />
  </Button>
  </DropdownMenuTrigger>
  <DropdownMenuContent align="end" className="min-w-max">
- <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/clients/new")}>Old</DropdownMenuItem>
- <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/clients/add-new")}>Version 1</DropdownMenuItem>
- <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/clients/add-new-v3")}>Version 2</DropdownMenuItem>
- <DropdownMenuItem className="cursor-pointer" onClick={() => toast.info("Upload Existing Client")}>Upload Existing Client</DropdownMenuItem>
+ <DropdownMenuItem className="cursor-pointer" onClick={() => navigate("/clients/add-new-v3")}>Add New Client</DropdownMenuItem>
+ <DropdownMenuItem className="cursor-pointer" onClick={() => toast.info("Uploading existing clients is coming soon")}>Upload Existing Clients</DropdownMenuItem>
  </DropdownMenuContent>
  </DropdownMenu>
  </div>
@@ -549,25 +439,22 @@ export default function Clients() {
 
  {/* Clients Table */}
  <StyledCard className="overflow-hidden flex flex-col flex-1 min-h-0 -mt-2">
- <div className="flex-1 overflow-y-auto overflow-x-auto">
- <table className="w-full">
- <thead className="sticky top-0 z-10">
- <tr className="bg-muted border-b border-border">
- <th className="text-left px-6 py-4 text-xs font-semibold text-foreground uppercase tracking-wider whitespace-nowrap w-10">
- <Checkbox />
+ <div className="flex-1 overflow-x-auto overflow-y-scroll">
+ {/* Separate borders: collapsed ones don't travel with sticky cells */}
+ <table className="w-full border-separate border-spacing-0">
+ <thead>
+ <tr>
+ <th className={cn(headClasses, "w-10")}>
+ <Checkbox checked={allChecked} indeterminate={hasChecked && !allChecked} onCheckedChange={toggleAll} aria-label="Select all clients" />
  </th>
- {visibleColumns.map(col => (
- <DraggableTh key={col.id} layout={layout} id={col.id} className="text-left px-6 py-4 text-xs font-semibold text-foreground uppercase tracking-wider whitespace-nowrap">
- {col.header ?? col.label}
- </DraggableTh>
- ))}
- <th className="text-left px-6 py-4 text-xs font-semibold text-foreground uppercase tracking-wider whitespace-nowrap">Actions</th>
+ {columns.map(col => <th key={col.id} className={cn(headClasses, col.className)}>{col.label}</th>)}
+ <th className={cn(headClasses, "right-0 z-20 border-l text-center")}>Actions</th>
  </tr>
  </thead>
- <tbody className="divide-y divide-border">
+ <tbody>
  {filteredClients.length === 0 && (
  <tr>
- <td colSpan={visibleColumns.length + 2} className="px-6 py-16 text-center">
+ <td colSpan={columns.length + 2} className="px-6 py-16 text-center">
  <Search className="h-8 w-8 text-muted-foreground/40 mx-auto mb-3" />
  <p className="text-sm font-medium text-foreground">No clients match the current filters</p>
  <p className="text-xs text-muted-foreground mt-1">Try adjusting your search or filter criteria</p>
