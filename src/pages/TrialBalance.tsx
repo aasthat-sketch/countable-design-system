@@ -30,6 +30,9 @@ import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJso
 import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
+import { SourceConnectionModal } from "@/components/SourceConnectionModal";
+import { XeroReauthDialog } from "@/components/XeroReauthDialog";
+import { XERO_PERMISSIONS_EVENT, isXeroConnectionOutdated } from "@/lib/xeroPermissions";
 import {
  ChevronDown,
  ChevronLeft,
@@ -188,6 +191,9 @@ export default function TrialBalance() {
  const [isToolbarExpanded, setIsToolbarExpanded] = useState(true);
  const [adjModalOpen, setAdjModalOpen] = useState(false);
  const [mergeModalOpen, setMergeModalOpen] = useState(false);
+ const [xeroDialogOpen, setXeroDialogOpen] = useState(false);
+ const [xeroModalOpen, setXeroModalOpen] = useState(false);
+ const [, setXeroPermissionsVersion] = useState(0);
  const [selectedAdjRow, setSelectedAdjRow] = useState<{ accNo: string; description: string } | null>(null);
  const [trialBalanceData, setTrialBalanceData] = useState([...baseTrialBalanceData]);
  const [activeFilters, setActiveFilters] = useState<Set<FilterId>>(new Set());
@@ -256,6 +262,22 @@ export default function TrialBalance() {
  const displayId = engagementId || "Unknown";
  const clientName = contextEng?.client || engagement?.client || "Unknown Client";
  const status = contextEng?.status || engagement?.status || "In Progress";
+ // Read from localStorage on every render; the listener below re-renders when it changes.
+ const xeroOutdated = status === "In Progress" && isXeroConnectionOutdated(clientName);
+ useEffect(() => {
+ const onPermissionsChanged = () => setXeroPermissionsVersion(v => v + 1);
+ window.addEventListener(XERO_PERMISSIONS_EVENT, onPermissionsChanged);
+ return () => window.removeEventListener(XERO_PERMISSIONS_EVENT, onPermissionsChanged);
+ }, []);
+
+ // Prompt once per visit to an engagement. Its status can load after the first render, so wait for xeroOutdated.
+ const xeroPromptedFor = useRef<string | undefined>(undefined);
+ useEffect(() => {
+ if (!engagementId || !xeroOutdated || xeroPromptedFor.current === engagementId) return;
+ xeroPromptedFor.current = engagementId;
+ setXeroDialogOpen(true);
+ }, [engagementId, xeroOutdated]);
+
  const uniqueClients = getUniqueClients();
  const clientEngagements = getEngagementsForClient(clientName);
  const duplicateCount = getUnresolvedDuplicateCount(engagementId);
@@ -312,10 +334,28 @@ export default function TrialBalance() {
  </Badge>
 
  {/* Xero Integration Badge */}
+ {xeroOutdated ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ aria-label="Xero permissions need updating"
+ onClick={() => setXeroDialogOpen(true)}
+ className="relative ml-1 inline-flex items-center justify-center h-7 w-20 px-1 bg-card border border-border rounded-sm gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+ >
+ <img src="https://upload.wikimedia.org/wikipedia/en/9/9f/Xero_software_logo.svg" alt="" className="h-4" />
+ <span className="text-xs font-medium text-foreground">Xero</span>
+ <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-card" aria-hidden="true" />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent>Xero permissions need updating</TooltipContent>
+ </Tooltip>
+ ) : (
  <div className="ml-1 inline-flex items-center justify-center h-7 w-20 px-1 bg-card border border-border rounded-sm gap-1">
  <img src="https://upload.wikimedia.org/wikipedia/en/9/9f/Xero_software_logo.svg" alt="Xero" className="h-4" />
  <span className="text-xs font-medium text-foreground">Xero</span>
  </div>
+ )}
  </div>
  );
 
@@ -926,6 +966,20 @@ export default function TrialBalance() {
    prefillRow={selectedAdjRow ?? undefined}
  />
  <MergeAccounts open={mergeModalOpen} onOpenChange={setMergeModalOpen} engagementId={engagementId} />
+ <XeroReauthDialog
+ open={xeroDialogOpen && xeroOutdated}
+ onOpenChange={setXeroDialogOpen}
+ clientName={clientName}
+ onUpdate={() => setXeroModalOpen(true)}
+ />
+ <SourceConnectionModal
+ open={xeroModalOpen}
+ onOpenChange={setXeroModalOpen}
+ clientName={clientName}
+ engagementId={engagementId}
+ initialStep="reauth"
+ onPermissionsUpdated={() => toast.success("Xero permissions updated")}
+ />
  {/* Right Panel */}
  <EngagementRightPanel />
  </div>
