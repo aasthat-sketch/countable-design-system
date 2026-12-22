@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Info, KeyRound, Link2, Loader2, TriangleAlert } from "lucide-react";
+import { CheckCircle2, Info, Link2, Loader2, TriangleAlert } from "lucide-react";
 import { CountableLogo } from "@/components/icons/CountableLogo";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
@@ -19,7 +19,7 @@ import {
   type AccountingProvider,
 } from "@/lib/clientSource";
 import { DEMO_USER_INITIALS } from "@/lib/demoUser";
-import { isXeroConnectionOutdated } from "@/lib/xeroPermissions";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import { cn } from "@/lib/utils";
 
 // Provider brand colors, as on the platform's buttons
@@ -60,7 +60,7 @@ export default function AccountingIntegration() {
   const needsVerifying = verification === "pending" && !broken;
   const verified = verification === "pending" ? null : verification;
   const sourceName = verified?.entityName ?? getSourceEntityName(clientName);
-  const outdated = isXeroConnectionOutdated(clientName);
+  const outdated = getXeroConnectionState(clientName) === "outdated";
   const justUpdated = params.get("updated") === "true" && provider === "xero" && !outdated;
 
   const [connecting, setConnecting] = useState<AccountingProvider | null>(null);
@@ -177,14 +177,17 @@ export default function AccountingIntegration() {
               </section>
 
               {outdated && (
-                <section className="flex flex-wrap items-center gap-4 rounded-[8px] border border-border px-5 py-4">
-                  <KeyRound className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
-                  <div className="min-w-0 grow basis-64 text-sm">
-                    <h2 className="text-sm font-bold leading-6 tracking-normal">Update your Xero permissions</h2>
-                    <p className="text-muted-foreground">Countable needs a few more permissions to pull the general ledger. Your connection and engagements stay as they are.</p>
+                <div role="status" className="flex items-center gap-3 rounded-[8px] border border-amber-400 bg-amber-50 px-5 py-4 text-sm dark:border-amber-700 dark:bg-amber-950/30">
+                  <Info className="mt-0.5 h-5 w-5 shrink-0 self-start text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold">Update your Xero permissions</p>
+                    <p>Countable needs access to your general ledger. Your connection and engagements stay the same.</p>
                   </div>
-                  <Button size="sm" className={navyButton} onClick={() => goToConsent(true)}>Update permissions</Button>
-                </section>
+                  <Button size="sm" variant="secondary" className={PROVIDER_TEXT.xero} onClick={() => goToConsent(true)}>
+                    <ProviderLogo provider="xero" />
+                    Update permissions
+                  </Button>
+                </div>
               )}
 
               {justUpdated && (
