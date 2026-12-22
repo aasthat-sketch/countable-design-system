@@ -31,7 +31,7 @@ import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
-import { isXeroConnectionOutdated } from "@/lib/xeroPermissions";
+import { getReauthLanding, isXeroConnectionOutdated } from "@/lib/xeroPermissions";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import {
@@ -965,7 +965,7 @@ export default function TrialBalance() {
  open={xeroDialogOpen && xeroOutdated}
  onOpenChange={setXeroDialogOpen}
  clientName={clientName}
- onUpdate={() => openAccountingIntegration(clientName, { reauth: true })}
+ onUpdate={() => openAccountingIntegration(clientName, { reauth: getReauthLanding() === "consent" })}
  />
  {/* Right Panel */}
  <EngagementRightPanel />
