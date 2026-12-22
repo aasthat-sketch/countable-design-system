@@ -13,6 +13,8 @@ import {
   getClientSourceIntegration,
   getSourceEntityName,
   getSourceVerification,
+  isClientSourceBroken,
+  repairClientSource,
   setSourceVerification,
   type AccountingProvider,
 } from "@/lib/clientSource";
@@ -54,7 +56,8 @@ export default function AccountingIntegration() {
 
   const provider = getClientSourceIntegration(clientName);
   const verification = getSourceVerification(clientName);
-  const needsVerifying = verification === "pending";
+  const broken = isClientSourceBroken(clientName);
+  const needsVerifying = verification === "pending" && !broken;
   const verified = verification === "pending" ? null : verification;
   const sourceName = verified?.entityName ?? getSourceEntityName(clientName);
   const outdated = isXeroConnectionOutdated(clientName);
@@ -64,16 +67,21 @@ export default function AccountingIntegration() {
   useEffect(() => {
     if (!connecting) return;
     const timer = window.setTimeout(() => {
-      connectClientSource(clientName, connecting);
       // Only Xero has the Verify Entity step; the other providers are recorded as verified on connecting
-      setSourceVerification(clientName, { entityName: getSourceEntityName(clientName), initials: DEMO_USER_INITIALS, verifiedAt: new Date().toISOString() });
+      const verifiedNow = { entityName: getSourceEntityName(clientName), initials: DEMO_USER_INITIALS, verifiedAt: new Date().toISOString() };
+      if (isClientSourceBroken(clientName)) {
+        repairClientSource(clientName, verifiedNow);
+      } else {
+        connectClientSource(clientName, connecting);
+        setSourceVerification(clientName, verifiedNow);
+      }
       setConnecting(null);
     }, 1000);
     return () => window.clearTimeout(timer);
   }, [connecting, clientName]);
 
   const goToConsent = (reauth: boolean) =>
-    navigate(`${XERO_CONSENT_PATH}?${new URLSearchParams({ client: clientParam, ...(reauth && { reauth: "true" }) })}`);
+    navigate(`${XERO_CONSENT_PATH}?${new URLSearchParams({ client: clientParam, ...(reauth && { reauth: "true" }), ...(broken && params.get("different") === "true" && { different: "true" }) })}`);
 
   const showStart = () => navigate(`?${new URLSearchParams({ client: clientParam })}`, { replace: true });
 
@@ -131,7 +139,27 @@ export default function AccountingIntegration() {
             </section>
           )}
 
-          {!connecting && provider && (
+          {!connecting && provider && broken && (
+            <section className="rounded-[8px] border border-border">
+              <h2 className="border-b border-border px-5 py-3 text-sm font-bold leading-6 tracking-normal">Was Connected to:</h2>
+              <div className="space-y-4 px-5 py-4 text-sm">
+                <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
+                  <span className="flex items-center gap-2">
+                    <ProviderLogo provider={provider} />
+                    {accountingProviders[provider].name}
+                  </span>
+                  <s className="text-center text-muted-foreground/70">{sourceName}</s>
+                  <Button size="sm" variant="secondary" className={cn("justify-self-end", PROVIDER_TEXT[provider])} onClick={() => provider === "xero" ? goToConsent(false) : setConnecting(provider)}>
+                    <ProviderLogo provider={provider} />
+                    Connect to {accountingProviders[provider].name}
+                  </Button>
+                </div>
+                <p role="alert" className="font-bold text-destructive">Connection is broken, please authorize Countable to your client again.</p>
+              </div>
+            </section>
+          )}
+
+          {!connecting && provider && !broken && (
             <>
               <section className="rounded-[8px] border border-border">
                 <h2 className="border-b border-border px-5 py-3 text-sm font-bold leading-6 tracking-normal">Connected to:</h2>

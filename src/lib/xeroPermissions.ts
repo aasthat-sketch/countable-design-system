@@ -1,4 +1,4 @@
-import { getClientSourceIntegration } from "@/lib/clientSource";
+import { getClientSourceIntegration, isClientSourceBroken } from "@/lib/clientSource";
 import { readJsonFromLocalStorage, removeLocalStorageKey, writeJsonToLocalStorage } from "@/lib/safeJson";
 
 /**
@@ -42,7 +42,8 @@ function readUpdatedClients(): string[] {
 
 /** True when the client is connected to Xero but hasn't approved the new permissions yet. */
 export function isXeroConnectionOutdated(clientName: string): boolean {
-  if (getClientSourceIntegration(clientName) !== "xero") return false;
+  // A broken connection has to be authorized again anyway, which grants the new permissions too
+  if (getClientSourceIntegration(clientName) !== "xero" || isClientSourceBroken(clientName)) return false;
   const given = normalize(clientName);
   // Partial match: Trial Balance uses "Harbor Freight Logistics LLC", clientsData "Harbor Freight Logistics".
   return !readUpdatedClients().some(name => name.includes(given) || given.includes(name));

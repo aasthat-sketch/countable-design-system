@@ -35,10 +35,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { clientsData, loadClients, Client } from "@/data/clientsData";
-import { getClientSourceIntegration } from "@/lib/clientSource";
+import { getClientSourceIntegration, isClientSourceBroken } from "@/lib/clientSource";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
-import { isXeroConnectionOutdated } from "@/lib/xeroPermissions";
 import { accountingProviders } from "@/lib/accountingProviders";
 
 function getActiveFirm() {
@@ -85,21 +84,28 @@ const PortalStatusBadge = ({ status }: { status: Client["status"] }) => {
  return <Badge variant="outline" className={cn("px-2.5 py-0.5", className)}>{label}</Badge>;
 };
 
-const IntegrationCell = ({ type, outdated, onConnect }: { type: string; outdated: boolean; onConnect: () => void }) => {
+const IntegrationCell = ({ type, broken, onConnect }: { type: string; broken: boolean; onConnect: () => void }) => {
  // The row is clickable (selects the client), so the connect / manage buttons must not bubble up to it.
  const open = (e: React.MouseEvent) => { e.stopPropagation(); onConnect(); };
  const pillClasses = "flex items-center justify-center gap-1.5 h-7 w-full px-2 border rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
  if (type === "xero") {
- return (
+ const pill = (
  <button
  type="button"
- aria-label={outdated ? "Manage Xero connection, permissions need updating" : "Manage Xero connection"}
+ aria-label={broken ? "Xero connection broken — reconnect" : "Manage Xero connection"}
  onClick={open}
- className={cn(pillClasses, "bg-card hover:bg-muted", outdated ? "border-destructive" : "border-border")}
+ className={cn(pillClasses, broken ? "border-destructive bg-[#e1eefa] hover:bg-[#e1eefa]/70 dark:bg-primary/15 dark:hover:bg-primary/25" : "border-border bg-card hover:bg-muted")}
  >
  <img src={accountingProviders.xero.logo} alt="" className="h-4 w-4" />
  <span className="text-xs font-medium text-foreground">Xero</span>
  </button>
+ );
+ if (!broken) return pill;
+ return (
+ <Tooltip>
+ <TooltipTrigger asChild>{pill}</TooltipTrigger>
+ <TooltipContent>Connection broken</TooltipContent>
+ </Tooltip>
  );
  }
  if (type === "quickbooks") {
@@ -235,7 +241,7 @@ export default function Clients() {
   { id: "integrations", label: "Integrations", className: "min-w-[148px]", cell: client => (
    <IntegrationCell
     type={getClientSourceIntegration(client.entityName) ?? "none"}
-    outdated={isXeroConnectionOutdated(client.entityName)}
+    broken={isClientSourceBroken(client.entityName)}
     onConnect={() => openAccountingIntegration(client.id || client.entityName)}
    />
   ) },

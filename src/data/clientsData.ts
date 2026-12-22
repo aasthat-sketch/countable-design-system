@@ -8,6 +8,10 @@ export interface ClientEngagement {
 }
 
 export interface Client {
+ // Set when the accounting source stopped accepting the connection and has to be authorized again
+ connectionStatus?: 'broken';
+ // Organisation name in the accounting source, when it isn't the legal name
+ sourceEntityName?: string;
  id: string;
  entityName: string;
  legalEntityName: string;
@@ -152,6 +156,8 @@ export const clientsData: Client[] = [
  {
   id: 'CR004',
   entityName: 'Xero Vizhen',
+  connectionStatus: 'broken',
+  sourceEntityName: 'Demo Company (Global)',
   legalEntityName: 'Xero Vizhen Consulting Corp.',
   entityType: 'Corporation',
   status: 'Invite Now',

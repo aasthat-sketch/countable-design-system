@@ -162,10 +162,19 @@ export interface SourceVerification {
   verifiedAt: string;
 }
 
-type StoredConnection =
-  | AccountingProvider
-  | "none"
-  | { provider: AccountingProvider; connectionId: string; verification?: SourceVerification | "pending" };
+/** "broken" = still linked to the source, but Countable has to be authorized again before it can pull data. */
+export type ClientSourceStatus = "connected" | "broken";
+
+interface ConnectionRecord {
+  provider: AccountingProvider;
+  connectionId: string;
+  verification?: SourceVerification | "pending";
+  /** Name the source reported when it isn't the client's usual one */
+  entityName?: string;
+  status?: ClientSourceStatus;
+}
+
+type StoredConnection = AccountingProvider | "none" | ConnectionRecord;
 
 function readOverrides(): Record<string, StoredConnection> {
   try {
@@ -274,50 +283,77 @@ export function connectClientSource(
   // (re-confirming the same live connection, e.g. closing the modal, keeps its id)
   const keys = clientKeys(clientName);
   const current = getClientSourceIntegration(clientName);
-  const connectionId = current === provider
+  // A broken connection is replaced, not re-confirmed: repairClientSource is what keeps it
+  const sameConnection = current === provider && !isClientSourceBroken(clientName);
+  const connectionId = sameConnection
     ? (getClientConnectionId(...keys) ?? initialConnectionId(provider))
     : `${provider}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   // Re-confirming the same connection keeps its verification too
-  const verification = current === provider ? readVerification(clientName) : undefined;
-  for (const key of keys) overrides[key] = { provider, connectionId, ...(verification && { verification }) };
+  const previous = sameConnection ? readRecord(clientName) : undefined;
+  for (const key of keys) overrides[key] = { ...previous, provider, connectionId };
   localStorage.setItem(CONN_OVERRIDE_KEY, JSON.stringify(overrides));
   window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
 }
 
-/** The name the accounting source reports for this client (demo: its legal name). */
-export const getSourceEntityName = (clientName: string): string => resolveClient(clientName)?.legalEntityName || "Countable";
+function readStored(clientName: string): StoredConnection | undefined {
+  const overrides = readOverrides();
+  return clientKeys(clientName).map(key => overrides[key]).find(Boolean);
+}
+
+function readRecord(clientName: string): ConnectionRecord | undefined {
+  const stored = readStored(clientName);
+  return typeof stored === "object" ? stored : undefined;
+}
+
+/** Change details of the client's current connection, keeping the connection itself (same id). */
+function updateConnection(clientName: string, changes: Partial<Pick<ConnectionRecord, "verification" | "entityName" | "status">>) {
+  const provider = getClientSourceIntegration(clientName);
+  if (!provider) return;
+  const connectionId = getClientConnectionId(clientName) ?? initialConnectionId(provider);
+  const record: ConnectionRecord = { status: getClientSourceStatus(clientName), ...readRecord(clientName), provider, connectionId, ...changes };
+  const overrides = readOverrides();
+  for (const key of clientKeys(clientName)) overrides[key] = record;
+  localStorage.setItem(CONN_OVERRIDE_KEY, JSON.stringify(overrides));
+  window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
+}
+
+function getClientSourceStatus(clientName: string): ClientSourceStatus {
+  const stored = readStored(clientName);
+  if (stored) return typeof stored === "object" ? stored.status ?? "connected" : "connected";
+  return resolveClient(clientName)?.connectionStatus ?? "connected";
+}
+
+/** True when the client is linked to a source that Countable has to be authorized for again. */
+export const isClientSourceBroken = (clientName: string): boolean =>
+  getClientSourceIntegration(clientName) !== null && getClientSourceStatus(clientName) === "broken";
+
+export const markClientSourceBroken = (clientName: string) => updateConnection(clientName, { status: "broken" });
+
+/** The same source entity was authorized again, so the connection carries on under its existing id. */
+export const repairClientSource = (clientName: string, verification: SourceVerification) =>
+  updateConnection(clientName, { status: "connected", verification });
+
+/** The name the accounting source reports for this client (demo: its legal name unless the data says otherwise). */
+export function getSourceEntityName(clientName: string): string {
+  const client = resolveClient(clientName);
+  return readRecord(clientName)?.entityName || client?.sourceEntityName || client?.legalEntityName || "Countable";
+}
 
 const DEMO_VERIFIED_AT = "2026-11-18T10:42:00";
-
-function readVerification(clientName: string): SourceVerification | "pending" | undefined {
-  const overrides = readOverrides();
-  for (const key of clientKeys(clientName)) {
-    const val = overrides[key];
-    if (val && typeof val === "object") return val.verification;
-  }
-  return undefined;
-}
 
 /** "pending" = connected but not confirmed yet; null = nothing recorded. The demo's seeded connections count as verified. */
 export function getSourceVerification(clientName: string): SourceVerification | "pending" | null {
   const provider = getClientSourceIntegration(clientName);
   if (!provider) return null;
-  const stored = readVerification(clientName);
+  const stored = readRecord(clientName)?.verification;
   if (stored) return stored;
   if (getClientConnectionId(clientName) !== initialConnectionId(provider)) return null;
   return { entityName: getSourceEntityName(clientName), initials: DEMO_USER_INITIALS, verifiedAt: DEMO_VERIFIED_AT };
 }
 
-/** Record the verification on the client's current connection, keeping the connection itself. */
-export function setSourceVerification(clientName: string, verification: SourceVerification | "pending") {
-  const provider = getClientSourceIntegration(clientName);
-  if (!provider) return;
-  const connectionId = getClientConnectionId(clientName) ?? initialConnectionId(provider);
-  const overrides = readOverrides();
-  for (const key of clientKeys(clientName)) overrides[key] = { provider, connectionId, verification };
-  localStorage.setItem(CONN_OVERRIDE_KEY, JSON.stringify(overrides));
-  window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
-}
+/** Record the verification on the client's current connection. Pass entityName when the source reported an unexpected one. */
+export const setSourceVerification = (clientName: string, verification: SourceVerification | "pending", entityName?: string) =>
+  updateConnection(clientName, { verification, ...(entityName && { entityName }) });
 
 /** Mark the client explicitly disconnected; never disconnects a real accounting service. */
 export function disconnectClientSource(clientName: string, _engagementId?: string) {

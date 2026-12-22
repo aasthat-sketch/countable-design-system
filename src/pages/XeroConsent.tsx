@@ -3,7 +3,15 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { FileChartColumn } from "lucide-react";
 import xeroWordmark from "@/assets/xero-wordmark.svg";
 import { findIntegrationClient, INTEGRATION_PATH } from "@/lib/accountingIntegration";
-import { connectClientSource, getClientSourceIntegration, setSourceVerification } from "@/lib/clientSource";
+import {
+  connectClientSource,
+  getClientSourceIntegration,
+  getSourceEntityName,
+  isClientSourceBroken,
+  repairClientSource,
+  setSourceVerification,
+} from "@/lib/clientSource";
+import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import { XERO_PERMISSION_GROUPS, markXeroPermissionsUpdated } from "@/lib/xeroPermissions";
 
 const linkClasses = "text-[#0078C8] hover:underline";
@@ -19,7 +27,10 @@ export default function XeroConsent() {
   const client = findIntegrationClient(clientParam);
   const clientName = client?.entityName ?? clientParam;
   // Only an existing Xero connection can be re-authorized; anything else is a new connection
-  const isReauth = params.get("reauth") === "true" && getClientSourceIntegration(clientName) === "xero";
+  const isBroken = isClientSourceBroken(clientName);
+  const isReauth = params.get("reauth") === "true" && getClientSourceIntegration(clientName) === "xero" && !isBroken;
+  // Demo switch: ?different=true makes Xero return another organisation than the one last connected
+  const returnsDifferentEntity = params.get("different") === "true";
 
   useEffect(() => {
     const previous = document.title;
@@ -28,17 +39,21 @@ export default function XeroConsent() {
   }, []);
 
   const goTo = (extra: Record<string, string>) =>
-    navigate(`${INTEGRATION_PATH}?${new URLSearchParams({ ...extra, client: clientParam })}`, { replace: true });
+    navigate(`${INTEGRATION_PATH}?${new URLSearchParams({ ...extra, client: clientParam, ...(returnsDifferentEntity && isClientSourceBroken(clientName) && { different: "true" }) })}`, { replace: true });
 
   const allowAccess = () => {
-    if (!isReauth) {
+    const isRepair = isBroken && !returnsDifferentEntity;
+    if (isRepair) {
+      repairClientSource(clientName, { entityName: getSourceEntityName(clientName), initials: DEMO_USER_INITIALS, verifiedAt: new Date().toISOString() });
+    } else if (!isReauth) {
       connectClientSource(clientName, "xero");
-      setSourceVerification(clientName, "pending");
+      setSourceVerification(clientName, "pending", isBroken ? client?.legalEntityName : undefined);
     }
     // New connections are made with the full permission set, so they are never outdated.
     // Re-authorizing changes nothing else: same connection, same entity.
     markXeroPermissionsUpdated(clientName, client?.legalEntityName ?? "");
-    goTo(isReauth ? { updated: "true" } : { xero: "true" });
+    if (isRepair) goTo({});
+    else goTo(isReauth ? { updated: "true" } : { xero: "true" });
   };
 
   return (
