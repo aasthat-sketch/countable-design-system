@@ -31,7 +31,7 @@ import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
-import { getReauthLanding, isXeroConnectionOutdated } from "@/lib/xeroPermissions";
+import { getReauthLanding, getXeroConnectionState } from "@/lib/xeroPermissions";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import {
@@ -263,7 +263,7 @@ export default function TrialBalance() {
  const status = contextEng?.status || engagement?.status || "In Progress";
  // Read from localStorage on every render; the hook re-renders when it changes, here or in the connection popup.
  useSourceConnectionUpdates();
- const xeroOutdated = status === "In Progress" && isXeroConnectionOutdated(clientName);
+ const xeroOutdated = status === "In Progress" && getXeroConnectionState(clientName) === "outdated";
 
  // Prompt once per visit to an engagement. Its status can load after the first render, so wait for xeroOutdated.
  const xeroPromptedFor = useRef<string | undefined>(undefined);

@@ -1,17 +1,10 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { accountingProviders } from "@/lib/accountingProviders";
-import { ShieldCheck } from "lucide-react";
 
 interface XeroReauthDialogProps {
   open: boolean;
+  /** Called with false by "Remind me later", the close button, Escape and a click outside. */
   onOpenChange: (open: boolean) => void;
   clientName: string;
   /** Called after the dialog closes, to start the Xero approval. */
@@ -21,38 +14,39 @@ interface XeroReauthDialogProps {
 export function XeroReauthDialog({ open, onOpenChange, clientName, onUpdate }: XeroReauthDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[480px] rounded-[10px] sm:rounded-[10px] p-0">
-        <div className="flex flex-col gap-4 p-6">
-          <DialogHeader className="space-y-0 gap-3 text-left">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-border bg-background">
-              <img src={accountingProviders.xero.logo} alt="" className="h-6 w-6 object-contain" />
-            </div>
-            <DialogTitle className="text-lg font-semibold">Update your Xero permissions</DialogTitle>
-            <DialogDescription className="text-muted-foreground">
-              Countable now needs a few more permissions from Xero to pull the general ledger for{" "}
-              <span className="font-semibold text-foreground">{clientName}</span>. Reconnect to approve them.
+      {/* Lighter overlay than the default, so the trial balance stays readable behind the dialog */}
+      <DialogContent
+        overlayClassName="bg-gray-500/60"
+        className="max-w-[500px] gap-5 rounded-[10px] p-6 text-center focus:outline-none sm:rounded-[10px]"
+        // It opens by itself, so focus the dialog rather than a button that a stray Enter would press
+        onOpenAutoFocus={e => {
+          e.preventDefault();
+          (e.currentTarget as HTMLElement).focus();
+        }}
+      >
+        <div className="flex flex-col items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e1eefa] dark:bg-primary/15">
+            <img src={accountingProviders.xero.logo} alt="" className="h-7 w-7" />
+          </span>
+          <div className="space-y-2">
+            <DialogTitle className="text-lg font-bold leading-6 tracking-normal">Update your Xero permissions</DialogTitle>
+            <DialogDescription>
+              To pull the general ledger for <span className="font-bold text-foreground">{clientName}</span>, Countable needs a few more
+              permissions from Xero. Your trial balance and adjusting entries won't change.
             </DialogDescription>
-          </DialogHeader>
-
-          <div className="flex items-start gap-2 rounded-[10px] border border-connection-success/25 bg-connection-success-surface p-3 text-sm text-connection-success">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <p>Your trial balance, mappings and adjusting entries stay as they are.</p>
           </div>
-
-          <DialogFooter className="flex-row justify-end gap-2 pt-2 sm:space-x-0">
-            <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
-              Remind me later
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                onOpenChange(false);
-                onUpdate();
-              }}
-            >
-              Update permissions
-            </Button>
-          </DialogFooter>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Remind me later</Button>
+          <Button
+            className="bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:bg-primary"
+            onClick={() => {
+              onOpenChange(false);
+              onUpdate();
+            }}
+          >
+            Update permissions
+          </Button>
         </div>
       </DialogContent>
     </Dialog>
