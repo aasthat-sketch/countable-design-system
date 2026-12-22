@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import karbonLogo from "@/assets/karbon-logo.png";
 import { accountingProviders } from "@/lib/accountingProviders";
 import { connectClientSource, disconnectClientSource, getClientSourceIntegration, type AccountingProvider } from "@/lib/clientSource";
-import { EXISTING_XERO_PERMISSIONS, NEW_XERO_PERMISSIONS, isXeroConnectionOutdated, markXeroPermissionsUpdated } from "@/lib/xeroPermissions";
+import { XERO_PERMISSION_GROUPS, isXeroConnectionOutdated, markXeroPermissionsUpdated } from "@/lib/xeroPermissions";
 
 // Local widening only: Karbon is offered in the Add Client flows, not part of the shared AccountingProvider type.
 export type ModalProvider = "karbon" | AccountingProvider;
@@ -155,23 +154,21 @@ export function SourceConnectionModal({ open, onOpenChange, clientName, connecti
             <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted px-5 py-3">
               <img src={platform.logo} alt="" className="h-6 w-6 shrink-0 object-contain" />
               <span className="text-sm font-semibold">{platform.name}</span>
-              <span className="ml-auto text-xs text-muted-foreground">Xero's authorization screen (shown here for the prototype flow)</span>
             </div>
             <div className="space-y-4 px-5 py-5">
               <p className="text-sm">Countable wants to access <span className="font-semibold">{clientName}</span>:</p>
-              <ul className="space-y-2.5 text-sm">
-                {EXISTING_XERO_PERMISSIONS.map(permission => (
-                  <li key={permission} className="flex items-start gap-2 text-muted-foreground">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{permission}
-                  </li>
-                ))}
-                {NEW_XERO_PERMISSIONS.map(permission => (
-                  <li key={permission} className="flex items-start gap-2 font-medium">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-connection-success" aria-hidden="true" />{permission}
-                    <Badge variant="outline" className="px-2 py-0 text-[10px]">NEW</Badge>
-                  </li>
-                ))}
-              </ul>
+              {XERO_PERMISSION_GROUPS.map(({ heading, permissions }) => (
+                <div key={heading} className="space-y-2.5 text-sm">
+                  <p className="font-medium">{heading}</p>
+                  <ul className="space-y-2.5">
+                    {permissions.map(permission => (
+                      <li key={permission} className="flex items-start gap-2 text-muted-foreground">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />{permission}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
               <div className="flex justify-end gap-2 pt-2">
                 <Button variant="outline" onClick={() => setStep("connected")}>Cancel</Button>
                 <Button className="bg-[#13B5EA] text-white hover:bg-[#13B5EA]/90 active:bg-[#13B5EA]/80 focus-visible:bg-[#13B5EA] dark:bg-[#13B5EA] dark:text-white dark:hover:bg-[#13B5EA]/90 dark:active:bg-[#13B5EA]/80 dark:focus-visible:bg-[#13B5EA]" onClick={() => setStep("updating")}>Allow access</Button>

@@ -30,9 +30,10 @@ import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJso
 import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
-import { SourceConnectionModal } from "@/components/SourceConnectionModal";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
-import { XERO_PERMISSIONS_EVENT, isXeroConnectionOutdated } from "@/lib/xeroPermissions";
+import { isXeroConnectionOutdated } from "@/lib/xeroPermissions";
+import { openAccountingIntegration } from "@/lib/accountingIntegration";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import {
  ChevronDown,
  ChevronLeft,
@@ -192,8 +193,6 @@ export default function TrialBalance() {
  const [adjModalOpen, setAdjModalOpen] = useState(false);
  const [mergeModalOpen, setMergeModalOpen] = useState(false);
  const [xeroDialogOpen, setXeroDialogOpen] = useState(false);
- const [xeroModalOpen, setXeroModalOpen] = useState(false);
- const [, setXeroPermissionsVersion] = useState(0);
  const [selectedAdjRow, setSelectedAdjRow] = useState<{ accNo: string; description: string } | null>(null);
  const [trialBalanceData, setTrialBalanceData] = useState([...baseTrialBalanceData]);
  const [activeFilters, setActiveFilters] = useState<Set<FilterId>>(new Set());
@@ -262,13 +261,9 @@ export default function TrialBalance() {
  const displayId = engagementId || "Unknown";
  const clientName = contextEng?.client || engagement?.client || "Unknown Client";
  const status = contextEng?.status || engagement?.status || "In Progress";
- // Read from localStorage on every render; the listener below re-renders when it changes.
+ // Read from localStorage on every render; the hook re-renders when it changes, here or in the connection popup.
+ useSourceConnectionUpdates();
  const xeroOutdated = status === "In Progress" && isXeroConnectionOutdated(clientName);
- useEffect(() => {
- const onPermissionsChanged = () => setXeroPermissionsVersion(v => v + 1);
- window.addEventListener(XERO_PERMISSIONS_EVENT, onPermissionsChanged);
- return () => window.removeEventListener(XERO_PERMISSIONS_EVENT, onPermissionsChanged);
- }, []);
 
  // Prompt once per visit to an engagement. Its status can load after the first render, so wait for xeroOutdated.
  const xeroPromptedFor = useRef<string | undefined>(undefined);
@@ -970,15 +965,7 @@ export default function TrialBalance() {
  open={xeroDialogOpen && xeroOutdated}
  onOpenChange={setXeroDialogOpen}
  clientName={clientName}
- onUpdate={() => setXeroModalOpen(true)}
- />
- <SourceConnectionModal
- open={xeroModalOpen}
- onOpenChange={setXeroModalOpen}
- clientName={clientName}
- engagementId={engagementId}
- initialStep="reauth"
- onPermissionsUpdated={() => toast.success("Xero permissions updated")}
+ onUpdate={() => openAccountingIntegration(clientName, { reauth: true })}
  />
  {/* Right Panel */}
  <EngagementRightPanel />

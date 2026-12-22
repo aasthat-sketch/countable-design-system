@@ -35,9 +35,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { clientsData, loadClients, Client } from "@/data/clientsData";
-import { getClientSourceIntegration, CLIENT_CONNECTION_EVENT } from "@/lib/clientSource";
-import { isXeroConnectionOutdated, XERO_PERMISSIONS_EVENT } from "@/lib/xeroPermissions";
-import { SourceConnectionModal } from "@/components/SourceConnectionModal";
+import { getClientSourceIntegration } from "@/lib/clientSource";
+import { openAccountingIntegration } from "@/lib/accountingIntegration";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
+import { isXeroConnectionOutdated } from "@/lib/xeroPermissions";
 import { accountingProviders } from "@/lib/accountingProviders";
 
 function getActiveFirm() {
@@ -167,20 +168,7 @@ export default function Clients() {
   window.addEventListener("firmSwitched", handler);
   return () => window.removeEventListener("firmSwitched", handler);
  }, []);
- // A client connection can change from the modal below (or elsewhere), so re-render the badges when it does.
- const [, setConnVersion] = useState(0);
- const [connectingClient, setConnectingClient] = useState<Client | null>(null);
- const connectingType = connectingClient ? (getClientSourceIntegration(connectingClient.entityName) ?? "none") : "none";
- const connectingProvider = connectingType === "quickbooks" || connectingType === "xero" || connectingType === "sage" ? connectingType : null;
- useEffect(() => {
-  const bump = () => setConnVersion(v => v + 1);
-  window.addEventListener(CLIENT_CONNECTION_EVENT, bump);
-  window.addEventListener(XERO_PERMISSIONS_EVENT, bump);
-  return () => {
-   window.removeEventListener(CLIENT_CONNECTION_EVENT, bump);
-   window.removeEventListener(XERO_PERMISSIONS_EVENT, bump);
-  };
- }, []);
+ useSourceConnectionUpdates();
 
  const filteredClients = clientList
   // Offices are region-based, so with multi-office on the list follows the active office
@@ -248,7 +236,7 @@ export default function Clients() {
    <IntegrationCell
     type={getClientSourceIntegration(client.entityName) ?? "none"}
     outdated={isXeroConnectionOutdated(client.entityName)}
-    onConnect={() => setConnectingClient(client)}
+    onConnect={() => openAccountingIntegration(client.id || client.entityName)}
    />
   ) },
   { id: "contactName", label: "Contact Name", cell: client => client.contactName || EMPTY },
@@ -465,7 +453,6 @@ export default function Clients() {
  {/* Right Panel */}
  <ClientRightPanel className="flex-shrink-0 h-full" clientName={selectedClientData?.entityName || 'Select a client'} />
  </div>
- <SourceConnectionModal open={connectingClient !== null} onOpenChange={open => { if (!open) setConnectingClient(null); }} clientName={connectingClient?.entityName ?? ""} connectionName={connectingClient?.legalEntityName} onComplete={() => setConnVersion(v => v + 1)} initialStep={connectingProvider ? "connected" : "select"} initialProvider={connectingProvider} />
  </Layout>
  );
 }

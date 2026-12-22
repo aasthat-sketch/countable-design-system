@@ -1,4 +1,5 @@
 import { clientsData } from "@/data/clientsData";
+import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 
 export type AccountingProvider = "xero" | "quickbooks" | "sage";
 export type ClientSourceIntegration = AccountingProvider | null;
@@ -154,7 +155,17 @@ export function filterVisibleEngagements<T extends { id: string }>(list: T[]): T
 const CONN_OVERRIDE_KEY = "client-connection-overrides";
 export const CLIENT_CONNECTION_EVENT = "client-connection-changed";
 
-type StoredConnection = AccountingProvider | "none" | { provider: AccountingProvider; connectionId: string };
+/** Who confirmed that the connected source belongs to this client, and when (ISO date). */
+export interface SourceVerification {
+  entityName: string;
+  initials: string;
+  verifiedAt: string;
+}
+
+type StoredConnection =
+  | AccountingProvider
+  | "none"
+  | { provider: AccountingProvider; connectionId: string; verification?: SourceVerification | "pending" };
 
 function readOverrides(): Record<string, StoredConnection> {
   try {
@@ -266,7 +277,44 @@ export function connectClientSource(
   const connectionId = current === provider
     ? (getClientConnectionId(...keys) ?? initialConnectionId(provider))
     : `${provider}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-  for (const key of clientKeys(clientName)) overrides[key] = { provider, connectionId };
+  // Re-confirming the same connection keeps its verification too
+  const verification = current === provider ? readVerification(clientName) : undefined;
+  for (const key of keys) overrides[key] = { provider, connectionId, ...(verification && { verification }) };
+  localStorage.setItem(CONN_OVERRIDE_KEY, JSON.stringify(overrides));
+  window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
+}
+
+/** The name the accounting source reports for this client (demo: its legal name). */
+export const getSourceEntityName = (clientName: string): string => resolveClient(clientName)?.legalEntityName || "Countable";
+
+const DEMO_VERIFIED_AT = "2026-11-18T10:42:00";
+
+function readVerification(clientName: string): SourceVerification | "pending" | undefined {
+  const overrides = readOverrides();
+  for (const key of clientKeys(clientName)) {
+    const val = overrides[key];
+    if (val && typeof val === "object") return val.verification;
+  }
+  return undefined;
+}
+
+/** "pending" = connected but not confirmed yet; null = nothing recorded. The demo's seeded connections count as verified. */
+export function getSourceVerification(clientName: string): SourceVerification | "pending" | null {
+  const provider = getClientSourceIntegration(clientName);
+  if (!provider) return null;
+  const stored = readVerification(clientName);
+  if (stored) return stored;
+  if (getClientConnectionId(clientName) !== initialConnectionId(provider)) return null;
+  return { entityName: getSourceEntityName(clientName), initials: DEMO_USER_INITIALS, verifiedAt: DEMO_VERIFIED_AT };
+}
+
+/** Record the verification on the client's current connection, keeping the connection itself. */
+export function setSourceVerification(clientName: string, verification: SourceVerification | "pending") {
+  const provider = getClientSourceIntegration(clientName);
+  if (!provider) return;
+  const connectionId = getClientConnectionId(clientName) ?? initialConnectionId(provider);
+  const overrides = readOverrides();
+  for (const key of clientKeys(clientName)) overrides[key] = { provider, connectionId, verification };
   localStorage.setItem(CONN_OVERRIDE_KEY, JSON.stringify(overrides));
   window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
 }
@@ -284,3 +332,8 @@ export function disconnectClientSource(clientName: string, _engagementId?: strin
   staleKeys.forEach(k => localStorage.removeItem(k));
   window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
 }
+
+// Another window (e.g. the connection popup) changed a connection: tell this window's listeners too.
+window.addEventListener("storage", e => {
+  if (e.key === CONN_OVERRIDE_KEY || e.key === null) window.dispatchEvent(new Event(CLIENT_CONNECTION_EVENT));
+});

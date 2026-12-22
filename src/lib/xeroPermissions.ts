@@ -13,17 +13,10 @@ const RESET_PARAM = "xero-reset";
 /** Fired on window whenever a client's Xero permissions are updated. */
 export const XERO_PERMISSIONS_EVENT = "xero-permissions-changed";
 
-export const EXISTING_XERO_PERMISSIONS = [
-  "View your organisation details",
-  "View your chart of accounts",
-  "View your reports, including the trial balance",
-];
-
-// Placeholder wording: confirm the final permission names with dev.
-export const NEW_XERO_PERMISSIONS = [
-  "View your general ledger journals",
-  "View your transactions and their line details",
-  "View your tracking categories",
+/** What Xero's consent page says Countable can access. */
+export const XERO_PERMISSION_GROUPS = [
+  { heading: "View and manage your:", permissions: ["Attachments", "Business transactions", "Organisation settings"] },
+  { heading: "View your:", permissions: ["General ledger", "Contacts", "Reports"] },
 ];
 
 const normalize = (name: string) => (name || "").trim().toLowerCase();
@@ -62,3 +55,8 @@ export function markXeroPermissionsUpdated(...clientNames: string[]) {
   writeJsonToLocalStorage(STORAGE_KEY, Array.from(new Set([...readUpdatedClients(), ...names])));
   window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
 }
+
+// Another window (e.g. the connection popup) changed the list: tell this window's listeners too.
+window.addEventListener("storage", e => {
+  if (e.key === STORAGE_KEY || e.key === null) window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
+});

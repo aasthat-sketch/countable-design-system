@@ -32,6 +32,8 @@ import AuditDependencyRegister from "./pages/AuditDependencyRegister";
 import BillingAICredits from "./pages/BillingAICredits";
 import NotFound from "./pages/NotFound";
 import LukaPopout from "./pages/LukaPopout";
+import AccountingIntegration from "./pages/AccountingIntegration";
+import XeroConsent from "./pages/XeroConsent";
 import { EngagementsProvider } from "./store/EngagementsContext";
 
 const queryClient = new QueryClient();
@@ -76,6 +78,8 @@ const App = () => (
  <Route path="/settings/billing/ai" element={<BillingAICredits />} />
  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
  <Route path="/luka" element={<LukaPopout />} />
+ <Route path="/accounting-integration" element={<AccountingIntegration />} />
+ <Route path="/accounting-integration/xero-consent" element={<XeroConsent />} />
  <Route path="*" element={<NotFound />} />
  </Routes>
  </EngagementsProvider>
