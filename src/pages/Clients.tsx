@@ -35,7 +35,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { clientsData, loadClients, Client } from "@/data/clientsData";
-import { engagementsData } from "@/data/engagementsData";
 import { getClientSourceIntegration, CLIENT_CONNECTION_EVENT } from "@/lib/clientSource";
 import { isXeroConnectionOutdated, XERO_PERMISSIONS_EVENT } from "@/lib/xeroPermissions";
 import { SourceConnectionModal } from "@/components/SourceConnectionModal";
@@ -123,12 +122,6 @@ const EMPTY = "-";
 
 // Bulk buttons are grey until a row is checked
 const DISABLED_ACTION = "disabled:border-border disabled:bg-muted disabled:text-muted-foreground";
-
-// Engagements in engagementsData that belong to this client (it stores either the entity or the legal name)
-const engagementCount = (client: Client) => {
- const names = [client.entityName, client.legalEntityName].map(n => n.trim().toLowerCase());
- return Object.values(engagementsData).filter(e => names.includes(e.client.trim().toLowerCase())).length;
-};
 
 const partnerOf = (client: Client) => client.assignedPartner || client.engagementPartner;
 
@@ -267,7 +260,7 @@ export default function Clients() {
   { id: "repository", label: "Repository", cell: () => <span className="text-link cursor-pointer hover:underline">Repository</span> },
   { id: "assignedPartner", label: "Assigned Partner", className: "text-right", cell: client => <PeopleCell name={partnerOf(client)} /> },
   { id: "engagements", label: "Engagements", className: "text-center", cell: client => {
-   const count = engagementCount(client);
+   const count = client.engagements?.length ?? 0;
    return count > 0 ? <span className="text-link">{count}</span> : EMPTY;
   } },
   { id: "portalStatus", label: "Portal Status", cell: client => <PortalStatusBadge status={client.status} /> },
