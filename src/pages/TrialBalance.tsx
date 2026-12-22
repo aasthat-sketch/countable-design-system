@@ -31,7 +31,8 @@ import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
-import { getReauthLanding, getXeroConnectionState } from "@/lib/xeroPermissions";
+import { getReauthLanding, getXeroConnectionState, getXeroPermissionsUpdatedAt } from "@/lib/xeroPermissions";
+import { cn } from "@/lib/utils";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import {
@@ -263,7 +264,10 @@ export default function TrialBalance() {
  const status = contextEng?.status || engagement?.status || "In Progress";
  // Read from localStorage on every render; the hook re-renders when it changes, here or in the connection popup.
  useSourceConnectionUpdates();
- const xeroOutdated = status === "In Progress" && getXeroConnectionState(clientName) === "outdated";
+ const xeroState = getXeroConnectionState(clientName);
+ const xeroOutdated = status === "In Progress" && xeroState === "outdated";
+ const xeroNeedsAction = xeroOutdated || xeroState === "broken";
+ const xeroBadgeLabel = xeroOutdated ? "Xero permissions need updating" : "Xero connection broken — reconnect";
 
  // Prompt once per visit to an engagement. Its status can load after the first render, so wait for xeroOutdated.
  const xeroPromptedFor = useRef<string | undefined>(undefined);
@@ -272,6 +276,18 @@ export default function TrialBalance() {
  xeroPromptedFor.current = engagementId;
  setXeroDialogOpen(true);
  }, [engagementId, xeroOutdated]);
+
+ // The connection popup updated this client's permissions while the page is open
+ const xeroUpdatedAt = getXeroPermissionsUpdatedAt(clientName);
+ const lastXeroUpdate = useRef({ clientName, updatedAt: xeroUpdatedAt });
+ useEffect(() => {
+ const previous = lastXeroUpdate.current;
+ lastXeroUpdate.current = { clientName, updatedAt: xeroUpdatedAt };
+ // Switching to another client's engagement is not an update
+ if (previous.clientName !== clientName || !xeroUpdatedAt || previous.updatedAt === xeroUpdatedAt) return;
+ setXeroDialogOpen(false);
+ toast.success("Xero permissions updated");
+ }, [clientName, xeroUpdatedAt]);
 
  const uniqueClients = getUniqueClients();
  const clientEngagements = getEngagementsForClient(clientName);
@@ -329,21 +345,25 @@ export default function TrialBalance() {
  </Badge>
 
  {/* Xero Integration Badge */}
- {xeroOutdated ? (
+ {xeroNeedsAction ? (
  <Tooltip>
  <TooltipTrigger asChild>
  <button
  type="button"
- aria-label="Xero permissions need updating"
- onClick={() => setXeroDialogOpen(true)}
- className="relative ml-1 inline-flex items-center justify-center h-7 w-20 px-1 bg-card border border-border rounded-sm gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+ aria-label={xeroBadgeLabel}
+ onClick={() => xeroOutdated ? setXeroDialogOpen(true) : openAccountingIntegration(clientName)}
+ className={cn(
+ "relative ml-1 inline-flex items-center justify-center h-7 w-20 px-1 border rounded-sm gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+ xeroOutdated ? "bg-card border-border" : "border-destructive bg-[#e1eefa] dark:bg-[#1f2f44]",
+ )}
  >
  <img src="https://upload.wikimedia.org/wikipedia/en/9/9f/Xero_software_logo.svg" alt="" className="h-4" />
  <span className="text-xs font-medium text-foreground">Xero</span>
- <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-card" aria-hidden="true" />
+ {/* The header is a fixed gradient image in both themes; the ring is its color behind the badge */}
+ {xeroOutdated && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-[#2A4870]" aria-hidden="true" />}
  </button>
  </TooltipTrigger>
- <TooltipContent>Xero permissions need updating</TooltipContent>
+ <TooltipContent>{xeroOutdated ? xeroBadgeLabel : "Connection broken"}</TooltipContent>
  </Tooltip>
  ) : (
  <div className="ml-1 inline-flex items-center justify-center h-7 w-20 px-1 bg-card border border-border rounded-sm gap-1">
