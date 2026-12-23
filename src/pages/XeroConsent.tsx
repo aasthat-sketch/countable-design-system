@@ -57,6 +57,14 @@ export default function XeroConsent() {
   const goTo = (extra: Record<string, string>) =>
     navigate(`${INTEGRATION_PATH}?${new URLSearchParams({ ...extra, client: clientParam })}`, { replace: true });
 
+  // Opened from an engagement: that page stays open behind this window, so there is nothing to go back to here
+  const isEngagementPopup = params.get("reauth") === "true" && Boolean(window.opener);
+
+  const cancel = () => {
+    if (isEngagementPopup) window.close();
+    else goTo({});
+  };
+
   const allowAccess = () => {
     const isRepair = isBroken && !returnsOtherOrg;
     const isUpdate = isReauth && !returnsOtherOrg;
@@ -70,9 +78,11 @@ export default function XeroConsent() {
     }
     // New connections are made with the full permission set, so they are never outdated.
     // Updating the same organisation changes nothing else: same connection, same entity.
-    // Clients hears about it through the storage event, see xeroPermissions.ts.
+    // Clients and open engagements hear about it through the storage event, see xeroPermissions.ts.
     markXeroPermissionsUpdated(clientName, client?.legalEntityName ?? "");
-    goTo(isRepair || isUpdate ? {} : { xero: "true" });
+    // A different organisation still has to be verified in the integration window
+    if (isEngagementPopup && !returnsOtherOrg) window.close();
+    else goTo(isRepair || isUpdate ? {} : { xero: "true" });
   };
 
   return (
@@ -122,7 +132,7 @@ export default function XeroConsent() {
         </button>
         <button
           type="button"
-          onClick={() => goTo({})}
+          onClick={cancel}
           className="mx-auto mt-3 block rounded-[4px] px-4 py-1.5 text-[15px] font-bold text-[#0078C8] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0078C8]"
         >
           Cancel

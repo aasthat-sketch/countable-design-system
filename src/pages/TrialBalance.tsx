@@ -30,7 +30,7 @@ import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJso
 import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
-import { loadClients } from "@/data/clientsData";
+import { findListedEngagement } from "@/lib/engagementClient";
 import {
  ChevronDown,
  ChevronLeft,
@@ -223,14 +223,8 @@ export default function TrialBalance() {
  const { engagements, updateEngagement } = useEngagements();
  const contextEng = engagements.find(e => e.id === engagementId);
  const staticEng = engagementId ? engagementsData[engagementId] : null;
- // Some engagements are only in the client list (e.g. Xero Vizhen's)
  const isListedOnly = !contextEng && !staticEng;
- const listedEng = useMemo(() => {
- if (!isListedOnly) return null;
- const client = loadClients().find(c => c.engagements?.some(e => e.id === engagementId));
- const found = client?.engagements?.find(e => e.id === engagementId);
- return client && found ? { client: client.entityName, status: found.status, yearEnd: found.periodEnd } : null;
- }, [isListedOnly, engagementId]);
+ const listedEng = useMemo(() => isListedOnly ? findListedEngagement(engagementId) : null, [isListedOnly, engagementId]);
 
  const toggleFilter = (id: FilterId) => {
  setActiveFilters(prev => {
