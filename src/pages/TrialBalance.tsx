@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useEngagements } from "@/store/EngagementsContext";
 import { toast } from "sonner";
@@ -33,6 +33,7 @@ import MergeAccounts from "@/pages/MergeAccounts";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
 import { getReauthLanding, getXeroConnectionState, getXeroPermissionsUpdatedAt } from "@/lib/xeroPermissions";
 import { cn } from "@/lib/utils";
+import { loadClients } from "@/data/clientsData";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import {
@@ -228,6 +229,14 @@ export default function TrialBalance() {
  const { engagements, updateEngagement } = useEngagements();
  const contextEng = engagements.find(e => e.id === engagementId);
  const staticEng = engagementId ? engagementsData[engagementId] : null;
+ // Some engagements are only in the client list (e.g. Xero Vizhen's)
+ const isListedOnly = !contextEng && !staticEng;
+ const listedEng = useMemo(() => {
+ if (!isListedOnly) return null;
+ const client = loadClients().find(c => c.engagements?.some(e => e.id === engagementId));
+ const found = client?.engagements?.find(e => e.id === engagementId);
+ return client && found ? { client: client.entityName, status: found.status, yearEnd: found.periodEnd } : null;
+ }, [isListedOnly, engagementId]);
 
  const toggleFilter = (id: FilterId) => {
  setActiveFilters(prev => {
@@ -253,15 +262,15 @@ export default function TrialBalance() {
  };
 
  const cyYear = (() => {
- const ye = contextEng?.yearEnd || staticEng?.yearEnd || '';
+ const ye = contextEng?.yearEnd || staticEng?.yearEnd || listedEng?.yearEnd || '';
  const m = ye.match(/\d{4}/);
  return m ? parseInt(m[0]) : new Date().getFullYear();
  })();
 
  const engagement = staticEng;
  const displayId = engagementId || "Unknown";
- const clientName = contextEng?.client || engagement?.client || "Unknown Client";
- const status = contextEng?.status || engagement?.status || "In Progress";
+ const clientName = contextEng?.client || engagement?.client || listedEng?.client || "Unknown Client";
+ const status = contextEng?.status || engagement?.status || listedEng?.status || "In Progress";
  // Read from localStorage on every render; the hook re-renders when it changes, here or in the connection popup.
  useSourceConnectionUpdates();
  const xeroState = getXeroConnectionState(clientName);
@@ -977,7 +986,7 @@ export default function TrialBalance() {
    }}
    engId={engagementId ?? ""}
    clientName={clientName}
-   yearEnd={staticEng?.yearEnd ?? "Dec 31, 2024"}
+   yearEnd={staticEng?.yearEnd ?? listedEng?.yearEnd ?? "Dec 31, 2024"}
    prefillRow={selectedAdjRow ?? undefined}
  />
  <MergeAccounts open={mergeModalOpen} onOpenChange={setMergeModalOpen} engagementId={engagementId} />
