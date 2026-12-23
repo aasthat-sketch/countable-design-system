@@ -91,24 +91,22 @@ const IntegrationCell = ({ type, xeroState, onConnect }: { type: string; xeroSta
  const pillClasses = "flex items-center justify-center gap-1.5 h-7 w-full px-2 border rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
  if (type === "xero") {
  const broken = xeroState === "broken";
- const outdated = xeroState === "outdated";
  const pill = (
  <button
  type="button"
- aria-label={broken ? "Xero connection broken — reconnect" : outdated ? "Xero permissions need updating" : "Manage Xero connection"}
+ aria-label={broken ? "Xero connection broken — reconnect" : "Manage Xero connection"}
  onClick={open}
- className={cn(pillClasses, "relative", broken ? "border-destructive bg-[#e1eefa] hover:bg-[#e1eefa]/70 dark:bg-primary/15 dark:hover:bg-primary/25" : "border-border bg-card hover:bg-muted")}
+ className={cn(pillClasses, broken ? "border-destructive bg-[#e1eefa] hover:bg-[#e1eefa]/70 dark:bg-primary/15 dark:hover:bg-primary/25" : "border-border bg-card hover:bg-muted")}
  >
  <img src={accountingProviders.xero.logo} alt="" className="h-4 w-4" />
  <span className="text-xs font-medium text-foreground">Xero</span>
- {outdated && <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-card" aria-hidden="true" />}
  </button>
  );
- if (!broken && !outdated) return pill;
+ if (!broken) return pill;
  return (
  <Tooltip>
  <TooltipTrigger asChild>{pill}</TooltipTrigger>
- <TooltipContent>{broken ? "Connection broken" : "Xero permissions need updating"}</TooltipContent>
+ <TooltipContent>Connection broken</TooltipContent>
  </Tooltip>
  );
  }

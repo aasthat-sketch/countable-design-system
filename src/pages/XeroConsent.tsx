@@ -70,10 +70,9 @@ export default function XeroConsent() {
     }
     // New connections are made with the full permission set, so they are never outdated.
     // Updating the same organisation changes nothing else: same connection, same entity.
-    // Clients and Trial Balance hear about it through the storage event, see xeroPermissions.ts.
+    // Clients hears about it through the storage event, see xeroPermissions.ts.
     markXeroPermissionsUpdated(clientName, client?.legalEntityName ?? "");
-    if (isRepair) goTo({});
-    else goTo(isUpdate ? { updated: "true" } : { xero: "true" });
+    goTo(isRepair || isUpdate ? {} : { xero: "true" });
   };
 
   return (

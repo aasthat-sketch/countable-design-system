@@ -4,7 +4,6 @@ import { Info, Link2, Loader2, TriangleAlert } from "lucide-react";
 import { CountableLogo } from "@/components/icons/CountableLogo";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { PageBanner } from "@/components/ui/page-banner";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findIntegrationClient, XERO_CONSENT_PATH } from "@/lib/accountingIntegration";
 import { accountingProviders } from "@/lib/accountingProviders";
@@ -20,7 +19,6 @@ import {
   type AccountingProvider,
 } from "@/lib/clientSource";
 import { DEMO_USER_INITIALS } from "@/lib/demoUser";
-import { getXeroConnectionState, getXeroPermissionsUpdatedAt } from "@/lib/xeroPermissions";
 import { cn } from "@/lib/utils";
 
 // Provider brand colors, as on the platform's buttons
@@ -61,14 +59,6 @@ export default function AccountingIntegration() {
   const needsVerifying = verification === "pending" && !broken;
   const verified = verification === "pending" ? null : verification;
   const sourceName = verified?.entityName ?? getSourceEntityName(clientName);
-  const xeroState = getXeroConnectionState(clientName);
-
-  // Shown once: dropping ?updated from the URL keeps a reload from showing the success box again
-  const [returnedFromUpdate] = useState(params.get("updated") === "true");
-  useEffect(() => {
-    if (returnedFromUpdate) navigate(`?${new URLSearchParams({ client: clientParam })}`, { replace: true });
-  }, [returnedFromUpdate, clientParam, navigate]);
-  const updatedAt = returnedFromUpdate && xeroState === "connected" ? getXeroPermissionsUpdatedAt(clientName) : null;
 
   const [connecting, setConnecting] = useState<AccountingProvider | null>(null);
   useEffect(() => {
@@ -87,8 +77,7 @@ export default function AccountingIntegration() {
     return () => window.clearTimeout(timer);
   }, [connecting, clientName]);
 
-  const goToConsent = (reauth: boolean) =>
-    navigate(`${XERO_CONSENT_PATH}?${new URLSearchParams({ client: clientParam, ...(reauth && { reauth: "true" }) })}`);
+  const goToConsent = () => navigate(`${XERO_CONSENT_PATH}?${new URLSearchParams({ client: clientParam })}`);
 
   const showStart = () => navigate(`?${new URLSearchParams({ client: clientParam })}`, { replace: true });
 
@@ -134,7 +123,7 @@ export default function AccountingIntegration() {
                 <Button size="sm" className="bg-[#2CA01C] text-white hover:bg-[#2CA01C]/90 active:bg-[#2CA01C]/80 focus-visible:bg-[#2CA01C] dark:bg-[#2CA01C] dark:text-white dark:hover:bg-[#2CA01C]/90 dark:active:bg-[#2CA01C]/80 dark:focus-visible:bg-[#2CA01C]" onClick={() => setConnecting("quickbooks")}>
                   Connect to QuickBooks
                 </Button>
-                <Button size="sm" variant="secondary" className={cn("border-transparent", PROVIDER_TEXT.xero)} onClick={() => goToConsent(false)}>
+                <Button size="sm" variant="secondary" className={cn("border-transparent", PROVIDER_TEXT.xero)} onClick={goToConsent}>
                   <ProviderLogo provider="xero" />
                   Connect to Xero
                 </Button>
@@ -156,7 +145,7 @@ export default function AccountingIntegration() {
                     {accountingProviders[provider].name}
                   </span>
                   <s className="text-center text-muted-foreground/70">{sourceName}</s>
-                  <Button size="sm" variant="secondary" className={cn("justify-self-end", PROVIDER_TEXT[provider])} onClick={() => provider === "xero" ? goToConsent(false) : setConnecting(provider)}>
+                  <Button size="sm" variant="secondary" className={cn("justify-self-end", PROVIDER_TEXT[provider])} onClick={() => provider === "xero" ? goToConsent() : setConnecting(provider)}>
                     <ProviderLogo provider={provider} />
                     Connect to {accountingProviders[provider].name}
                   </Button>
@@ -182,25 +171,6 @@ export default function AccountingIntegration() {
                   </Button>
                 </div>
               </section>
-
-              {xeroState === "outdated" && (
-                <PageBanner
-                  variant="warning"
-                  role="status"
-                  title="Update your Xero permissions"
-                  description="Countable needs access to your general ledger. Your connection and engagements stay the same."
-                  action={
-                    <Button size="sm" variant="secondary" className={PROVIDER_TEXT.xero} onClick={() => goToConsent(true)}>
-                      <ProviderLogo provider="xero" />
-                      Update permissions
-                    </Button>
-                  }
-                />
-              )}
-
-              {updatedAt && (
-                <PageBanner variant="success" role="status" title="Xero permissions updated" description={`Updated on ${formatDateTime(updatedAt)}.`} />
-              )}
 
               {verified && (
                 <section className="flex flex-wrap items-center justify-between gap-4 rounded-[8px] border border-foreground/60 bg-muted px-5 py-4 text-sm">

@@ -9,16 +9,6 @@ import { readJsonFromLocalStorage, removeLocalStorageKey, writeJsonToLocalStorag
 
 const STORAGE_KEY = "xero-permissions-updated";
 const RESET_PARAM = "xero-reset";
-const LANDING_PARAM = "landing";
-
-export type ReauthLanding = "consent" | "window";
-
-/**
- * Where Trial Balance's "Update permissions" button lands in the integration popup:
- * "consent" = straight on Xero's consent screen, "window" = the connected view with the amber notice.
- * ?landing=consent or ?landing=window overrides it for demos; read it through getReauthLanding().
- */
-export const REAUTH_LANDING: ReauthLanding = "consent";
 
 /** none = not connected to Xero; outdated = connected without the new permissions; broken = has to be authorized again. */
 export type XeroConnectionState = "none" | "connected" | "outdated" | "broken";
@@ -45,22 +35,6 @@ function resetIfRequested() {
 
 // Also run on load, before a route redirect can drop the query string.
 resetIfRequested();
-
-let landingOverride: ReauthLanding | null = null;
-
-function readLandingParam() {
-  const value = new URLSearchParams(window.location.search).get(LANDING_PARAM);
-  if (value === "consent" || value === "window") landingOverride = value;
-}
-
-// Read on load and remembered until the next one, because moving between pages drops the query string.
-readLandingParam();
-
-/** REAUTH_LANDING, unless the URL asked for the other option. */
-export function getReauthLanding(): ReauthLanding {
-  readLandingParam();
-  return landingOverride ?? REAUTH_LANDING;
-}
 
 /** Client name -> ISO time its permissions were updated ("" = updated before times were recorded). */
 function readUpdatedClients(): Record<string, string> {
@@ -100,9 +74,6 @@ export function getXeroConnectionState(clientName: string): XeroConnectionState 
   if (isClientSourceBroken(clientName)) return "broken";
   return isXeroConnectionOutdated(clientName) ? "outdated" : "connected";
 }
-
-/** ISO time the client's Xero permissions were last updated; null when they weren't, or the time wasn't recorded. */
-export const getXeroPermissionsUpdatedAt = (clientName: string): string | null => findUpdatedAt(clientName) || null;
 
 /** Record that these clients approved the new permissions just now, and notify listeners. */
 export function markXeroPermissionsUpdated(...clientNames: string[]) {
