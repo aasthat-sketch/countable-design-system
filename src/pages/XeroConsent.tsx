@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { FileChartPie } from "lucide-react";
 import xeroWordmark from "@/assets/xero-wordmark.svg";
 import { findIntegrationClient, INTEGRATION_PATH, isOtherOrgRequested } from "@/lib/accountingIntegration";
 import {
@@ -18,6 +17,21 @@ import { XERO_PERMISSION_GROUPS, markXeroPermissionsUpdated } from "@/lib/xeroPe
 const DEMO_ORG = "Demo Company (Global)";
 
 const linkClasses = "text-[#0078C8] hover:underline";
+
+/** Xero's own document icon, not part of Countable's icon set. */
+const XeroConsentDocIcon = () => (
+  <svg width="48" height="60" viewBox="0 0 48 60" fill="none" aria-hidden="true" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="block">
+    {/* document with folded top-right corner */}
+    <path d="M7 2.5h25L42.5 13v43.5a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1v-53a1 1 0 0 1 1-1z" />
+    <path d="M32 2.5V13h10.5" />
+    {/* pie chart: 3/4 pie plus one slice pulled out to the top-right */}
+    <path d="M22 28v-8a8 8 0 1 0 8 8z" />
+    <path d="M24.5 25.5v-8a8 8 0 0 1 8 8z" />
+    {/* two text lines */}
+    <path d="M14 43h20" />
+    <path d="M14 48.5h14" />
+  </svg>
+);
 
 /**
  * Stand-in for Xero's own consent page (authorize.xero.com). It is Xero's design, not Countable's,
@@ -73,7 +87,7 @@ export default function XeroConsent() {
         <section className="py-5 text-[15px] leading-6">
           <h2 className="text-[15px] font-bold leading-6 tracking-normal">Organisation data</h2>
           <div className="mt-3 flex items-start gap-4 leading-5">
-            <FileChartPie className="h-12 w-12 shrink-0 text-[#59606D]" strokeWidth={1} aria-hidden="true" />
+            <span className="shrink-0 text-[#5A6066]"><XeroConsentDocIcon /></span>
             <div className="space-y-1">
               <p className="-mb-1 font-bold">Countable</p>
               {XERO_PERMISSION_GROUPS.map(({ heading, permissions }) => (
