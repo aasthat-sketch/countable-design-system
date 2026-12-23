@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronUp, Copy, Trash2, Plus, FileText, FolderOpen, LayoutGrid, FileBarChart, ClipboardCheck, CheckSquare } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 
 interface SectionRow {
  name: string;

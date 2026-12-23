@@ -36,25 +36,7 @@ const nonDeductibleData = [
 ];
 
 // Stable components defined outside to prevent remounts
-const LukaAvatar = () => (
- <div
- className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 mt-0.5"
- style={{
- background: "linear-gradient(135deg, hsl(270 60% 55% / 0.15), hsl(207 71% 38% / 0.12))",
- border: "1.5px solid hsl(270 60% 55% / 0.3)",
- }}
- >
- <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
- <defs>
- <linearGradient id="luka-done-tax" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#9747FF" />
- <stop offset="100%" stopColor="#115697" />
- </linearGradient>
- </defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-done-tax)" />
- </svg>
- </div>
-);
+const LukaAvatar = () => <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />;
 
 const TrialBalanceTable = () => (
  <div className="rounded-lg border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
@@ -120,38 +102,8 @@ const NonDeductibleTable = () => (
 
 const ProcessingBubble = () => (
  <div className="flex items-start gap-3">
- <motion.div
- className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
- style={{
- background: "linear-gradient(135deg, hsl(270 60% 55% / 0.12), hsl(207 71% 38% / 0.10))",
- border: "1.5px solid hsl(270 60% 55% / 0.25)",
- }}
- animate={{
- scale: [1, 1.12, 1],
- boxShadow: [
- "0 0 0px hsl(270 60% 55% / 0)",
- "0 0 20px hsl(270 60% 55% / 0.25)",
- "0 0 0px hsl(270 60% 55% / 0)",
- ],
- }}
- transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
- >
- <motion.div
- animate={{ rotate: 360 }}
- transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
- >
- <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
- <defs>
- <linearGradient id="luka-breathing-tax" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#9747FF" />
- <stop offset="100%" stopColor="#115697" />
- </linearGradient>
- </defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-breathing-tax)" />
- </svg>
- </motion.div>
- </motion.div>
- <div className="pt-2">
+ <div className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ <div className="pt-1">
  <motion.p
  className="text-sm font-medium"
  style={{ color: "hsl(var(--muted-foreground))" }}

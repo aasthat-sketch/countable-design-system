@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, FolderOpen, File, Search, Settings, Filter, Maximize2, Plus, ChevronDown } from 'lucide-react';
+import { PanelRightClose, PanelRightOpen, Folder, FolderOpen, File, Search, Settings, Filter, Maximize2, Plus, ChevronDown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
@@ -9,7 +9,7 @@ interface ClientRightPanelProps {
 }
 
 const menuItems = [
- { icon: File, label: 'Documents', id: 'documents' },
+ { icon: Folder, label: 'Documents', id: 'documents' },
 ];
 
 interface FolderItem {
@@ -53,12 +53,14 @@ export function ClientRightPanel({ className, clientName = 'CR tickets' }: Clien
  variant="ghost"
  size="icon"
  className="h-9 w-9 mb-2 hover:bg-muted"
+ aria-label={isExpanded ? "Collapse panel" : "Expand panel"}
+ aria-expanded={isExpanded}
  onClick={() => setIsExpanded(!isExpanded)}
  >
  {isExpanded ? (
- <ChevronRight className="h-4 w-4 text-primary" />
+ <PanelRightClose className="h-4 w-4 text-primary" />
  ) : (
- <ChevronLeft className="h-4 w-4 text-primary" />
+ <PanelRightOpen className="h-4 w-4 text-primary" />
  )}
  </Button>
 
@@ -68,6 +70,7 @@ export function ClientRightPanel({ className, clientName = 'CR tickets' }: Clien
  key={item.id}
  variant="ghost"
  size="icon"
+ aria-label={item.label}
  className={cn(
  "h-9 w-9 hover:bg-muted",
  activeItem === item.id && "bg-muted text-primary"

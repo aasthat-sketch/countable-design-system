@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
+import { LUKA_USER_NAME, lukaUserInitial } from "@/components/luka/lukaUser";
 import * as XLSX from "xlsx";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -46,10 +47,10 @@ interface ReconciliationType {
 }
 
 const reconTypes: ReconciliationType[] = [
- { id: "bank", title: "Bank Reconciliation", description: "Reconcile bank accounts to GL and statements", icon: <Landmark size={22} /> },
- { id: "credit-card", title: "Credit Card", description: "Reconcile credit card accounts to statements", icon: <CreditCard size={22} /> },
- { id: "intercompany", title: "Inter-company/Related Party", description: "Reconcile IC receivable/payable across entities", icon: <Building2 size={22} /> },
- { id: "payroll", title: "Payroll", description: "Reconcile payroll liabilities and remittances", icon: <Users size={22} /> },
+ { id: "bank", title: "Bank Reconciliation", description: "Reconcile bank accounts to GL and statements", icon: <Landmark size={16} /> },
+ { id: "credit-card", title: "Credit Card", description: "Reconcile credit card accounts to statements", icon: <CreditCard size={16} /> },
+ { id: "intercompany", title: "Inter-company/Related Party", description: "Reconcile IC receivable/payable across entities", icon: <Building2 size={16} /> },
+ { id: "payroll", title: "Payroll", description: "Reconcile payroll liabilities and remittances", icon: <Users size={16} /> },
  
 ];
 
@@ -179,30 +180,12 @@ const ThinkingLine = ({ text, delay, done }: { text: string; delay: number; done
  </motion.div>
 );
 
-// ─── Luka Avatar ───
-const LukaAvatar = () => (
- <motion.div
- className="w-7 h-7 rounded-full flex items-center justify-center shrink-0"
- style={{
- background: "linear-gradient(135deg, hsl(270 60% 55% / 0.12), hsl(207 71% 38% / 0.10))",
- border: "1.5px solid hsl(270 60% 55% / 0.2)",
- }}
- animate={{ boxShadow: ["0 0 0px hsl(270 60% 55% / 0)", "0 0 10px hsl(270 60% 55% / 0.15)", "0 0 0px hsl(270 60% 55% / 0)"] }}
- transition={{ duration: 3, repeat: Infinity }}
- >
- <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
- <defs><linearGradient id="luka-r-g" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stopColor="#9747FF" /><stop offset="100%" stopColor="#115697" /></linearGradient></defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-r-g)" />
- </svg>
- </motion.div>
-);
+// ─── Avatars: Luka is the orb; the user gets their initial in the same style ───
+const LukaAvatar = () => <div className="la-avatar la-avatar-luka" aria-hidden="true" />;
 
 const UserAvatar = () => (
- <div
- className="w-7 h-7 rounded-full flex items-center justify-center shrink-0 text-sm font-bold"
- style={{ background: "hsl(var(--muted))", color: "hsl(var(--muted-foreground))" }}
- >
- S
+ <div className="la-avatar la-avatar-user" title={LUKA_USER_NAME} aria-label={LUKA_USER_NAME}>
+ {lukaUserInitial()}
  </div>
 );
 
@@ -217,38 +200,8 @@ const BreathingLuka = ({ visible }: { visible: boolean }) => (
  transition={{ duration: 0.4 }}
  className="flex items-start gap-3"
  >
- <motion.div
- className="w-10 h-10 rounded-full flex items-center justify-center shrink-0"
- style={{
- background: "linear-gradient(135deg, hsl(270 60% 55% / 0.12), hsl(207 71% 38% / 0.10))",
- border: "1.5px solid hsl(270 60% 55% / 0.25)",
- }}
- animate={{
- scale: [1, 1.12, 1],
- boxShadow: [
- "0 0 0px hsl(270 60% 55% / 0)",
- "0 0 20px hsl(270 60% 55% / 0.25)",
- "0 0 0px hsl(270 60% 55% / 0)",
- ],
- }}
- transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
- >
- <motion.div
- animate={{ rotate: 360 }}
- transition={{ duration: 3, repeat: Infinity, ease: "linear" }}
- >
- <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
- <defs>
- <linearGradient id="luka-breathing-inline" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#9747FF" />
- <stop offset="100%" stopColor="#115697" />
- </linearGradient>
- </defs>
- <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="url(#luka-breathing-inline)" />
- </svg>
- </motion.div>
- </motion.div>
- <div className="pt-2">
+ <div className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ <div className="pt-1">
  <motion.p
  className="text-sm font-medium"
  style={{ color: "hsl(var(--muted-foreground))" }}
@@ -1003,45 +956,19 @@ const ReconciliationFlow = ({ onActivity, activityMinimized }: ReconciliationFlo
  return (
  <motion.button
  key={rt.id}
+ type="button"
  initial={{ opacity: 0, y: 10 }}
- animate={{ opacity: isDisabled ? 0.35 : 1, y: 0 }}
+ animate={{ opacity: isDisabled ? 0.45 : 1, y: 0 }}
  transition={{ delay: i * 0.04, duration: 0.25 }}
- whileHover={!isDisabled && !isSelected ? { scale: 1.03, y: -3, boxShadow: "0 8px 24px hsl(210 40% 50% / 0.12)" } : {}}
- whileTap={!isDisabled ? { scale: 0.96 } : {}}
  onClick={() => !isDisabled && !isSelected && handleTypeSelect(rt.id)}
- className="relative flex flex-col items-start text-left px-3 py-4 rounded-xl border cursor-pointer group"
- style={{
- background: isSelected
- ? "linear-gradient(135deg, hsl(var(--primary) / 0.06), hsl(var(--primary) / 0.12))"
- : "hsl(var(--card))",
- borderColor: isSelected ? "hsl(var(--primary) / 0.4)" : "hsl(var(--border) / 0.6)",
- boxShadow: isSelected
- ? "0 0 0 2px hsl(var(--primary) / 0.1), 0 4px 16px hsl(var(--primary) / 0.1)"
- : "0 1px 4px hsl(220 20% 50% / 0.04)",
- transition: "border-color 0.2s, background 0.2s",
- }}
+ disabled={isDisabled}
+ aria-pressed={isSelected}
+ className={`la-recon-card${isSelected ? " is-selected" : ""}`}
  >
- {isSelected && (
- <motion.div
- initial={{ scale: 0 }}
- animate={{ scale: 1 }}
- className="absolute top-2 right-2"
- >
- <CheckCircle2 size={14} style={{ color: "hsl(var(--primary))" }} />
- </motion.div>
- )}
- <div
- className="w-9 h-9 rounded-lg flex items-center justify-center mb-2"
- style={{
- color: isSelected ? "hsl(var(--primary))" : "#0C2D56",
- background: isSelected ? "hsl(var(--primary) / 0.1)" : "hsl(210 30% 96%)",
- border: `1px solid ${isSelected ? "hsl(var(--primary) / 0.2)" : "hsl(210 20% 90%)"}`,
- }}
- >
- {rt.icon}
- </div>
- <p className="text-[14px] font-semibold leading-tight" style={{ color: "hsl(var(--foreground))" }}>{rt.title}</p>
- <p className="text-[12px] mt-1 leading-snug" style={{ color: "hsl(var(--muted-foreground))" }}>{rt.description}</p>
+ {isSelected && <CheckCircle2 size={16} className="la-recon-check" aria-hidden="true" />}
+ <span className="la-recon-ic">{rt.icon}</span>
+ <span className="la-recon-title">{rt.title}</span>
+ <span className="la-recon-desc">{rt.description}</span>
  </motion.button>
  );
  })}

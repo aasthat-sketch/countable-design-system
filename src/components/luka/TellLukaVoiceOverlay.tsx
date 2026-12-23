@@ -550,8 +550,8 @@ const TellLukaVoiceOverlay = ({ open, onClose, onSend }: Props) => {
  </div>
  <div className="text-[12px]" style={{ color: SUBTLE }}>
  {edited
- ? "You're editing — live transcription paused"
- : "Speak naturally — words appear as you go"}
+ ? "You're editing - live transcription paused"
+ : "Speak naturally - words appear as you go"}
  </div>
  </div>
  </div>
@@ -644,7 +644,7 @@ const TellLukaVoiceOverlay = ({ open, onClose, onSend }: Props) => {
  onBlur={() => {
  caretRef.current = null;
  }}
- placeholder="Your words will appear here — tap to edit anytime…"
+ placeholder="Your words will appear here - tap to edit anytime…"
  rows={edited ? 4 : 2}
  className="w-full text-[14px] leading-relaxed px-3.5 py-3 outline-none resize-none transition-colors focus:border-[hsl(220_95%_50%)]"
  style={{

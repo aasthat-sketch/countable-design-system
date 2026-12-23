@@ -11,7 +11,7 @@ import { Slider } from "@/components/ui/slider";
 import { Input } from "@/components/ui/input";
 import { useLayoutSettings } from "@/components/luka/workspace/LayoutSettingsContext";
 import { motion, AnimatePresence, Reorder } from "framer-motion";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 import { LayoutSettingsProvider } from "@/components/luka/workspace/LayoutSettingsContext";
 import { validatePartnersCapital, partnersCapitalLimits } from "./partnersCapitalValidation";
 import { exportPartnersCapitalSettingsPdf } from "./exportPartnersCapitalSettingsPdf";

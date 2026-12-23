@@ -1,0 +1,46 @@
+// Section 7: Settings — General · Appearance · Usage · Help & feedback; Manage billing for super admins only.
+// Usage: node scripts/design-review/settings-outline.mjs [baseUrl] [outDir]
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+const BASE = process.argv[2] || "http://localhost:5174";
+const OUT = process.argv[3] || "design-review/luka-polish/7-settings";
+mkdirSync(OUT, { recursive: true });
+const b = await chromium.launch({ channel: "chrome" });
+const out = { errors: [] };
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+const p = await ctx.newPage(); p.on("pageerror", (e) => out.errors.push(String(e)));
+await p.goto(`${BASE}/dashboard?lukaDev`, { waitUntil: "load" });
+await p.locator(".luka-hdr-btn").click({ timeout: 60000 }); await p.locator(".luka-alive").waitFor(); await p.waitForTimeout(900);
+const dlg = p.locator(".la-scroll-scope [role=dialog]");
+const shot = async (n) => { const r = await p.locator(".luka-alive").boundingBox(); await p.screenshot({ path: `${OUT}/${n}.png`, clip: r }); };
+const openSettings = async () => { await p.locator(".luka-alive .la-fly-mid").hover(); await p.waitForTimeout(500); await p.locator('.luka-alive button[aria-label="Settings"]').first().click(); await p.waitForTimeout(700); };
+await openSettings();
+out.tabs = await dlg.getByRole("tab").allInnerTexts();
+out.height = Math.round((await dlg.boundingBox()).height);
+const tab = async (name) => { await dlg.getByRole("tab", { name }).click(); await p.waitForTimeout(400); };
+await tab("General"); out.general = await dlg.locator('[role=tabpanel][data-state=active]').innerText(); await shot("1-general");
+await tab("Appearance"); out.appearance = await dlg.locator('[role=tabpanel][data-state=active]').innerText(); await shot("2-appearance");
+await tab("Usage"); out.usageAdmin = await dlg.locator('[role=tabpanel][data-state=active]').innerText();
+out.bars = await dlg.locator('[role=tabpanel][data-state=active] [role=meter] > div').evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+out.heightUsage = Math.round((await dlg.boundingBox()).height);
+await shot("3-usage-super-admin");
+await p.evaluate(() => [...document.querySelectorAll('.luka-dev [aria-label="Role"] button')].find((x) => x.textContent === "User").click()); await p.waitForTimeout(300);
+out.billingAsUser = await dlg.getByText("Manage billing").count(); await shot("4-usage-user");
+await p.evaluate(() => [...document.querySelectorAll('.luka-dev [aria-label="Role"] button')].find((x) => x.textContent === "Super admin").click()); await p.waitForTimeout(300);
+out.billingAsAdmin = await dlg.getByText("Manage billing").count();
+await tab("Help & feedback"); await shot("5-help");
+// Prefs take effect: accent swatch → header button; send with Cmd/Ctrl+Enter
+await tab("Appearance"); await dlg.getByRole("radio", { name: /Blue to magenta/ }).click(); await p.waitForTimeout(200);
+out.accentClass = await p.locator(".luka-hdr-btn").getAttribute("class");
+await shot("6-appearance-gradient-picked");
+await dlg.getByRole("radio", { name: "Purple" }).click();
+await tab("General"); await dlg.getByRole("radio", { name: /Enter/ }).nth(1).click(); await p.waitForTimeout(200);
+await p.keyboard.press("Escape"); await p.waitForTimeout(500);
+const box = p.locator(".luka-alive textarea").first();
+await box.click(); await box.type("Line one"); await p.keyboard.press("Enter"); await box.type("line two"); await p.waitForTimeout(200);
+out.modEnterKeepsText = await box.inputValue();
+await p.keyboard.press(process.platform === "darwin" ? "Meta+Enter" : "Control+Enter"); await p.waitForTimeout(400);
+out.afterModEnter = await box.inputValue();
+await p.evaluate(() => { const k = "luka-prefs-v1"; const v = JSON.parse(localStorage.getItem(k) || "{}"); v.sendKey = "enter"; localStorage.setItem(k, JSON.stringify(v)); });
+console.log(JSON.stringify(out, null, 1));
+await b.close();

@@ -8,6 +8,10 @@ export interface ClientEngagement {
 }
 
 export interface Client {
+ // Set when the accounting source stopped accepting the connection and has to be authorized again
+ connectionStatus?: 'broken';
+ // Organisation name in the accounting source, when it isn't the legal name
+ sourceEntityName?: string;
  id: string;
  entityName: string;
  legalEntityName: string;
@@ -67,7 +71,7 @@ export const clientsData: Client[] = [
   assignedPartner: 'R. Chandra',
   assignedTeam: 'Audit Team',
   businessPhone: '905-555-0142',
-  cellPhone: null,
+  cellPhone: '(905) 555-0143',
   clientCountry: 'ca',
   groupName: 'Northline Holdings',
   industryType: 'Manufacturing',
@@ -88,7 +92,7 @@ export const clientsData: Client[] = [
   email: 'crtick@yopmail.com',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Audit Team A',
   businessPhone: null,
   cellPhone: null,
   clientCountry: 'ca',
@@ -137,9 +141,9 @@ export const clientsData: Client[] = [
   email: 'source41@yopmail.com',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Audit Team A',
   businessPhone: '(416) 555-0134',
-  cellPhone: null,
+  cellPhone: '(416) 555-0135',
   clientCountry: 'ca',
   industryType: 'Technology',
   engagements: [
@@ -152,6 +156,8 @@ export const clientsData: Client[] = [
  {
   id: 'CR004',
   entityName: 'Xero Vizhen',
+  connectionStatus: 'broken',
+  sourceEntityName: 'Demo Company (Global)',
   legalEntityName: 'Xero Vizhen Consulting Corp.',
   entityType: 'Corporation',
   status: 'Invite Now',
@@ -190,9 +196,9 @@ export const clientsData: Client[] = [
   email: 'fst@yopmail.com',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Lisa T.',
   businessPhone: '(604) 555-0198',
-  cellPhone: null,
+  cellPhone: '(604) 555-0199',
   clientCountry: 'ca',
   industryType: 'Financial Services',
   engagements: [
@@ -259,7 +265,7 @@ export const clientsData: Client[] = [
   email: 'falah@gigglegoods.com',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Norbert',
   businessPhone: null,
   cellPhone: null,
   clientCountry: 'ca',
@@ -312,7 +318,7 @@ export const clientsData: Client[] = [
   assignedPartner: 'Cpt',
   assignedTeam: null,
   businessPhone: '(647) 555-0229',
-  cellPhone: null,
+  cellPhone: '(647) 555-0230',
   clientCountry: 'ca',
   industryType: 'Real Estate',
   engagements: [
@@ -336,7 +342,7 @@ export const clientsData: Client[] = [
   assignedPartner: 'Cpt',
   assignedTeam: 'Audit Team A',
   businessPhone: '(416) 555-0101',
-  cellPhone: null,
+  cellPhone: '(416) 555-0102',
   clientCountry: 'ca',
   groupName: 'Morrison Logistics Group',
   industryType: 'Logistics',
@@ -359,9 +365,9 @@ export const clientsData: Client[] = [
   email: 'dan@harborfreight.com',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Audit Team A',
   businessPhone: '(310) 555-0188',
-  cellPhone: null,
+  cellPhone: '(310) 555-0189',
   clientCountry: 'us',
   groupName: 'Morrison Logistics Group',
   industryType: 'Logistics',
@@ -433,7 +439,7 @@ export const clientsData: Client[] = [
   assignedPartner: 'Cpt',
   assignedTeam: 'Lisa T.',
   businessPhone: '(514) 555-0217',
-  cellPhone: null,
+  cellPhone: '(514) 555-0218',
   clientCountry: 'ca',
   industryType: 'Healthcare',
   engagements: [
@@ -455,7 +461,7 @@ export const clientsData: Client[] = [
   email: 'peter@pinnacletech.io',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Lisa T.',
   businessPhone: '(778) 555-0263',
   cellPhone: '(778) 555-0264',
   clientCountry: 'ca',
@@ -480,7 +486,7 @@ export const clientsData: Client[] = [
   assignedPartner: 'Cpt',
   assignedTeam: null,
   businessPhone: '(613) 555-0309',
-  cellPhone: null,
+  cellPhone: '(613) 555-0310',
   clientCountry: 'ca',
   industryType: 'Real Estate',
   engagements: [
@@ -500,7 +506,7 @@ export const clientsData: Client[] = [
   email: 'boris@borealiskitchen.ca',
   repository: 'Repository',
   assignedPartner: 'Cpt',
-  assignedTeam: null,
+  assignedTeam: 'Norbert',
   businessPhone: '(780) 555-0341',
   cellPhone: '(780) 555-0342',
   clientCountry: 'ca',

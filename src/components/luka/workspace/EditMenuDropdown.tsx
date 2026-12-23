@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, Pencil, Mic } from "lucide-react";
+import { LUKA_EXTRAS } from "@/components/luka/lukaFlags";
 
 const FONT = "'DM Sans', system-ui, sans-serif";
 
@@ -53,6 +54,9 @@ const EditMenuDropdown = ({
  border: "1px solid hsl(220 20% 80%)",
  color: "hsl(222 35% 16%)",
  };
+
+ // LUKA_EXTRAS: Word/document editing. Off, the Edit menu is not shown
+ if (!LUKA_EXTRAS) return null;
 
  return (
  <div ref={wrapRef} style={{ position: "relative" }}>

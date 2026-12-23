@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { LukaIcon } from "@/components/LukaIcon";
 import BottomPrompter from "./BottomPrompter";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 
 interface ChecklistRow {
  title: string;

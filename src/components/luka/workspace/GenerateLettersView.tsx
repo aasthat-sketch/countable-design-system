@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import lukaIdle from "@/assets/luka-idle.gif";
 import BottomPrompter from "./BottomPrompter";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 
 interface LetterRow {
  title: string;

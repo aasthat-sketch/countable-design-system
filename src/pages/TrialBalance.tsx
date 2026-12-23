@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useEngagements } from "@/store/EngagementsContext";
 import { toast } from "sonner";
@@ -30,6 +30,12 @@ import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJso
 import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
+import { XeroReauthDialog } from "@/components/XeroReauthDialog";
+import { getReauthLanding, getXeroConnectionState, getXeroPermissionsUpdatedAt } from "@/lib/xeroPermissions";
+import { cn } from "@/lib/utils";
+import { loadClients } from "@/data/clientsData";
+import { openAccountingIntegration } from "@/lib/accountingIntegration";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import {
  ChevronDown,
  ChevronLeft,
@@ -188,6 +194,7 @@ export default function TrialBalance() {
  const [isToolbarExpanded, setIsToolbarExpanded] = useState(true);
  const [adjModalOpen, setAdjModalOpen] = useState(false);
  const [mergeModalOpen, setMergeModalOpen] = useState(false);
+ const [xeroDialogOpen, setXeroDialogOpen] = useState(false);
  const [selectedAdjRow, setSelectedAdjRow] = useState<{ accNo: string; description: string } | null>(null);
  const [trialBalanceData, setTrialBalanceData] = useState([...baseTrialBalanceData]);
  const [activeFilters, setActiveFilters] = useState<Set<FilterId>>(new Set());
@@ -222,6 +229,14 @@ export default function TrialBalance() {
  const { engagements, updateEngagement } = useEngagements();
  const contextEng = engagements.find(e => e.id === engagementId);
  const staticEng = engagementId ? engagementsData[engagementId] : null;
+ // Some engagements are only in the client list (e.g. Xero Vizhen's)
+ const isListedOnly = !contextEng && !staticEng;
+ const listedEng = useMemo(() => {
+ if (!isListedOnly) return null;
+ const client = loadClients().find(c => c.engagements?.some(e => e.id === engagementId));
+ const found = client?.engagements?.find(e => e.id === engagementId);
+ return client && found ? { client: client.entityName, status: found.status, yearEnd: found.periodEnd } : null;
+ }, [isListedOnly, engagementId]);
 
  const toggleFilter = (id: FilterId) => {
  setActiveFilters(prev => {
@@ -247,15 +262,42 @@ export default function TrialBalance() {
  };
 
  const cyYear = (() => {
- const ye = contextEng?.yearEnd || staticEng?.yearEnd || '';
+ const ye = contextEng?.yearEnd || staticEng?.yearEnd || listedEng?.yearEnd || '';
  const m = ye.match(/\d{4}/);
  return m ? parseInt(m[0]) : new Date().getFullYear();
  })();
 
  const engagement = staticEng;
  const displayId = engagementId || "Unknown";
- const clientName = contextEng?.client || engagement?.client || "Unknown Client";
- const status = contextEng?.status || engagement?.status || "In Progress";
+ const clientName = contextEng?.client || engagement?.client || listedEng?.client || "Unknown Client";
+ const status = contextEng?.status || engagement?.status || listedEng?.status || "In Progress";
+ // Read from localStorage on every render; the hook re-renders when it changes, here or in the connection popup.
+ useSourceConnectionUpdates();
+ const xeroState = getXeroConnectionState(clientName);
+ const xeroOutdated = status === "In Progress" && xeroState === "outdated";
+ const xeroNeedsAction = xeroOutdated || xeroState === "broken";
+ const xeroBadgeLabel = xeroOutdated ? "Xero permissions need updating" : "Xero connection broken — reconnect";
+
+ // Prompt once per visit to an engagement. Its status can load after the first render, so wait for xeroOutdated.
+ const xeroPromptedFor = useRef<string | undefined>(undefined);
+ useEffect(() => {
+ if (!engagementId || !xeroOutdated || xeroPromptedFor.current === engagementId) return;
+ xeroPromptedFor.current = engagementId;
+ setXeroDialogOpen(true);
+ }, [engagementId, xeroOutdated]);
+
+ // The connection popup updated this client's permissions while the page is open
+ const xeroUpdatedAt = getXeroPermissionsUpdatedAt(clientName);
+ const lastXeroUpdate = useRef({ clientName, updatedAt: xeroUpdatedAt });
+ useEffect(() => {
+ const previous = lastXeroUpdate.current;
+ lastXeroUpdate.current = { clientName, updatedAt: xeroUpdatedAt };
+ // Switching to another client's engagement is not an update
+ if (previous.clientName !== clientName || !xeroUpdatedAt || previous.updatedAt === xeroUpdatedAt) return;
+ setXeroDialogOpen(false);
+ toast.success("Xero permissions updated");
+ }, [clientName, xeroUpdatedAt]);
+
  const uniqueClients = getUniqueClients();
  const clientEngagements = getEngagementsForClient(clientName);
  const duplicateCount = getUnresolvedDuplicateCount(engagementId);
@@ -312,10 +354,32 @@ export default function TrialBalance() {
  </Badge>
 
  {/* Xero Integration Badge */}
+ {xeroNeedsAction ? (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button
+ type="button"
+ aria-label={xeroBadgeLabel}
+ onClick={() => xeroOutdated ? setXeroDialogOpen(true) : openAccountingIntegration(clientName)}
+ className={cn(
+ "relative ml-1 inline-flex items-center justify-center h-7 w-20 px-1 border rounded-sm gap-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+ xeroOutdated ? "bg-card border-border" : "border-destructive bg-[#e1eefa] dark:bg-[#1f2f44]",
+ )}
+ >
+ <img src="https://upload.wikimedia.org/wikipedia/en/9/9f/Xero_software_logo.svg" alt="" className="h-4" />
+ <span className="text-xs font-medium text-foreground">Xero</span>
+ {/* The header is a fixed gradient image in both themes; the ring is its color behind the badge */}
+ {xeroOutdated && <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-amber-500 ring-2 ring-[#2A4870]" aria-hidden="true" />}
+ </button>
+ </TooltipTrigger>
+ <TooltipContent>{xeroOutdated ? xeroBadgeLabel : "Connection broken"}</TooltipContent>
+ </Tooltip>
+ ) : (
  <div className="ml-1 inline-flex items-center justify-center h-7 w-20 px-1 bg-card border border-border rounded-sm gap-1">
  <img src="https://upload.wikimedia.org/wikipedia/en/9/9f/Xero_software_logo.svg" alt="Xero" className="h-4" />
  <span className="text-xs font-medium text-foreground">Xero</span>
  </div>
+ )}
  </div>
  );
 
@@ -922,10 +986,16 @@ export default function TrialBalance() {
    }}
    engId={engagementId ?? ""}
    clientName={clientName}
-   yearEnd={staticEng?.yearEnd ?? "Dec 31, 2024"}
+   yearEnd={staticEng?.yearEnd ?? listedEng?.yearEnd ?? "Dec 31, 2024"}
    prefillRow={selectedAdjRow ?? undefined}
  />
  <MergeAccounts open={mergeModalOpen} onOpenChange={setMergeModalOpen} engagementId={engagementId} />
+ <XeroReauthDialog
+ open={xeroDialogOpen && xeroOutdated}
+ onOpenChange={setXeroDialogOpen}
+ clientName={clientName}
+ onUpdate={() => openAccountingIntegration(clientName, { reauth: getReauthLanding() === "consent" })}
+ />
  {/* Right Panel */}
  <EngagementRightPanel />
  </div>

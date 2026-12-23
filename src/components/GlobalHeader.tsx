@@ -1,13 +1,17 @@
-import { useState, useEffect } from "react";
-import userAvatar from "@/assets/user-avatar.png";
-import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import * as PopoverPrimitive from "@radix-ui/react-popover";
+import { LukaPopoverContent } from "@/components/luka/LukaMenu";
+import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones, Sparkles } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
+import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import { toast } from "sonner";
-import { LukaIcon } from "@/components/LukaIcon";
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+// Ask Luka uses Luka's own tooltip; the platform icons keep the platform tooltip
+import { Tooltip as LukaTooltip, TooltipContent as LukaTooltipContent, TooltipTrigger as LukaTooltipTrigger } from "@/components/luka/LukaTooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -16,8 +20,10 @@ import { Input as SearchInput } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
+import { LukaDevToggles } from "@/components/luka/LukaDevToggles";
+import { getLukaDev, subscribeLukaDev, lukaDevEnabled, getLukaIntroSeen, setLukaIntroSeen, subscribeLukaIntro } from "@/components/luka/lukaDev";
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
-import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig } from "@/lib/lukaOpenStore";
+import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
 
 export function GlobalHeader({ title, headerContent }: { title?: string; headerContent?: React.ReactNode }) {
@@ -26,7 +32,37 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  const [askLukaQuery, setAskLukaQuery] = useState("");
  const [settingsOpen, setSettingsOpen] = useState(false);
  const [settingsFirmNav, setSettingsFirmNav] = useState<{ tab: string; addOffice: boolean } | null>(null);
- const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen());
+ // A popped-out Luka tab opens with the panel already showing
+ const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen() || new URLSearchParams(window.location.search).has(LUKA_POPOUT_PARAM));
+ const [lukaWindow, setLukaWindowState] = useState(() => getLukaWindow());
+ useEffect(() => subscribeLukaWindow(setLukaWindowState), []);
+ // Luka button state: off / on (open) / working / needs attention. A dev-only toggle can preview each one.
+ const [lukaDev, setLukaDevState] = useState(() => getLukaDev());
+ useEffect(() => subscribeLukaDev(setLukaDevState), []);
+ const lukaBtn = (() => {
+ const pv = lukaDevEnabled() ? lukaDev.button : "live";
+ if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
+ return { on: askLukaOpen, working: lukaWindow.status === "working", attention: lukaWindow.status === "ready" };
+ })();
+ // Top bar "Luka" pill. ⌘J / Ctrl+J opens and closes Luka; a one-time intro sits under it.
+ const [introSeen, setIntroSeen] = useState(() => getLukaIntroSeen());
+ useEffect(() => subscribeLukaIntro(setIntroSeen), []);
+ const lukaPillRef = useRef<HTMLButtonElement>(null);
+ const openLukaFromButton = () => {
+  if (!getLukaIntroSeen()) setLukaIntroSeen(true);
+  if (getLukaWindow().minimized) requestLukaRestore(); else setAskLukaOpen(true);
+ };
+ useEffect(() => {
+  const onKey = (e: KeyboardEvent) => {
+   if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "j") return;
+   e.preventDefault();
+   if (getLukaOpen() && !getLukaWindow().minimized) { setAskLukaOpen(false); setLukaOpen(false); }
+   else openLukaFromButton();
+  };
+  window.addEventListener("keydown", onKey);
+  return () => window.removeEventListener("keydown", onKey);
+ }, []);
+ const lukaMod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘J" : "Ctrl+J";
  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
  const [notifSearch, setNotifSearch] = useState("");
  const [notifOpen, setNotifOpen] = useState(false);
@@ -152,14 +188,59 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  {/* Right side - Credits, Theme, Notifications, Profile */}
  <div className="flex-1 flex items-center justify-end gap-3">
 
- {/* Ask Luka Button */}
- <Button 
- className="h-8 px-3 rounded-full bg-gradient-to-r from-[#1C63A6] to-[#7A31D8] hover:from-[#1a5a96] hover:to-[#6a2bc2] text-white text-xs font-medium gap-1.5 shadow-md"
- onClick={() => setAskLukaOpen(true)}
+ {/* Luka pill (left of the utility icons, then a divider) */}
+ <>
+ <PopoverPrimitive.Root open={!introSeen && !askLukaOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
+ <LukaTooltip>
+ <PopoverPrimitive.Anchor asChild>
+ <LukaTooltipTrigger asChild>
+ <button
+ ref={lukaPillRef}
+ type="button"
+ className={`luka-pill${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}`}
+ onClick={openLukaFromButton}
+ aria-keyshortcuts={lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
+ aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
  >
- <LukaIcon size={20} bare animated />
- Luka
- </Button>
+ <Sparkles className="luka-pill-orb" aria-hidden="true" />
+ <span className="luka-pill-txt">Luka</span>
+ {lukaWindow.minimized && (
+ <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
+ )}
+ {!lukaWindow.minimized && lukaBtn.attention && <span aria-hidden="true" className="luka-pill-badge" />}
+ </button>
+ </LukaTooltipTrigger>
+ </PopoverPrimitive.Anchor>
+ {introSeen && <LukaTooltipContent>Ask Luka<span className="luka-pill-kbd">{lukaMod}</span></LukaTooltipContent>}
+ </LukaTooltip>
+ <LukaPopoverContent
+ side="bottom"
+ align="center"
+ sideOffset={10}
+ collisionPadding={12}
+ className="la-coach"
+ role="dialog"
+ aria-labelledby="luka-intro-title"
+ aria-describedby="luka-intro-body"
+ onOpenAutoFocus={(e) => e.preventDefault()}
+ onInteractOutside={(e) => e.preventDefault()}
+ onCloseAutoFocus={(e) => e.preventDefault()}
+ >
+ <PopoverPrimitive.Arrow asChild width={16} height={8}>
+ <svg className="la-coach-arrow" viewBox="0 0 16 8" aria-hidden="true"><path d="M0 0 L8 8 L16 0" /></svg>
+ </PopoverPrimitive.Arrow>
+ <div className="la-coach-in">
+ <p id="luka-intro-title" className="la-pop-title">Meet Luka, your AI preparer</p>
+ <p id="luka-intro-body" className="la-pop-body">Ask it to reconcile a bank account, map a trial balance or draft a workpaper.</p>
+ <div className="la-coach-acts">
+ <button type="button" className="la-pop-btn is-primary" onClick={openLukaFromButton}>Try it</button>
+ <button type="button" className="la-pop-btn is-ghost" onClick={() => { setLukaIntroSeen(true); lukaPillRef.current?.focus(); }}>Dismiss</button>
+ </div>
+ </div>
+ </LukaPopoverContent>
+ </PopoverPrimitive.Root>
+ <span className="luka-pill-divider" aria-hidden="true" />
+ </>
 
  {/* Font size accessibility toggle */}
  <Tooltip>
@@ -439,11 +520,9 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  <DropdownMenu>
  <DropdownMenuTrigger asChild>
  <div className="flex items-center gap-1.5 pl-1.5 pr-2 py-1 cursor-pointer hover:bg-white/15 transition-all duration-200 border border-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40" style={{ borderRadius: '12px' }}>
- {/* Avatar + online status dot */}
- <div className="relative flex-shrink-0">
- <img src={userAvatar} alt="User" className="w-7 h-7 rounded-full object-cover" />
- <span className="absolute bottom-0 right-0 w-2 h-2 rounded-full bg-emerald-400 border border-[#0C2D55]" />
- </div>
+ <Avatar className="h-7 w-7">
+ <AvatarFallback className="bg-white/15 text-xs font-semibold text-white">{DEMO_USER_INITIALS}</AvatarFallback>
+ </Avatar>
  {/* Caret */}
  <ChevronDown className="h-3.5 w-3.5 text-white/70 flex-shrink-0" strokeWidth={3} />
  </div>
@@ -506,6 +585,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Ask Luka Overlay */}
  <AskLukaOverlay open={askLukaOpen} onOpenChange={(o) => { setAskLukaOpen(o); setLukaOpen(o); }} />
+ <LukaDevToggles />
 
  {/* Time Tracker Modal */}
  {ttModalOpen && <TimeTrackerModal onClose={() => setTtModalOpen(false)} />}

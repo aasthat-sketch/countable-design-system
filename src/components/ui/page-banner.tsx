@@ -8,7 +8,11 @@ interface PageBannerProps {
  variant: PageBannerVariant;
  title: string;
  description?: string;
+ /** Shown on the right, before the dismiss button (e.g. a small button). */
+ action?: React.ReactNode;
  onDismiss?: () => void;
+ /** "alert" interrupts screen readers; use "status" for notices that can wait. */
+ role?: "alert" | "status";
  className?: string;
 }
 
@@ -35,15 +39,16 @@ const variants: Record<PageBannerVariant, { icon: React.ReactNode; classes: stri
  },
 };
 
-export function PageBanner({ variant, title, description, onDismiss, className }: PageBannerProps) {
+export function PageBanner({ variant, title, description, action, onDismiss, role = "alert", className }: PageBannerProps) {
  const { icon, classes, iconClass } = variants[variant];
  return (
-  <div role="alert" className={cn("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", classes, className)}>
+  <div role={role} className={cn("flex items-start gap-3 rounded-lg border px-4 py-3 text-sm", classes, className)}>
    <span className={cn("mt-0.5", iconClass)}>{icon}</span>
    <div className="flex-1 min-w-0">
     <p className="font-semibold leading-snug">{title}</p>
     {description && <p className="mt-0.5 opacity-80 leading-snug">{description}</p>}
    </div>
+   {action && <div className="shrink-0 self-center">{action}</div>}
    {onDismiss && (
     <button
      onClick={onDismiss}
