@@ -40,6 +40,8 @@ export type LukaComposerProps = {
   /** Swap point for the real API */
   enhance?: (draft: string, ctx: EnhanceContext, opts: { signal?: AbortSignal; attempt?: number }) => Promise<EnhanceResult>;
   disclaimer?: string;
+  /** Why Luka can't be used right now, shown as the placeholder. The box is disabled and the draft is kept, hidden, until this clears */
+  lockedReason?: string;
 };
 
 const LINE = 22; // px, one line of the prompt
@@ -75,7 +77,9 @@ export function LukaComposer({
   children,
   enhance = defaultEnhance,
   disclaimer = "Always review what Luka prepares",
+  lockedReason,
 }: LukaComposerProps) {
+  const locked = !!lockedReason;
   const [innerText, setInnerText] = useState(initialDraft);
   const controlled = value !== undefined;
   const text = controlled ? value : innerText;
@@ -116,7 +120,7 @@ export function LukaComposer({
     el.style.height = `${Math.min(el.scrollHeight, max)}px`;
     el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
   }, []);
-  useLayoutEffect(resize, [text, resize]);
+  useLayoutEffect(resize, [text, lockedReason, resize]);
   // The page cleared the box (sent): back to idle
   useEffect(() => {
     if (controlled && !value && (state === "rewritten" || state === "failed")) { original.current = null; setSaving(false); setState("idle"); }
@@ -270,7 +274,7 @@ export function LukaComposer({
 
   const send = () => {
     const t = text.trim();
-    if (!t) return;
+    if (!t || locked) return;
     onSend?.(t);
     if (!controlled) setInnerText("");
     original.current = null;
@@ -306,7 +310,7 @@ export function LukaComposer({
   const iconBtn = (label: string, tip: string, icon: React.ReactNode, onClick: () => void, opts: { ref?: React.Ref<HTMLButtonElement>; className?: string; disabled?: boolean; pressed?: boolean } = {}) => (
     <Tooltip>
       <TooltipTrigger asChild>
-        <button ref={opts.ref} type="button" className={cn("lc-icon", opts.className)} aria-label={label} onClick={onClick} disabled={opts.disabled} aria-pressed={opts.pressed}>
+        <button ref={opts.ref} type="button" className={cn("lc-icon", opts.className)} aria-label={label} onClick={onClick} disabled={locked || opts.disabled} aria-pressed={opts.pressed}>
           {icon}
         </button>
       </TooltipTrigger>
@@ -325,11 +329,11 @@ export function LukaComposer({
 
   return (
     <div className="la-composer-wrap lc" data-state={state}>
-      {children}
+      {!locked && children}
       <div className="sr-only" role="status" aria-live="polite">{status}</div>
 
       {/* Long drafts: the rewrite is a preview; the original stays in the box until Replace */}
-      {state === "preview" && preview && (
+      {!locked && state === "preview" && preview && (
         <div className="lc-preview" role="region" aria-label="Enhanced prompt">
           <p className="lc-preview-text">{preview}</p>
           {saveForm}
@@ -345,10 +349,10 @@ export function LukaComposer({
       )}
 
       <div className={cn("luka-input-wrapper lc-box", busy && "is-busy")}>
-        {state !== "preview" && saveForm}
+        {!locked && state !== "preview" && saveForm}
 
         {/* Too vague: one short question instead of guessing */}
-        {state === "question" && question && (
+        {!locked && state === "question" && question && (
           <form className="lc-question" onSubmit={(e) => { e.preventDefault(); submitAnswer(); }}>
             <label className="lc-question-q" htmlFor="lc-answer">{question}</label>
             <div className="lc-question-row">
@@ -374,10 +378,11 @@ export function LukaComposer({
         <textarea
           ref={setTaRef}
           className="luka-input lc-input"
-          value={text}
+          value={locked ? "" : text}
+          disabled={locked}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onTextKeyDown}
-          placeholder="Ask Luka anything"
+          placeholder={lockedReason ?? "Ask Luka anything"}
           rows={1}
           readOnly={busy}
           aria-busy={busy || undefined}
@@ -388,12 +393,12 @@ export function LukaComposer({
           <div className="lc-left">
             <div ref={attachWrapRef} className="lc-attach">
               {iconBtn("Attach files", "Attach", <Paperclip size={18} strokeWidth={1.5} />, () => onAttach?.(), { pressed: attachMenu ? !!attachOpen : undefined })}
-              {attachMenu}
+              {!locked && attachMenu}
             </div>
             {contextLine && <span className="lc-context" title={contextLine}>{contextLine}</span>}
           </div>
           <div className="lc-right">
-            {state === "failed" && (
+            {!locked && state === "failed" && (
               <span className="lc-fail">
                 Couldn't enhance
                 <button ref={retryRef} type="button" className="lc-text-btn" onClick={() => run(original.current?.text ?? text)}>Retry</button>
@@ -414,7 +419,7 @@ export function LukaComposer({
                     <Square size={12} strokeWidth={0} fill="currentColor" />
                   </button>
                 ) : (
-                  <button type="button" className="luka-send-btn enabled lc-send" aria-label="Send" disabled={!hasDraft || busy} onClick={send}>
+                  <button type="button" className="luka-send-btn enabled lc-send" aria-label="Send" disabled={locked || !hasDraft || busy} onClick={send}>
                     <ArrowUp size={18} strokeWidth={1.75} />
                   </button>
                 )}

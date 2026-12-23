@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
-import { findEngagementClientName } from "@/lib/engagementClient";
+import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import { useEngagements } from "@/store/EngagementsContext";
 
@@ -18,7 +18,7 @@ export function useEngagementXeroReauth() {
   useSourceConnectionUpdates();
   const { engagementId } = useParams();
   const { engagements } = useEngagements();
-  const clientName = useMemo(() => findEngagementClientName(engagementId, engagements), [engagementId, engagements]);
+  const clientName = useMemo(() => findEngagement(engagementId, engagements)?.client ?? null, [engagementId, engagements]);
   const state = clientName ? getXeroConnectionState(clientName) : "none";
 
   const last = useRef({ clientName, state });

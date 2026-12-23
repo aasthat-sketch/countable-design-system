@@ -21,6 +21,9 @@ import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import EngagementVerificationMessage from "./EngagementVerificationMessage";
 import EngagementAutomationView from "./EngagementAutomationView";
+import { LukaXeroLockedMessage } from "@/components/luka/LukaXeroLockedMessage";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
 
 export interface ShellEngagement {
  name: string;
@@ -33,6 +36,8 @@ interface EngagementWorkspaceShellProps {
  onAddEngagement?: () => void;
  collapsed?: boolean;
  onCollapse?: () => void;
+ /** Opens the engagement's page, where its Xero connection can be reauthorized */
+ onGoToEngagement: (engagementId: string) => void;
 }
 
 const EngagementWorkspaceShell = ({
@@ -40,6 +45,7 @@ const EngagementWorkspaceShell = ({
  onAddEngagement,
  collapsed = false,
  onCollapse,
+ onGoToEngagement,
 }: EngagementWorkspaceShellProps) => {
  const [isVerifying, setIsVerifying] = useState(true);
  const [phase, setPhase] = useState<"verification" | "automation">("verification");
@@ -95,6 +101,9 @@ const EngagementWorkspaceShell = ({
  };
  const activeEngagement: ShellEngagement =
  selectedEngagementId === "wildcat" ? wildcatEngagement : engagement;
+ // Nothing starts (verification or automation) until the client's Xero connection is reauthorized
+ useSourceConnectionUpdates();
+ const xeroLocked = getXeroConnectionState(activeEngagement.name) === "outdated";
  const showWildcat = automationComplete || selectedEngagementId === "wildcat";
 
  const handleSelectEngagement = (id: "primary" | "wildcat") => {
@@ -223,7 +232,7 @@ const EngagementWorkspaceShell = ({
  const ordered = [...pinned,...recents];
  return ordered.map(({ id, eng }) => {
  const isSelected = selectedEngagementId === id;
- const isActiveLoading = isSelected && isVerifying;
+ const isActiveLoading = isSelected && isVerifying && !xeroLocked;
  const isPinned = pinnedIds.includes(id);
  const isMenuOpen = openMenuId === id;
  return (
@@ -416,7 +425,7 @@ const EngagementWorkspaceShell = ({
  )}
 
  <AnimatePresence>
- {phase === "automation" && !automationComplete && (
+ {!xeroLocked && phase === "automation" && !automationComplete && (
  <motion.div
  initial={{ opacity: 0, x: 6 }}
  animate={{ opacity: 1, x: 0 }}
@@ -652,6 +661,11 @@ const EngagementWorkspaceShell = ({
 
  {/* Canvas */}
  <div className="flex-1 overflow-hidden flex">
+ {xeroLocked ? (
+ <div className="flex-1 flex flex-col luka-chat-body la-convo">
+ <LukaXeroLockedMessage clientName={activeEngagement.name} onGoToEngagement={() => onGoToEngagement(activeEngagement.code)} />
+ </div>
+ ) : (
  <AnimatePresence mode="wait">
  {phase === "verification" ? (
  <motion.div
@@ -690,6 +704,7 @@ const EngagementWorkspaceShell = ({
  </motion.div>
  )}
  </AnimatePresence>
+ )}
  </div>
  </div>
  {/* Delete Confirmation Dialog */}

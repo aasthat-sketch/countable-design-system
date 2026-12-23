@@ -8,6 +8,10 @@ import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
+import { LukaXeroLockedMessage } from "@/components/luka/LukaXeroLockedMessage";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
+import { findEngagement } from "@/lib/engagementClient";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion, useIsPresent } from "framer-motion";
 import {
@@ -1156,7 +1160,7 @@ const fmtMsgTime = (t: number) => {
  const d = new Date(t);
  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 };
-const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: string; at?: number; saved: boolean; onSave: () => void; onEdit: () => void; pinned?: boolean }) => {
+const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: string; at?: number; saved: boolean; onSave: () => void; onEdit?: () => void; pinned?: boolean }) => {
  const [copied, copy] = useCopy(text);
  const [hold, setHold] = useState(false);
  useEffect(() => {
@@ -1174,7 +1178,7 @@ const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: str
  <ActBtn label={saved ? "Saved" : "Save prompt"} tip={saved ? "Saved" : "Save prompt"} disabled={saved} onClick={() => { if (saved) return; setHold(true); onSave(); }}>
  {saved ? <BookmarkCheck size={16} strokeWidth={1.5} /> : <Bookmark size={16} strokeWidth={1.5} />}
  </ActBtn>
- <ActBtn label="Edit" onClick={onEdit}><Pencil size={16} strokeWidth={1.5} /></ActBtn>
+ <ActBtn label="Edit" disabled={!onEdit} onClick={onEdit}><Pencil size={16} strokeWidth={1.5} /></ActBtn>
  </div>
  );
 };
@@ -1905,8 +1909,8 @@ export function AskLukaOverlay({
  if (!open || !getLukaPrefs().autoFilter) return;
  const id = currentEngagementId || routeEngagementId();
  if (!id) return;
- const eng = loadEngagements().find((e) => e.id === id);
- if (eng) setSelectedEngagement({ client: eng.client, id: eng.id, yearEnd: eng.yearEnd, status: eng.status === "New" ? "New" : "Active" });
+ const eng = findEngagement(id, loadEngagements());
+ if (eng) setSelectedEngagement({ client: eng.client, id, yearEnd: eng.yearEnd, status: eng.status === "New" ? "New" : "Active" });
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [open, currentEngagementId, typeof window !== "undefined" ? window.location.pathname : ""]);
  // Auto-select the current engagement when opening
@@ -2736,6 +2740,25 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const railThread = activeThreadId
  ? pinnedThreads.find((t) => t.id === activeThreadId) ?? recentThreads.find((t) => t.id === activeThreadId) ?? null
  : null;
+ // Luka can't work on an engagement whose client has to reauthorize Xero: the selected one, or the one the open thread belongs to
+ useSourceConnectionUpdates();
+ const threadClient = findEngagement(railThread?.eng, ENGAGEMENTS)?.client;
+ const xeroLock = [
+ { id: selectedEngagement?.id, client: selectedEngagement?.client },
+ { id: railThread?.eng, client: threadClient },
+ ].find((e): e is { id: string; client: string } => !!e.id && !!e.client && getXeroConnectionState(e.client) === "outdated") ?? null;
+ // Choosing another engagement leaves a locked thread, so Luka can be used right away
+ const threadLocked = !!threadClient && threadClient !== selectedEngagement?.client && getXeroConnectionState(threadClient) === "outdated";
+ const threadLockedRef = useRef(threadLocked);
+ threadLockedRef.current = threadLocked;
+ useEffect(() => { if (selectedEngagement?.id && threadLockedRef.current) setActiveThreadId(null); }, [selectedEngagement?.id]);
+ const goToEngagement = (id: string) => {
+ const path = `/engagements/${encodeURIComponent(id)}`;
+ // Popped out, this window only holds Luka: the engagement opens in a tab of its own and Luka unlocks here
+ if (standalone) { window.open(`${import.meta.env.BASE_URL.replace(/\/$/, "")}${path}`, "_blank"); return; }
+ onOpenChange(false);
+ navigate(path);
+ };
  const hasLiveThread = !!activeFlow || aiConversation.length > 0;
  const openThreadInfo = railThread
  ? { name: railThread.name, lastActivityAt: railThread.lastActivityAt }
@@ -2775,6 +2798,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const handleNewThreadRef = useRef<() => void>(() => {});
  activeThreadIdRef.current = activeThreadId;
  const demoMsgs: DemoMsg[] = railThread ? convos[railThread.id] ?? seedConvo(railThread) : [];
+ // The open thread's own messages are on screen (no flow, auto-fill or summary view instead)
+ const showsThreadMessages = demoMsgs.length > 0 && !activeFlow && !allTemplateSummary && !summaryMode && !engagementOverviewMode && !pap501Mode && !autoFillMode && !initialAiMessage;
  // Files attached to this thread's replies (unique by name, in thread order)
  const threadFiles: DemoFile[] = [];
  const tbResolved = TB_QUESTIONS.every((q) => tbAnswers[q.acct]);
@@ -2882,7 +2907,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
  const sendDemo = () => {
  const text = inputValue.trim();
- if (!text) return;
+ if (!text || xeroLock) return;
  const refs = composerRefs;
  if (initialAiMessage) { setInputValue(""); handleInitialAiChip(text); return; }
  if (activeThreadId && demoRuns[activeThreadId]) return;
@@ -2925,7 +2950,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, 3000);
  };
  const resendEdited = (i: number, text: string) => {
- if (!railThread || demoRuns[railThread.id]) return;
+ if (xeroLock || !railThread || demoRuns[railThread.id]) return;
  const m = demoMsgs[i];
  const refs = m && m.role === "user" ? m.refs ?? [] : [];
  setEditingPrompt(null);
@@ -3314,7 +3339,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  });
  const railFilterBtnRefs = useRef<Partial<Record<RailSec, HTMLButtonElement | null>>>({});
 
- const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? "";
+ const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? findEngagement(eng, [])?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
  const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -5096,7 +5121,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  {/* Chat body */}
  <div className="relative flex-1 flex flex-col overflow-hidden">
- {activeFlow === "account-reconciliation" ? (
+ {xeroLock && !showsThreadMessages ? (
+ <div className="flex-1 flex flex-col luka-chat-body la-convo">
+ <LukaXeroLockedMessage clientName={xeroLock.client} onGoToEngagement={() => goToEngagement(xeroLock.id)} />
+ </div>
+ ) : activeFlow === "account-reconciliation" ? (
  <>
  <ReconciliationFlow onActivity={handleActivityUpdate} activityMinimized={activityMinimized} />
  {!activityMinimized && (
@@ -5754,10 +5783,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  <PromptZone editing={editingPrompt === `t:${railThread?.id}:${i}`}>
  {editingPrompt === `t:${railThread?.id}:${i}` ? (
- <PromptEditor initial={m.text} busy={!!(railThread && demoRuns[railThread.id])} onCancel={() => setEditingPrompt(null)} onSend={(t) => resendEdited(i, t)} />
+ <PromptEditor initial={m.text} busy={!!xeroLock || !!(railThread && demoRuns[railThread.id])} onCancel={() => setEditingPrompt(null)} onSend={(t) => resendEdited(i, t)} />
  ) : <div className="la-msg-u">{m.text}</div>}
  <UserMsgActions text={m.text} at={m.at ?? railThread?.createdAt?.getTime()} saved={savedPrompts.includes(m.text.trim())} onSave={() => toggleSavedPrompt(m.text)}
- onEdit={() => setEditingPrompt(`t:${railThread?.id}:${i}`)} pinned={editingPrompt === `t:${railThread?.id}:${i}`} />
+ onEdit={xeroLock ? undefined : () => setEditingPrompt(`t:${railThread?.id}:${i}`)} pinned={editingPrompt === `t:${railThread?.id}:${i}`} />
  </PromptZone>
  </div>
  ) : m.role === "stopped" ? (
@@ -5938,6 +5967,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  done={Math.min(4, Math.floor(((demoNow - activeRunStart) / 3000) * 5))}
  />
  ))}
+ {xeroLock && <LukaXeroLockedMessage clientName={xeroLock.client} onGoToEngagement={() => goToEngagement(xeroLock.id)} />}
  <div ref={aiConvBottomRef} />
  </motion.div>
  ) : (
@@ -5999,7 +6029,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
- {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
+ {(xeroLock || (!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request")) && (
  <div ref={glideRef} className={cn("la-glide", isStart && "is-start")} style={LUKA_EXTRAS ? undefined : {
  transform: glide.y ? `translateY(${glide.y}px)` : undefined,
  transition: glide.anim ? `transform ${GLIDE_MS}ms ${GLIDE_EASE}` : "none",
@@ -6441,6 +6471,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  attachOpen={showPlusTray}
  attachWrapRef={plusTrayRef}
  attachMenu={plusTray}
+ lockedReason={xeroLock ? "Reauthorize Xero to continue" : undefined}
  >
  {promptWin}
  </LukaComposer>
@@ -6468,6 +6499,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onAddEngagement={() => setShowAddEngagementModal(true)}
  collapsed={workspaceSidebarCollapsed}
  onCollapse={() => setWorkspaceSidebarCollapsed(true)}
+ onGoToEngagement={goToEngagement}
  />
  )
  ) : (

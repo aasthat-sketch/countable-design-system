@@ -9,11 +9,10 @@ export function findListedEngagement(engagementId: string | undefined) {
   return client && found ? { client: client.entityName, status: found.status, yearEnd: found.periodEnd } : null;
 }
 
-/** Name of the client an engagement belongs to: saved engagements first, then the demo data, then the client list. */
-export function findEngagementClientName(engagementId: string | undefined, engagements: { id: string; client: string }[]): string | null {
+type EngagementSummary = { client: string; status: string; yearEnd: string };
+
+/** An engagement's client, status and year end: saved engagements first, then the demo data, then the client list. */
+export function findEngagement(engagementId: string | undefined, engagements: ({ id: string } & EngagementSummary)[]): EngagementSummary | null {
   if (!engagementId) return null;
-  return engagements.find(e => e.id === engagementId)?.client
-    ?? engagementsData[engagementId]?.client
-    ?? findListedEngagement(engagementId)?.client
-    ?? null;
+  return engagements.find(e => e.id === engagementId) ?? engagementsData[engagementId] ?? findListedEngagement(engagementId);
 }
