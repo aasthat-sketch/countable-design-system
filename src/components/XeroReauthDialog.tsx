@@ -1,6 +1,6 @@
+import { AlertTriangle } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { accountingProviders } from "@/lib/accountingProviders";
 
 interface XeroReauthDialogProps {
   open: boolean;
@@ -25,8 +25,8 @@ export function XeroReauthDialog({ open, onOpenChange, clientName, onUpdate }: X
         }}
       >
         <div className="flex flex-col items-center gap-4">
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#e1eefa] dark:bg-primary/15">
-            <img src={accountingProviders.xero.logo} alt="" className="h-7 w-7" />
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-amber-200 bg-amber-50 text-amber-600 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-400">
+            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
           </span>
           <div className="space-y-2">
             <DialogTitle className="text-lg font-bold leading-6 tracking-normal">Update your Xero permissions</DialogTitle>

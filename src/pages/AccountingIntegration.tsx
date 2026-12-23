@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Info, Link2, Loader2, TriangleAlert } from "lucide-react";
+import { Info, Link2, Loader2, TriangleAlert } from "lucide-react";
 import { CountableLogo } from "@/components/icons/CountableLogo";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { PageBanner } from "@/components/ui/page-banner";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findIntegrationClient, XERO_CONSENT_PATH } from "@/lib/accountingIntegration";
 import { accountingProviders } from "@/lib/accountingProviders";
@@ -183,24 +184,22 @@ export default function AccountingIntegration() {
               </section>
 
               {xeroState === "outdated" && (
-                <div role="status" className="flex items-center gap-3 rounded-[8px] border border-amber-400 bg-amber-50 px-5 py-4 text-sm dark:border-amber-700 dark:bg-amber-950/30">
-                  <Info className="mt-0.5 h-5 w-5 shrink-0 self-start text-amber-600 dark:text-amber-400" aria-hidden="true" />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-bold">Update your Xero permissions</p>
-                    <p>Countable needs access to your general ledger. Your connection and engagements stay the same.</p>
-                  </div>
-                  <Button size="sm" variant="secondary" className={PROVIDER_TEXT.xero} onClick={() => goToConsent(true)}>
-                    <ProviderLogo provider="xero" />
-                    Update permissions
-                  </Button>
-                </div>
+                <PageBanner
+                  variant="warning"
+                  role="status"
+                  title="Update your Xero permissions"
+                  description="Countable needs access to your general ledger. Your connection and engagements stay the same."
+                  action={
+                    <Button size="sm" variant="secondary" className={PROVIDER_TEXT.xero} onClick={() => goToConsent(true)}>
+                      <ProviderLogo provider="xero" />
+                      Update permissions
+                    </Button>
+                  }
+                />
               )}
 
               {updatedAt && (
-                <div role="status" className="flex items-center gap-3 rounded-[8px] border border-connection-success/40 bg-connection-success-surface px-5 py-4 text-sm text-connection-success">
-                  <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                  <p className="font-bold">Xero permissions updated on {formatDateTime(updatedAt)}</p>
-                </div>
+                <PageBanner variant="success" role="status" title="Xero permissions updated" description={`Updated on ${formatDateTime(updatedAt)}.`} />
               )}
 
               {verified && (

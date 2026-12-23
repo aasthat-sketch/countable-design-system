@@ -1192,8 +1192,9 @@ export default function DesignSystem() {
   <PageBanner variant="success" title="Success" description="Your changes have been saved successfully." onDismiss={() => {}} />
   <PageBanner variant="warning" title="Warning" description="This engagement has not been reviewed in the last 30 days." onDismiss={() => {}} />
   <PageBanner variant="error" title="Error" description="Failed to save. Please check your connection and try again." onDismiss={() => {}} />
+  <PageBanner variant="warning" role="status" title="With action" description="Use an action when the user can fix the issue right away." action={<Button size="sm" variant="secondary">Update</Button>} onDismiss={() => {}} />
   </div>
-  <p className="text-label-sm text-muted-foreground mt-3">Full-width · 4 variants · optional dismiss · PageBanner component</p>
+  <p className="text-label-sm text-muted-foreground mt-3">Full-width · 4 variants · optional action and dismiss · PageBanner component</p>
  </SampleCard>
  </div>
  </div>
