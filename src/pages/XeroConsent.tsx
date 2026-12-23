@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { FileChartColumn } from "lucide-react";
+import { FileChartPie } from "lucide-react";
 import xeroWordmark from "@/assets/xero-wordmark.svg";
 import { findIntegrationClient, INTEGRATION_PATH, isOtherOrgRequested } from "@/lib/accountingIntegration";
 import {
@@ -36,7 +36,7 @@ export default function XeroConsent() {
 
   useEffect(() => {
     const previous = document.title;
-    document.title = "Xero | Allow access";
+    document.title = "Xero | User Consent";
     return () => { document.title = previous; };
   }, []);
 
@@ -72,10 +72,10 @@ export default function XeroConsent() {
         <hr className="mt-5 border-[#CCCED2]" />
         <section className="py-5 text-[15px] leading-6">
           <h2 className="text-[15px] font-bold leading-6 tracking-normal">Organisation data</h2>
-          <div className="mt-3 flex gap-4">
-            <FileChartColumn className="h-6 w-6 shrink-0 text-[#59606D]" strokeWidth={1.5} aria-hidden="true" />
-            <div className="space-y-2">
-              <p className="font-bold">Countable</p>
+          <div className="mt-3 flex items-start gap-4 leading-5">
+            <FileChartPie className="h-12 w-12 shrink-0 text-[#59606D]" strokeWidth={1} aria-hidden="true" />
+            <div className="space-y-1">
+              <p className="-mb-1 font-bold">Countable</p>
               {XERO_PERMISSION_GROUPS.map(({ heading, permissions }) => (
                 <div key={heading}>
                   <p>{heading}</p>
@@ -88,14 +88,18 @@ export default function XeroConsent() {
           </div>
         </section>
         <hr className="border-[#CCCED2]" />
-        {/* Wording to confirm against Xero's live page */}
-        <p className="mt-4 text-[13px] leading-5 text-[#59606D]">
-          By clicking Allow access, you agree to the transfer of your data between Xero and this application in accordance with Xero's{" "}
-          <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>Terms of use</a> and the application provider's{" "}
-          <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>terms of use</a> and{" "}
-          <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>privacy policy</a>. You can disconnect at any time by going to{" "}
-          <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>Connected apps</a> in your Xero settings.
-        </p>
+        <div className="mt-4 space-y-3 text-[13px] leading-5 text-[#59606D]">
+          <p>
+            By allowing access, you agree to the transfer of your data between Xero and this application in accordance with Xero's{" "}
+            <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>Terms of use</a> and the application provider's{" "}
+            <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>terms of use</a> and{" "}
+            <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>privacy policy</a>.
+          </p>
+          <p>
+            You can disconnect at any time by going to{" "}
+            <a href="#" className={linkClasses} onClick={e => e.preventDefault()}>Connected apps</a> in your Xero settings.
+          </p>
+        </div>
         <button
           type="button"
           onClick={allowAccess}
