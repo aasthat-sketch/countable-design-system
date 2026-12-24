@@ -9,6 +9,7 @@ import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
 import { XeroReauthContent } from "@/components/XeroReauthContent";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
@@ -2044,6 +2045,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  // Luka needs the client's live data, so an engagement whose Xero connection is outdated can't be chosen, prompted or opened as a workspace
  // The card asking for it is only on screen: it is never saved in a thread
  const [xeroGate, setXeroGate] = useState<XeroGate | null>(null);
+ useSourceConnectionUpdates();
  const xeroCardRef = useRef<HTMLDivElement>(null);
  const xeroTitleId = useId();
  /** Asks to reauthorize when the engagement needs it, and returns true: the caller stops there. */
@@ -4559,13 +4561,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (!selectedEngagement) return null;
  const st = lukaSourceStatus(selectedEngagement.client, selectedEngagement.id, isXero ? "xero" : isQBO ? "quickbooks" : null);
  const name = st === "xero" ? "Xero" : st === "quickbooks" ? "QuickBooks" : "";
- const label = name ? `Connected to ${name}` : st === "csv" ? "Trial balance from CSV upload only" : "No accounting data yet";
+ const outdated = st === "xero" && getXeroConnectionState(selectedEngagement.client) === "outdated";
+ const label = outdated ? "Xero needs reauthorization" : name ? `Connected to ${name}` : st === "csv" ? "Trial balance from CSV upload only" : "No accounting data yet";
  return (
  <Tooltip>
  <TooltipTrigger asChild>
  <span className={cn("la-src", `is-${st}`)} tabIndex={0} aria-label={`Source: ${label}`}>
  {name ? <img src={st === "xero" ? xeroIcon : quickbooksIcon} alt="" /> : st === "csv" ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <Database size={16} strokeWidth={1.5} aria-hidden="true" />}
- <span className="la-src-txt">{name ? "Connected" : st === "csv" ? "CSV only" : "No data"}</span>
+ <span className={cn("la-src-txt", outdated && "text-amber-700")}>{outdated ? "Needs reauthorization" : name ? "Connected" : st === "csv" ? "CSV only" : "No data"}</span>
  </span>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
