@@ -1945,18 +1945,6 @@
   font-size: 10.5px;
   line-height: 12px;
 }
-/* Workspace: a slim strip holding the switch, level with the other headers */
-.luka-alive .la-ws-strip {
-  display: flex;
-  flex-direction: column;
-  flex: none;
-  width: 64px;
-  background: var(--la-rail-bg);
-  border-right: 1px solid var(--la-line);
-  border-radius: 16px 0 0 16px;
-}
-.luka-alive .la-ws-strip-top { height: 65px; flex: none; box-shadow: inset 0 -1px 0 var(--la-line); margin-bottom: 12px; }
-.luka-alive .la-ws-strip .la-mode.is-strip { border-bottom: 0; }
 /* The switch names the mode, so the flyout's "Threads" title is not shown next to it */
 .luka-alive.la-frame .la-fly-title { display: none; }
 
@@ -3329,3 +3317,12 @@
 .la-usage-mini .la-usage-mini-line.is-sub { font-size: 12px; line-height: 16px; color: #6b7076; }
 .la-usage-mini .la-usage-mini-line.is-sub .la-usage-mini-meta { color: #6b7076; }
 .la-usage-mini .la-usage-mini-foot { display: flex; justify-content: flex-end; padding: 8px 10px 2px; border-top: 1px solid #ececec; }
+
+/* ---------- Workspaces top bar: labelled Threads / Workspaces toggle, centred between the menu icon and the window controls ---------- */
+.luka-alive.la-frame .la-bar.is-ws { grid-template-columns: auto minmax(0, 1fr) auto; background: var(--la-white); }
+.luka-alive.la-frame .la-bar.is-ws .la-bar-r { width: 134px; }
+.luka-alive .la-mode-tabs { display: flex; gap: 4px; justify-self: center; padding: 3px; border: 1px solid var(--la-field-line); border-radius: 999px; background: var(--la-white); }
+.luka-alive .la-mode-tabs button { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 999px; background: var(--la-pill); color: #0c2d55; font-size: 16px; font-weight: 600; }
+.luka-alive .la-mode-tabs button[aria-selected="true"] { background: linear-gradient(90deg, var(--la-accent), #9747ff); color: var(--la-white); }
+.luka-alive .la-mode-tabs button:focus-visible { outline: none; box-shadow: var(--la-focus); }
+.luka-alive.la-frame .la-bar.is-ws .la-bar-l .la-icon-btn:not(:hover):not(:focus-visible) { background: transparent; }

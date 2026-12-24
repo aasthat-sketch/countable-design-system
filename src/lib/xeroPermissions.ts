@@ -105,3 +105,9 @@ export function markXeroNoticeDone() {
 window.addEventListener("storage", e => {
   if (e.key === STORAGE_KEY || e.key === null) window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
 });
+
+// The popup can also say so directly; the approval itself is read from localStorage.
+window.addEventListener("message", e => {
+  if (e.origin !== window.location.origin) return;
+  if (e.data === STORAGE_KEY || e.data?.type === STORAGE_KEY) window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
+});

@@ -1,118 +1,41 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Search, Plus, Library, Settings, FileText, Inbox, ChevronsLeft, Lock, MoreVertical, Pin, PinOff, Trash2, AlertTriangle, UserPlus, X, Check } from "lucide-react";
-import {
- DropdownMenu,
- DropdownMenuContent,
- DropdownMenuItem,
- DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
- AlertDialog,
- AlertDialogContent,
- AlertDialogHeader,
- AlertDialogFooter,
- AlertDialogTitle,
- AlertDialogDescription,
- AlertDialogAction,
- AlertDialogCancel,
-} from "@/components/ui/alert-dialog";
+import { FileText, Inbox, Lock, UserPlus, X, Check } from "lucide-react";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import EngagementVerificationMessage from "./EngagementVerificationMessage";
 import EngagementAutomationView from "./EngagementAutomationView";
-import { LukaXeroLockedMessage } from "@/components/luka/LukaXeroLockedMessage";
+import { WorkspaceBlockedState, WorkspaceReadyState } from "./WorkspaceCycle";
+import type { WorkspaceEngagement } from "./useWorkspaces";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
+import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJson";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
 
-export interface ShellEngagement {
- name: string;
- code: string;
- source?: "quickbooks" | "xero";
-}
+/** The engagement that joins Recents once an automation completes; its data comes from uploads. */
+const UPLOAD_ENGAGEMENT: WorkspaceEngagement = { name: "Maple Grove Accounting", code: "COM-MGA-Dec312024" };
 
 interface EngagementWorkspaceShellProps {
- engagement: ShellEngagement;
- onAddEngagement?: () => void;
- collapsed?: boolean;
- onCollapse?: () => void;
+ engagement: WorkspaceEngagement;
+ /** Opens the engagement picker */
+ onChooseAnother: () => void;
  /** Opens the engagement's page, where its Xero connection can be reauthorized */
  onGoToEngagement: (engagementId: string) => void;
+ /** An automation finished and brought up the next engagement */
+ onNextEngagement: (engagement: WorkspaceEngagement) => void;
 }
 
-const EngagementWorkspaceShell = ({
- engagement,
- onAddEngagement,
- collapsed = false,
- onCollapse,
- onGoToEngagement,
-}: EngagementWorkspaceShellProps) => {
- const [isVerifying, setIsVerifying] = useState(true);
+/** One engagement's workspace. Render it with key={engagement.code}, so each engagement starts from the beginning. */
+const EngagementWorkspaceShell = ({ engagement, onChooseAnother, onGoToEngagement, onNextEngagement }: EngagementWorkspaceShellProps) => {
  const [phase, setPhase] = useState<"verification" | "automation">("verification");
  const [automationComplete, setAutomationComplete] = useState(false);
  const [teamOpen, setTeamOpen] = useState(false);
- const [selectedEngagementId, setSelectedEngagementId] = useState<"primary" | "wildcat">("primary");
- const [pinnedIds, setPinnedIds] = useState<Array<"primary" | "wildcat">>(() => {
- try {
- const raw = localStorage.getItem("luka_engagement_pinned");
- if (raw) return JSON.parse(raw);
- } catch {}
- return [];
- });
- const [deletedIds, setDeletedIds] = useState<Array<"primary" | "wildcat">>(() => {
- try {
- const raw = localStorage.getItem("luka_engagement_deleted");
- if (raw) return JSON.parse(raw);
- } catch {}
- return [];
- });
- const [openMenuId, setOpenMenuId] = useState<"primary" | "wildcat" | null>(null);
- const [pendingDeleteId, setPendingDeleteId] = useState<"primary" | "wildcat" | null>(null);
+ const variant = engagement.code === UPLOAD_ENGAGEMENT.code ? "upload" : "default";
 
- useEffect(() => {
- localStorage.setItem("luka_engagement_pinned", JSON.stringify(pinnedIds));
- }, [pinnedIds]);
-
- useEffect(() => {
- localStorage.setItem("luka_engagement_deleted", JSON.stringify(deletedIds));
- }, [deletedIds]);
-
- const togglePin = (id: "primary" | "wildcat") => {
- setPinnedIds((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
- };
- const deleteCard = (id: "primary" | "wildcat") => {
- setDeletedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
- setPinnedIds((prev) => prev.filter((p) => p !== id));
- };
- const confirmDelete = (id: "primary" | "wildcat") => {
- setPendingDeleteId(id);
- setOpenMenuId(null);
- };
- const executeDelete = () => {
- if (pendingDeleteId) {
- deleteCard(pendingDeleteId);
- setPendingDeleteId(null);
- }
- };
-
- const wildcatEngagement: ShellEngagement = {
- name: "Maple Grove Accounting",
- code: "COM-MGA-Dec312024",
- };
- const activeEngagement: ShellEngagement =
- selectedEngagementId === "wildcat" ? wildcatEngagement : engagement;
- // Nothing starts (verification or automation) until the client's Xero connection is reauthorized
+ // Nothing starts until the client's Xero connection is reauthorized. After that the user starts it.
  useSourceConnectionUpdates();
- const xeroLocked = getXeroConnectionState(activeEngagement.name) === "outdated";
- const showWildcat = automationComplete || selectedEngagementId === "wildcat";
-
- const handleSelectEngagement = (id: "primary" | "wildcat") => {
- if (id === selectedEngagementId) return;
- setSelectedEngagementId(id);
- setPhase("verification");
- setAutomationComplete(false);
- setIsVerifying(true);
- };
+ const xeroLocked = getXeroConnectionState(engagement.name) === "outdated";
+ const [started, setStarted] = useState(!xeroLocked);
+ if (xeroLocked && started) setStarted(false);
 
  const teamMembers = [
  { id: "es", initials: "ES", name: "Elena Sokolova", email: "elena.sokolova@luka.co", role: "Partner", bg: "linear-gradient(135deg,#C792EA,#9B62C7)", roleBg: "hsl(265 60% 96%)", roleColor: "hsl(265 55% 40%)", roleBorder: "hsl(265 55% 85%)" },
@@ -121,15 +44,10 @@ const EngagementWorkspaceShell = ({
  ];
 
  type AssignmentRole = "Preparer" | "Reviewer";
- const [assignments, setAssignments] = useState<Record<string, AssignmentRole | null>>(() => {
- try {
- const raw = localStorage.getItem("luka_workspace_assignments");
- if (raw) return JSON.parse(raw);
- } catch {}
- return { es: null, pr: null, mc: null };
- });
+ const [assignments, setAssignments] = useState<Record<string, AssignmentRole | null>>(() =>
+ readJsonFromLocalStorage("luka_workspace_assignments", { es: null, pr: null, mc: null }));
  useEffect(() => {
- try { localStorage.setItem("luka_workspace_assignments", JSON.stringify(assignments)); } catch {}
+ writeJsonToLocalStorage("luka_workspace_assignments", assignments);
  }, [assignments]);
 
  const assignMember = (memberId: string, role: AssignmentRole) => {
@@ -144,241 +62,20 @@ const EngagementWorkspaceShell = ({
  const unassignMember = (memberId: string) => {
  setAssignments((prev) => ({...prev, [memberId]: null }));
  };
+ if (xeroLocked) {
+ return (
+ <WorkspaceBlockedState
+ clientName={engagement.name}
+ engagementId={engagement.code}
+ onGoToEngagement={() => onGoToEngagement(engagement.code)}
+ onChooseAnother={onChooseAnother}
+ />
+ );
+ }
+ if (!started) return <WorkspaceReadyState engagementId={engagement.code} onStart={() => setStarted(true)} />;
+
  return (
  <div className="flex-1 flex bg-white overflow-hidden">
- {/* LHS Sidebar */}
- <AnimatePresence initial={false}>
- {!collapsed && (
- <motion.aside
- key="workspace-sidebar"
- initial={{ width: 0, opacity: 0 }}
- animate={{ width: 240, opacity: 1 }}
- exit={{ width: 0, opacity: 0 }}
- transition={{ type: "spring", stiffness: 320, damping: 32 }}
- className="flex flex-col shrink-0 overflow-hidden"
- style={{
- background: "hsl(0 0% 100%)",
- borderRight: "1px solid hsl(220 20% 90%)",
- }}
- >
- {/* Search + Collapse */}
- <div className="px-3 pt-3 pb-2 flex items-center gap-2">
- <div
- className="relative flex-1 flex items-center rounded-[10px]"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 90%)" }}
- >
- <Search size={14} className="absolute left-3 text-muted-foreground" />
- <input
- type="text"
- placeholder="Search"
- className="w-full bg-transparent pl-9 pr-3 py-2 text-[13px] outline-none rounded-[10px]"
- style={{ color: "hsl(222 30% 18%)" }}
- />
- </div>
- <motion.button
- whileHover={{ scale: 1.08, backgroundColor: "hsl(270 60% 55% / 0.08)" }}
- whileTap={{ scale: 0.92 }}
- onClick={onCollapse}
- className="w-8 h-8 shrink-0 rounded-xl flex items-center justify-center transition-colors"
- style={{
- color: "hsl(var(--muted-foreground))",
- background: "hsl(var(--muted) / 0.4)",
- border: "1px solid hsl(var(--border) / 0.5)",
- }}
- title="Collapse sidebar"
- aria-label="Collapse sidebar"
- >
- <ChevronsLeft size={15} />
- </motion.button>
- </div>
-
- {/* New Engagement */}
- <div className="px-3 pb-3">
- <button
- type="button"
- onClick={onAddEngagement}
- className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] text-[13px] font-medium transition-colors hover:brightness-95"
- style={{
- background: "#F0F2F4",
- border: "1px solid hsl(220 20% 90%)",
- color: "hsl(222 30% 18%)",
- }}
- >
- <Plus size={14} strokeWidth={2.2} />
- <span>New Engagement</span>
- </button>
- </div>
-
- {/* Recents header */}
- <div className="px-4 pt-2 pb-2 flex items-center gap-2">
- <Library size={14} className="text-foreground" />
- <span
- className="text-[12px] font-semibold"
- style={{ color: "hsl(222 30% 18%)" }}
- >
- Recents
- </span>
- </div>
-
- {/* Engagement cards */}
- <div className="px-3 flex-1 overflow-y-auto space-y-2">
- {(() => {
- const all = [
- { id: "primary" as const, eng: engagement },
-...(showWildcat ? [{ id: "wildcat" as const, eng: wildcatEngagement }] : []),
- ].filter(({ id }) => !deletedIds.includes(id));
- const pinned = all.filter(({ id }) => pinnedIds.includes(id));
- const recents = all.filter(({ id }) => !pinnedIds.includes(id));
- const ordered = [...pinned,...recents];
- return ordered.map(({ id, eng }) => {
- const isSelected = selectedEngagementId === id;
- const isActiveLoading = isSelected && isVerifying && !xeroLocked;
- const isPinned = pinnedIds.includes(id);
- const isMenuOpen = openMenuId === id;
- return (
- <motion.div
- key={id}
- initial={{ opacity: 0, y: 4 }}
- animate={{ opacity: 1, y: 0 }}
- transition={{ type: "spring", stiffness: 320, damping: 26 }}
- role="button"
- tabIndex={0}
- onClick={() => handleSelectEngagement(id)}
- onKeyDown={(e) => {
- if (e.key === "Enter" || e.key === " ") {
- e.preventDefault();
- handleSelectEngagement(id);
- }
- }}
- className="group relative w-full text-left rounded-[10px] px-3 py-2.5 flex items-start gap-2.5 transition-colors cursor-pointer pr-8"
- style={{
- background: isSelected ? "hsl(207 71% 92%)" : "hsl(0 0% 100%)",
- border: `1px solid ${isSelected ? "hsl(207 60% 80%)" : "hsl(220 20% 90%)"}`,
- }}
- >
- <motion.span
- className="mt-1 w-2 h-2 rounded-full shrink-0"
- animate={{
- background: isActiveLoading ? "hsl(265 75% 60%)" : "hsl(30 95% 55%)",
- scale: isActiveLoading ? [1, 1.45, 1] : 1,
- boxShadow: isActiveLoading
- ? [
- "0 0 0px hsl(265 75% 60% / 0)",
- "0 0 8px hsl(265 75% 60% / 0.7)",
- "0 0 0px hsl(265 75% 60% / 0)",
- ]
- : "0 0 0px hsl(30 95% 55% / 0)",
- }}
- transition={{
- duration: 1.6,
- repeat: isActiveLoading ? Infinity : 0,
- ease: "easeInOut",
- }}
- />
- <div className="min-w-0 flex-1">
- <div className="flex items-center gap-1.5">
- <div
- className="text-[13px] font-bold truncate"
- style={{ color: "hsl(222 35% 16%)" }}
- >
- {eng.name}
- </div>
- {isPinned && (
- <Pin
- size={11}
- className="shrink-0"
- style={{ color: "hsl(207 71% 38%)", fill: "hsl(207 71% 38%)" }}
- />
- )}
- </div>
- <div className="flex items-center gap-1.5 mt-0.5">
- <div
- className="text-[11px] truncate"
- style={{ color: "hsl(222 15% 45%)", fontFamily: "'Share Tech Mono', monospace" }}
- >
- {eng.code}
- </div>
- {id === "primary" && (
- <span
- className="shrink-0 inline-flex items-center justify-center px-1.5 py-[1px] rounded-full text-[9px] font-bold tracking-wide"
- style={{
- background: "hsl(207 90% 85%)",
- color: "hsl(215 80% 35%)",
- fontFamily: "'Rajdhani', sans-serif",
- letterSpacing: "0.06em",
- }}
- title="Review Finalized"
- >
- RF
- </span>
- )}
- </div>
- </div>
-
- <DropdownMenu
- open={isMenuOpen}
- onOpenChange={(o) => setOpenMenuId(o ? id : null)}
- >
- <DropdownMenuTrigger asChild>
- <button
- type="button"
- onClick={(e) => e.stopPropagation()}
- className={`absolute right-1.5 top-2 w-6 h-6 rounded-md flex items-center justify-center transition-opacity duration-150 hover:bg-[hsl(var(--primary)/0.12)] ${
- isMenuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus:opacity-100"
- }`}
- aria-label="Engagement actions"
- >
- <MoreVertical size={14} className="text-muted-foreground" />
- </button>
- </DropdownMenuTrigger>
- <DropdownMenuContent
- align="end"
- side="right"
- className="w-36"
- onClick={(e) => e.stopPropagation()}
- >
- <DropdownMenuItem onClick={() => togglePin(id)}>
- {isPinned ? (
- <>
- <PinOff size={14} className="mr-2" /> Unpin
- </>
- ) : (
- <>
- <Pin size={14} className="mr-2" /> Pin
- </>
- )}
- </DropdownMenuItem>
- <DropdownMenuItem
- onClick={() => confirmDelete(id)}
- className="text-destructive focus:text-destructive"
- >
- <Trash2 size={14} className="mr-2" /> Delete
- </DropdownMenuItem>
- </DropdownMenuContent>
- </DropdownMenu>
- </motion.div>
- );
- });
- })()}
- </div>
-
-
- {/* Settings */}
- <div className="px-3 py-3" style={{ borderTop: "1px solid hsl(220 20% 90%)" }}>
- <button
- type="button"
- onClick={() => window.dispatchEvent(new CustomEvent("open-luka-settings"))}
- className="w-full flex items-center gap-2 px-3 py-2 rounded-[10px] text-[13px] font-medium hover:bg-[hsl(220_20%_94%)] transition-colors"
- style={{ color: "hsl(222 30% 25%)" }}
- >
- <Settings size={14} />
- <span>Settings</span>
- </button>
- </div>
- </motion.aside>
- )}
- </AnimatePresence>
-
  {/* Main area */}
  <div className="flex-1 flex flex-col min-w-0">
  {/* Top breadcrumb row */}
@@ -395,7 +92,7 @@ const EngagementWorkspaceShell = ({
  className="text-[12px] font-semibold"
  style={{ color: "hsl(222 30% 18%)" }}
  >
- {activeEngagement.name}
+ {engagement.name}
  </span>
  </div>
 
@@ -411,21 +108,21 @@ const EngagementWorkspaceShell = ({
  fontFamily: "'Share Tech Mono', monospace",
  }}
  >
- {activeEngagement.code}
+ {engagement.code}
  </span>
  </div>
 
- {activeEngagement.source && (
+ {engagement.source && (
  <img
- src={activeEngagement.source === "quickbooks" ? quickbooksLogo : xeroLogo}
- alt={activeEngagement.source}
+ src={engagement.source === "quickbooks" ? quickbooksLogo : xeroLogo}
+ alt={engagement.source}
  className="w-auto object-contain"
  style={{ height: 24 }}
  />
  )}
 
  <AnimatePresence>
- {!xeroLocked && phase === "automation" && !automationComplete && (
+ {phase === "automation" && !automationComplete && (
  <motion.div
  initial={{ opacity: 0, x: 6 }}
  animate={{ opacity: 1, x: 0 }}
@@ -501,7 +198,7 @@ const EngagementWorkspaceShell = ({
  className="text-[18px] font-bold"
  style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em" }}
  >
- {activeEngagement.name}
+ {engagement.name}
  </div>
  </div>
  <div className="px-5 py-3 space-y-2">
@@ -661,11 +358,6 @@ const EngagementWorkspaceShell = ({
 
  {/* Canvas */}
  <div className="flex-1 overflow-hidden flex">
- {xeroLocked ? (
- <div className="flex-1 flex flex-col luka-chat-body la-convo">
- <LukaXeroLockedMessage clientName={activeEngagement.name} onGoToEngagement={() => onGoToEngagement(activeEngagement.code)} />
- </div>
- ) : (
  <AnimatePresence mode="wait">
  {phase === "verification" ? (
  <motion.div
@@ -677,9 +369,7 @@ const EngagementWorkspaceShell = ({
  className="flex-1 overflow-y-auto"
  >
  <EngagementVerificationMessage
- key={selectedEngagementId}
- variant={selectedEngagementId === "wildcat" ? "upload" : "default"}
- onLoadingChange={setIsVerifying}
+ variant={variant}
  onInitialize={() => {
  setPhase("automation");
  setAutomationComplete(false);
@@ -696,53 +386,18 @@ const EngagementWorkspaceShell = ({
  className="flex-1 flex min-w-0"
  >
  <EngagementAutomationView
- key={selectedEngagementId}
- variant={selectedEngagementId === "wildcat" ? "upload" : "default"}
+ variant={variant}
  onRerun={() => setPhase("verification")}
- onComplete={() => setAutomationComplete(true)}
+ onComplete={() => {
+ setAutomationComplete(true);
+ onNextEngagement(UPLOAD_ENGAGEMENT);
+ }}
  />
  </motion.div>
  )}
  </AnimatePresence>
- )}
  </div>
  </div>
- {/* Delete Confirmation Dialog */}
- <AlertDialog open={!!pendingDeleteId} onOpenChange={(o) => !o && setPendingDeleteId(null)}>
- <AlertDialogContent className="rounded-[12px] border" style={{ borderColor: "hsl(220 20% 90%)", maxWidth: 400 }}>
- <AlertDialogHeader className="flex flex-col items-center text-center gap-3">
- <div
- className="w-12 h-12 rounded-full flex items-center justify-center"
- style={{ background: "hsl(0 84% 60% / 0.1)" }}
- >
- <AlertTriangle size={22} style={{ color: "hsl(0 84% 60%)" }} />
- </div>
- <div className="flex flex-col gap-1">
- <AlertDialogTitle className="text-[15px] font-semibold" style={{ color: "hsl(222 30% 18%)" }}>
- Delete engagement?
- </AlertDialogTitle>
- <AlertDialogDescription className="text-[13px] leading-relaxed" style={{ color: "hsl(222 15% 45%)" }}>
- This will remove the engagement from your recents. You can re-add it later from your engagements list.
- </AlertDialogDescription>
- </div>
- </AlertDialogHeader>
- <AlertDialogFooter className="flex-row justify-end gap-2 mt-2">
- <AlertDialogCancel
- onClick={() => setPendingDeleteId(null)}
- className="rounded-[10px] h-9 px-4 text-[13px] font-medium"
- style={{ borderColor: "hsl(220 20% 90%)" }}
- >
- Cancel
- </AlertDialogCancel>
- <AlertDialogAction
- onClick={executeDelete}
- className="rounded-[10px] h-9 px-4 text-[13px] font-medium bg-destructive text-destructive-foreground hover:bg-destructive/90"
- >
- Delete
- </AlertDialogAction>
- </AlertDialogFooter>
- </AlertDialogContent>
- </AlertDialog>
  </div>
  );
 };

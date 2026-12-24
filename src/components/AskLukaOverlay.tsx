@@ -22,7 +22,9 @@ import {
  LukaTip,
 } from "@/components/luka/LukaTooltip";
 import WorkspaceView from "@/components/luka/workspace/WorkspaceView";
-import WorkspaceEmptyState from "@/components/luka/workspace/WorkspaceEmptyState";
+import { WorkspaceEmptyState } from "@/components/luka/workspace/WorkspaceCycle";
+import { WorkspaceSidebar } from "@/components/luka/workspace/WorkspaceSidebar";
+import { useWorkspaces, type WorkspaceEngagement } from "@/components/luka/workspace/useWorkspaces";
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
 import EngagementWorkspaceShell from "@/components/luka/workspace/EngagementWorkspaceShell";
 import LukaSettingsOverlay from "@/components/luka/LukaSettingsOverlay";
@@ -187,7 +189,7 @@ interface AskLukaOverlayProps {
  engagementOverviewMode?: boolean;
  onStartSectionBySection?: () => void;
  initialTab?: "threads" | "workspace";
- initialWorkspaceEngagement?: { name: string; code: string; source?: "quickbooks" | "xero" };
+ initialWorkspaceEngagement?: WorkspaceEngagement;
  pap501Mode?: boolean;
  pap501IsRegenerate?: boolean;
  pap501Sources?: string[];
@@ -1800,6 +1802,14 @@ export function AskLukaOverlay({
  const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
  useEffect(() => subscribeLukaDev((d) => setShareOn(d.share !== "off")), []);
  const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
+ // Workspaces: the listed ones and the open one (null = none open yet)
+ const workspaces = useWorkspaces();
+ const { add: listWorkspace } = workspaces;
+ const [workspaceEngagement, setWorkspaceEngagement] = useState<WorkspaceEngagement | null>(null);
+ const openWorkspace = useCallback((workspace: WorkspaceEngagement) => {
+ setWorkspaceEngagement(workspace);
+ listWorkspace(workspace);
+ }, [listWorkspace]);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
  const demoFinishStarted = useRef(false);
@@ -1959,8 +1969,7 @@ export function AskLukaOverlay({
  setIsFullscreen(true);
  setThreadsSidebarCollapsed(true);
  if (initialWorkspaceEngagement) {
- setWorkspaceEngagement(initialWorkspaceEngagement);
- setHasWorkspaceEngagement(true);
+ openWorkspace(initialWorkspaceEngagement);
  }
  } else {
  setActiveTab("threads");
@@ -1989,9 +1998,7 @@ export function AskLukaOverlay({
  };
  const [isMinimized, setIsMinimized] = useState(false);
 const [workspaceLoading, setWorkspaceLoading] = useState(false);
- const [hasWorkspaceEngagement, setHasWorkspaceEngagement] = useState(false);
  const [showAddEngagementModal, setShowAddEngagementModal] = useState(false);
- const [workspaceEngagement, setWorkspaceEngagement] = useState<{ name: string; code: string; source?: "quickbooks" | "xero" } | null>(null);
  const [showPromptWindow, setShowPromptWindow] = useState(false);
  const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
  const [activeFlow, setActiveFlow] = useState<string | null>(null);
@@ -3939,8 +3946,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (it.type === "workspace") {
  const w = SEARCH_WORKSPACES.find((x) => x.id === it.id); if (!w) return;
  switchTab("workspace");
- setWorkspaceEngagement({ name: clientOfEng(w.eng), code: w.eng });
- setHasWorkspaceEngagement(true);
+ openWorkspace({ name: clientOfEng(w.eng), code: w.eng });
  return;
  }
  if (it.type === "artifact") {
@@ -3952,9 +3958,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) setSelectedEngagement(e); return; }
  setSelectedEngagement({ client: it.title, id: "", yearEnd: "", status: "Client" });
  };
+ const newWorkspace = () => { switchTab("workspace"); setWorkspaceEngagement(null); setShowAddEngagementModal(true); };
  const runSearchAction = (a: LukaSearchAction) => {
  if (a.id === "new-thread") { switchTab("threads"); handleNewThread(); return; }
- switchTab("workspace"); setHasWorkspaceEngagement(false); setShowAddEngagementModal(true);
+ newWorkspace();
  };
  const askLukaFromSearch = (q: string) => {
  switchTab("threads");
@@ -3983,6 +3990,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </div>
  );
+ const renderModeTabs = () => (
+ <div className="la-mode-tabs" role="tablist" aria-label="Luka mode">
+ {MODE_TABS.map(({ id, icon: Icon }) => (
+ <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => switchTab(id)}>
+ <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+ {MODE_SHORT[id]}
+ </button>
+ ))}
+ </div>
+ );
  // Mode switch B: one compact selector (current mode name + chevron); the menu gives each mode's definition
  const renderModePick = () => (
  <LukaMenu>
@@ -3999,20 +4016,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </LukaMenuContent>
  </LukaMenu>
  );
- // Collapsed: only the active mode's icon. In the threads strip a click opens the sidebar; in the workspace strip it switches to Threads
- const renderModeOne = (where: "fly" | "ws") => {
+ // Collapsed: only the active mode's icon; a click opens the sidebar
+ const renderModeOne = () => {
  const cur = MODE_TABS.find((m) => m.id === activeTab) ?? MODE_TABS[0];
- const other = cur.id === "threads" ? "workspace" : "threads";
  const Icon = cur.icon;
  return (
  <div className="la-mode is-strip la-mode-one">
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className={where === "fly" ? "la-mode-btn la-nav-row is-on la-strip-only" : "la-strip-btn is-on"} aria-label={where === "fly" ? `${MODE_SHORT[cur.id]}. Open sidebar` : `${MODE_SHORT[cur.id]}. Switch to ${MODE_SHORT[other]}`} onClick={where === "fly" ? pinRailOpen : () => switchTab(other)}>
- {where === "fly" ? <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span> : <Icon size={18} strokeWidth={1.5} aria-hidden="true" />}
+ <button type="button" className="la-mode-btn la-nav-row is-on la-strip-only" aria-label={`${MODE_SHORT[cur.id]}. Open sidebar`} onClick={pinRailOpen}>
+ <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span>
  </button>
  </TooltipTrigger>
- <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{where === "fly" ? MODE_SHORT[cur.id] : `Switch to ${MODE_SHORT[other]}`}</p></TooltipContent>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{MODE_SHORT[cur.id]}</p></TooltipContent>
  </Tooltip>
  </div>
  );
@@ -4627,12 +4643,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined, ["--la-rail-w" as string]: `${railW}px` }}
  aria-hidden={isMinimized || undefined}
  >
- {/* Workspace: a slim left strip keeps the Threads / Workspace switch in the left menu */}
- {isWorkspace && !isPostAutomation && (
- <aside className="la-rail la-ws-strip" aria-label="Luka menu">
- <div className="la-ws-strip-top" aria-hidden="true" />
- {LUKA_EXTRAS ? renderModeSwitch("strip") : renderModeOne("ws")}
- </aside>
+ {isWorkspace && !workspaceSidebarCollapsed && (
+ <WorkspaceSidebar
+ pinned={workspaces.pinned}
+ recents={workspaces.recents}
+ activeCode={workspaceEngagement?.code}
+ onOpen={openWorkspace}
+ onNewWorkspace={newWorkspace}
+ onTogglePin={workspaces.togglePin}
+ onDelete={(code) => {
+ workspaces.remove(code);
+ if (code === workspaceEngagement?.code) setWorkspaceEngagement(null);
+ }}
+ onSettings={() => openSettings()}
+ />
  )}
  {/* LHS rail — only show in threads mode */}
  {!isWorkspace && !isPostAutomation && (
@@ -4684,7 +4708,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {LUKA_EXTRAS && renderModeSwitch("strip")}
  {/* Frame: collapsed shows the active mode's icon and New thread; hover-expanded shows the full panel top */}
  {!LUKA_EXTRAS && (railPeek ? renderPanelTop("fly") : (<>
- {renderModeOne("fly")}
+ {renderModeOne()}
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-fly-row is-new la-strip-only" aria-label="New thread" onClick={handleNewThread}>
@@ -4779,7 +4803,21 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}</p></TooltipContent>
  </Tooltip>}
- {!standalone && !LUKA_EXTRAS && renderExpandControl()}
+ {!standalone && !LUKA_EXTRAS && !isWorkspace && renderExpandControl()}
+ {/* Workspaces is always expanded, so its control is off and pop out has its own button */}
+ {!standalone && !LUKA_EXTRAS && isWorkspace && (<>
+ <button type="button" className="la-icon-btn disabled:opacity-40" aria-label="Expand disabled in workspace" disabled>
+ <Minimize2 size={20} strokeWidth={1.5} />
+ </button>
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className="la-icon-btn" aria-label="Open in new window" onClick={handleOpenNewWindow}>
+ <SquareArrowOutUpRight size={20} strokeWidth={1.5} />
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open in new window</p></TooltipContent>
+ </Tooltip>
+ </>)}
  {!standalone && LUKA_EXTRAS && <Tooltip>
  <TooltipTrigger asChild>
  <button
@@ -4824,7 +4862,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Luka's top bar: full width above the chat and the document panel, so it stays in every panel state */}
- <div className="la-bar">
+ <div className={cn("la-bar", isWorkspace && "is-ws")}>
  {/* Left: menu toggle */}
  <div className="la-bar-l">
  {activeTab === "threads" && !threadsSidebarCollapsed ? (
@@ -4836,14 +4874,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close sidebar</p></TooltipContent>
  </Tooltip>
- ) : activeTab === "workspace" && hasWorkspaceEngagement && workspaceSidebarCollapsed ? (
+ ) : isWorkspace ? (
  <Tooltip>
  <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Open workspace menu" onClick={() => setWorkspaceSidebarCollapsed(false)}>
- <PanelLeft size={16} strokeWidth={1.5} />
+ <button type="button" className="la-icon-btn" aria-label={workspaceSidebarCollapsed ? "Open sidebar" : "Close sidebar"} aria-expanded={!workspaceSidebarCollapsed} onClick={() => setWorkspaceSidebarCollapsed((c) => !c)}>
+ <AlignRight size={16} strokeWidth={2} />
  </button>
  </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open Workspace</p></TooltipContent>
+ <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{workspaceSidebarCollapsed ? "Open sidebar" : "Close sidebar"}</p></TooltipContent>
  </Tooltip>
  ) : null}
  {/* Frame: Client › Engagement, then the accounting connection. Nothing else (the window controls float on the right) */}
@@ -4855,42 +4893,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  </div>
 
- {/* Threads / Workspace toggle: moved to the left menu (renderModeSwitch); kept here, off */}
- {false && (
- <div className="la-seg" role="tablist" aria-label="Luka mode">
- {([
- { id: "threads", label: "Threads", icon: MessagesSquare, w: 101 },
- { id: "workspace", label: "Workspace", icon: Zap, w: 118 },
- ] as const).map((tab) => {
- const isActive = activeTab === tab.id;
- const Icon = tab.icon;
- return (
- <button
- key={tab.id}
- type="button"
- role="tab"
- aria-selected={isActive}
- style={{ width: tab.w, justifyContent: "center" }}
- onClick={() => {
- setActiveTab((prevTab) => {
- if (tab.id === "workspace" && prevTab !== "workspace") {
- threadsFullscreenRef.current = isFullscreen;
- setIsFullscreen(true);
- } else if (tab.id === "threads" && prevTab === "workspace") {
- setIsFullscreen(threadsFullscreenRef.current);
- }
- return tab.id;
- });
- }}
- >
- <Icon size={14} strokeWidth={1.5} />
- {tab.label}
- </button>
- );
- })}
- </div>
- )}
- <span aria-hidden="true" />
+ {/* Workspaces: labelled Threads / Workspaces toggle, as on the platform (Threads keeps its own in the left panel) */}
+ {isWorkspace ? renderModeTabs() : <span aria-hidden="true" />}
 
  {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
  <div className="la-bar-r">
@@ -6480,28 +6484,27 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  )}
  </>
  ) : activeTab === "workspace" ? (
- !hasWorkspaceEngagement ? (
  <>
+ {workspaceEngagement ? (
+ <EngagementWorkspaceShell
+ key={workspaceEngagement.code}
+ engagement={workspaceEngagement}
+ onChooseAnother={() => setShowAddEngagementModal(true)}
+ onGoToEngagement={goToEngagement}
+ onNextEngagement={workspaces.add}
+ />
+ ) : (
  <WorkspaceEmptyState onAddEngagement={() => setShowAddEngagementModal(true)} />
+ )}
  <AddEngagementModal
  open={showAddEngagementModal}
  onClose={() => setShowAddEngagementModal(false)}
  onSelect={(eng) => {
- setWorkspaceEngagement({ name: eng.name, code: eng.code, source: eng.source });
+ openWorkspace(eng);
  setShowAddEngagementModal(false);
- setHasWorkspaceEngagement(true);
  }}
  />
  </>
- ) : (
- <EngagementWorkspaceShell
- engagement={workspaceEngagement ?? { name: "", code: "" }}
- onAddEngagement={() => setShowAddEngagementModal(true)}
- collapsed={workspaceSidebarCollapsed}
- onCollapse={() => setWorkspaceSidebarCollapsed(true)}
- onGoToEngagement={goToEngagement}
- />
- )
  ) : (
  <WorkspaceView postAutomationActive={true} />
  )}

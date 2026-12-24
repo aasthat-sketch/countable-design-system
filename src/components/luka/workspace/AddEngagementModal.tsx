@@ -1,32 +1,18 @@
 import { useState, useMemo } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Search, Building2, Plus } from "lucide-react";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
-
-export interface EngagementOption {
- id: string;
- name: string;
- code: string;
- source: "quickbooks" | "xero";
-}
-
-const ENGAGEMENTS: EngagementOption[] = [
- { id: "e1", name: "MapleLeaf Consulting", code: "COM-ALP-Dec312024", source: "quickbooks" },
- { id: "e2", name: "Tried and Tested", code: "COM-TRI-Dec312024", source: "xero" },
- { id: "e3", name: "Beta Solutions", code: "COM-BET-Dec312024", source: "xero" },
- { id: "e4", name: "Simpsons & Co.", code: "COM-SIM-Dec312024", source: "quickbooks" },
- { id: "e5", name: "Simpsons & Co.", code: "COM-SIM-Dec312024", source: "quickbooks" },
- { id: "e6", name: "Beta Solutions", code: "COM-BET-Dec312024", source: "xero" },
-];
+import { sourceConnectedEngagements, type WorkspaceEngagement } from "./useWorkspaces";
 
 interface AddEngagementModalProps {
  open: boolean;
  onClose: () => void;
- onSelect: (engagement: EngagementOption) => void;
+ onSelect: (engagement: WorkspaceEngagement) => void;
 }
 
-const SourceBadge = ({ source }: { source: EngagementOption["source"] }) => (
+const SourceBadge = ({ source }: { source: WorkspaceEngagement["source"] }) => (
  <img
  src={source === "quickbooks" ? quickbooksLogo : xeroLogo}
  alt={source}
@@ -37,17 +23,20 @@ const SourceBadge = ({ source }: { source: EngagementOption["source"] }) => (
 const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps) => {
  const [search, setSearch] = useState("");
 
+ const engagements = useMemo(() => (open ? sourceConnectedEngagements() : []), [open]);
+
  const filtered = useMemo(() => {
  const term = search.toLowerCase().trim();
- if (!term) return ENGAGEMENTS;
- return ENGAGEMENTS.filter(
+ if (!term) return engagements;
+ return engagements.filter(
  (e) =>
  e.name.toLowerCase().includes(term) ||
  e.code.toLowerCase().includes(term)
  );
- }, [search]);
+ }, [engagements, search]);
 
- return (
+ // On the page itself, so it also covers Luka's left panel
+ return createPortal(
  <AnimatePresence>
  {open && (
  <>
@@ -120,7 +109,7 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  <div className="flex flex-col gap-3">
  {filtered.map((eng) => (
  <div
- key={eng.id}
+ key={eng.code}
  className="group relative flex items-center gap-4 px-4 py-3.5 rounded-xl cursor-pointer bg-white"
  style={{ border: "1px solid hsl(220 25% 90%)" }}
  onClick={() => onSelect(eng)}
@@ -172,7 +161,8 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  </div>
  </>
  )}
- </AnimatePresence>
+ </AnimatePresence>,
+ document.body,
  );
 };
 
