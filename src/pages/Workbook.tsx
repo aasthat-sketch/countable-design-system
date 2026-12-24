@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
-import { XeroReauthStrip } from "@/components/XeroReauthStrip";
-import { useEngagementXeroReauth } from "@/hooks/useEngagementXeroReauth";
 import {
  ChevronDown,
  ChevronRight,
@@ -71,8 +69,6 @@ export default function Workbook() {
  type: "Compilation (COM)",
  yearEnd: "Dec 31, 2024",
  };
-
- const xeroReauth = useEngagementXeroReauth();
 
  const [active, setActive] = useState<NavKey>("tb-grouping");
  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
@@ -146,10 +142,8 @@ export default function Workbook() {
  </div>
  </header>
 
- {xeroReauth.locked && <XeroReauthStrip clientName={xeroReauth.clientName} className="m-2" />}
-
  {/* Body */}
- <div className={cn("flex flex-1 min-h-0", xeroReauth.locked && "opacity-50")} {...xeroReauth.lockedProps}>
+ <div className="flex flex-1 min-h-0">
  {/* LHS menu */}
  {sidebarOpen && (
  <aside className="w-64 shrink-0 border-r border-border bg-card flex flex-col">

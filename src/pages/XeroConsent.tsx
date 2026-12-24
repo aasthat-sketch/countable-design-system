@@ -78,7 +78,7 @@ export default function XeroConsent() {
     }
     // New connections are made with the full permission set, so they are never outdated.
     // Updating the same organisation changes nothing else: same connection, same entity.
-    // Clients and open engagements hear about it through the storage event, see xeroPermissions.ts.
+    // Other open windows hear about it through the storage event, see xeroPermissions.ts.
     markXeroPermissionsUpdated(clientName, client?.legalEntityName ?? "");
     // A different organisation still has to be verified in the integration window
     if (isEngagementPopup && !returnsOtherOrg) window.close();

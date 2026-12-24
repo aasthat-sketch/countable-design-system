@@ -8,7 +8,6 @@ import { Badge } from "@/components/ui/badge";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { Layout } from "@/components/Layout";
-import { XeroReauthNotice } from "@/components/XeroReauthNotice";
 import { StyledCard } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { SHOW_REGION_LABELS, SHOW_MULTI_OFFICE, activeFirmIdOrMain } from "@/lib/featureFlags";
@@ -455,7 +454,6 @@ export default function Dashboard() {
  <div className="flex gap-6 h-full">
  {/* Main Content */}
  <div className="flex-1 flex flex-col gap-6 min-h-0">
- <XeroReauthNotice region={activeFirm.region} className="flex-shrink-0" />
  {/* All Offices / This Office pill switcher */}
  {SHOW_MULTI_OFFICE && hasMultipleFirms && (
   <div className="flex items-center gap-1 p-0.5 bg-muted rounded-full w-fit flex-shrink-0">

@@ -5,37 +5,24 @@ import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import EngagementVerificationMessage from "./EngagementVerificationMessage";
 import EngagementAutomationView from "./EngagementAutomationView";
-import { WorkspaceBlockedState, WorkspaceReadyState } from "./WorkspaceCycle";
 import type { WorkspaceEngagement } from "./useWorkspaces";
-import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJson";
-import { getXeroConnectionState } from "@/lib/xeroPermissions";
 
 /** The engagement that joins Recents once an automation completes; its data comes from uploads. */
 const UPLOAD_ENGAGEMENT: WorkspaceEngagement = { name: "Maple Grove Accounting", code: "COM-MGA-Dec312024" };
 
 interface EngagementWorkspaceShellProps {
  engagement: WorkspaceEngagement;
- /** Opens the engagement picker */
- onChooseAnother: () => void;
- /** Opens the engagement's page, where its Xero connection can be reauthorized */
- onGoToEngagement: (engagementId: string) => void;
  /** An automation finished and brought up the next engagement */
  onNextEngagement: (engagement: WorkspaceEngagement) => void;
 }
 
 /** One engagement's workspace. Render it with key={engagement.code}, so each engagement starts from the beginning. */
-const EngagementWorkspaceShell = ({ engagement, onChooseAnother, onGoToEngagement, onNextEngagement }: EngagementWorkspaceShellProps) => {
+const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWorkspaceShellProps) => {
  const [phase, setPhase] = useState<"verification" | "automation">("verification");
  const [automationComplete, setAutomationComplete] = useState(false);
  const [teamOpen, setTeamOpen] = useState(false);
  const variant = engagement.code === UPLOAD_ENGAGEMENT.code ? "upload" : "default";
-
- // Nothing starts until the client's Xero connection is reauthorized. After that the user starts it.
- useSourceConnectionUpdates();
- const xeroLocked = getXeroConnectionState(engagement.name) === "outdated";
- const [started, setStarted] = useState(!xeroLocked);
- if (xeroLocked && started) setStarted(false);
 
  const teamMembers = [
  { id: "es", initials: "ES", name: "Elena Sokolova", email: "elena.sokolova@luka.co", role: "Partner", bg: "linear-gradient(135deg,#C792EA,#9B62C7)", roleBg: "hsl(265 60% 96%)", roleColor: "hsl(265 55% 40%)", roleBorder: "hsl(265 55% 85%)" },
@@ -62,17 +49,6 @@ const EngagementWorkspaceShell = ({ engagement, onChooseAnother, onGoToEngagemen
  const unassignMember = (memberId: string) => {
  setAssignments((prev) => ({...prev, [memberId]: null }));
  };
- if (xeroLocked) {
- return (
- <WorkspaceBlockedState
- clientName={engagement.name}
- engagementId={engagement.code}
- onGoToEngagement={() => onGoToEngagement(engagement.code)}
- onChooseAnother={onChooseAnother}
- />
- );
- }
- if (!started) return <WorkspaceReadyState engagementId={engagement.code} onStart={() => setStarted(true)} />;
 
  return (
  <div className="flex-1 flex bg-white overflow-hidden">

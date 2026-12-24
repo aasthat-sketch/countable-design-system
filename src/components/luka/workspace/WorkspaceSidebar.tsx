@@ -1,16 +1,10 @@
 import { useState } from "react";
-import { AlertTriangle, Building2, CirclePlus, MessagesSquare, MoreVertical, Pin, PinOff, Search, Settings, Trash2 } from "lucide-react";
+import { Building2, CirclePlus, MessagesSquare, MoreVertical, Pin, PinOff, Search, Settings, Trash2 } from "lucide-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { pageBannerVariants } from "@/components/ui/page-banner-variants";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/luka/LukaTooltip";
-import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { cn } from "@/lib/utils";
-import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import type { WorkspaceEngagement } from "./useWorkspaces";
-
-const XERO_FLAG = "Xero needs reauthorization";
 
 interface WorkspaceSidebarProps {
   pinned: WorkspaceEngagement[];
@@ -28,14 +22,12 @@ interface WorkspaceSidebarProps {
 export function WorkspaceSidebar({ pinned, recents, activeCode, onOpen, onNewWorkspace, onTogglePin, onDelete, onSettings }: WorkspaceSidebarProps) {
   const [search, setSearch] = useState("");
   const [deleting, setDeleting] = useState<WorkspaceEngagement | null>(null);
-  useSourceConnectionUpdates();
 
   const term = search.trim().toLowerCase();
   const matches = (w: WorkspaceEngagement) => `${w.name} ${w.code}`.toLowerCase().includes(term);
 
   const renderRow = (w: WorkspaceEngagement, isPinned: boolean) => {
     const isActive = w.code === activeCode;
-    const blocked = getXeroConnectionState(w.name) === "outdated";
     return (
       <li key={w.code} className="group relative">
         <button
@@ -48,19 +40,7 @@ export function WorkspaceSidebar({ pinned, recents, activeCode, onOpen, onNewWor
           )}
         >
           <span className="w-full truncate text-[16px] leading-5">{w.name}</span>
-          <span className={cn("flex w-full items-center gap-1.5 leading-5", isPinned ? "text-[16px]" : "text-[13px]")}>
-            <span className="truncate">{w.code}</span>
-            {blocked && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="inline-flex shrink-0" role="img" aria-label={XERO_FLAG}>
-                    <AlertTriangle className={cn("h-3.5 w-3.5", pageBannerVariants.warning.iconClass)} aria-hidden="true" />
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{XERO_FLAG}</p></TooltipContent>
-              </Tooltip>
-            )}
-          </span>
+          <span className={cn("w-full truncate leading-5", isPinned ? "text-[16px]" : "text-[13px]")}>{w.code}</span>
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
