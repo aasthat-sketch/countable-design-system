@@ -1968,7 +1968,7 @@ export function AskLukaOverlay({
  setIsFullscreen(true);
  setThreadsSidebarCollapsed(true);
  if (initialWorkspaceEngagement) {
- openWorkspace(initialWorkspaceEngagement);
+ visitWorkspace(initialWorkspaceEngagement);
  }
  } else {
  setActiveTab("threads");
@@ -2032,7 +2032,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [showEngagementTray, setShowEngagementTray] = useState(false);
  const [engagementSearch, setEngagementSearch] = useState("");
  const [selectedEngagement, setSelectedEngagement] = useState<{ client: string; id: string; yearEnd: string; status: string } | null>(null);
- // Luka needs the client's live data, so an engagement whose Xero connection is outdated can't be chosen or prompted
+ // Luka needs the client's live data, so an engagement whose Xero connection is outdated can't be chosen, prompted or opened as a workspace
  const [xeroGate, setXeroGate] = useState<{ open: boolean; clientName: string; onApproved?: () => void; onCancel?: () => void }>({ open: false, clientName: "" });
  /** Asks to reauthorize when the engagement needs it, and returns true: the caller stops there. */
  const stopForXero = (eng: { id: string; client: string } | null, then: { onApproved?: () => void; onCancel?: () => void } = {}) => {
@@ -2048,6 +2048,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onCancel: () => { setSelectedEngagement(previous); focusSoon(() => crumbClientRef.current); },
  });
  if (!stopped) setSelectedEngagement(eng);
+ };
+ /** Opens a listed workspace in Workspaces. The one already open isn't asked about again. */
+ const visitWorkspace = (workspace: WorkspaceEngagement) => {
+ const enter = () => { switchTab("workspace"); openWorkspace(workspace); };
+ if (workspace.code === workspaceEngagement?.code || !stopForXero({ id: workspace.code, client: workspace.name }, { onApproved: enter })) enter();
  };
  // The selection before a client with several engagements was picked; the engagement is picked next
  const beforeClientPick = useRef<typeof selectedEngagement | undefined>(undefined);
@@ -3948,8 +3953,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (it.type === "thread") { switchTab("threads"); openThread(it.id); return; }
  if (it.type === "workspace") {
  const w = SEARCH_WORKSPACES.find((x) => x.id === it.id); if (!w) return;
- switchTab("workspace");
- openWorkspace({ name: clientOfEng(w.eng), code: w.eng });
+ visitWorkspace({ name: clientOfEng(w.eng), code: w.eng });
  return;
  }
  if (it.type === "artifact") {
@@ -4653,7 +4657,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  pinned={workspaces.pinned}
  recents={workspaces.recents}
  activeCode={workspaceEngagement?.code}
- onOpen={openWorkspace}
+ onOpen={visitWorkspace}
  onNewWorkspace={newWorkspace}
  onTogglePin={workspaces.togglePin}
  onDelete={(code) => {
