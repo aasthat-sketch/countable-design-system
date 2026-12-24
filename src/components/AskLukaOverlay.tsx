@@ -8,7 +8,9 @@ import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
+import { XeroReauthDialog } from "@/components/XeroReauthDialog";
 import { findEngagement } from "@/lib/engagementClient";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion, useIsPresent } from "framer-motion";
 import {
@@ -2030,6 +2032,25 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [showEngagementTray, setShowEngagementTray] = useState(false);
  const [engagementSearch, setEngagementSearch] = useState("");
  const [selectedEngagement, setSelectedEngagement] = useState<{ client: string; id: string; yearEnd: string; status: string } | null>(null);
+ // Luka needs the client's live data, so an engagement whose Xero connection is outdated can't be chosen or prompted
+ const [xeroGate, setXeroGate] = useState<{ open: boolean; clientName: string; onApproved?: () => void; onCancel?: () => void }>({ open: false, clientName: "" });
+ /** Asks to reauthorize when the engagement needs it, and returns true: the caller stops there. */
+ const stopForXero = (eng: { id: string; client: string } | null, then: { onApproved?: () => void; onCancel?: () => void } = {}) => {
+ if (!eng?.id || getXeroConnectionState(eng.client) !== "outdated") return false;
+ setXeroGate({ open: true, clientName: eng.client, ...then });
+ return true;
+ };
+ /** `previous`: what Cancel goes back to, when the choice took more than one step. */
+ const chooseEngagement = (eng: NonNullable<typeof selectedEngagement>, previous: typeof selectedEngagement = selectedEngagement) => {
+ const focusSoon = (el: () => HTMLElement | null) => window.setTimeout(() => el()?.focus(), 0);
+ const stopped = stopForXero(eng, {
+ onApproved: () => { setSelectedEngagement(eng); focusSoon(() => inputRef.current); },
+ onCancel: () => { setSelectedEngagement(previous); focusSoon(() => crumbClientRef.current); },
+ });
+ if (!stopped) setSelectedEngagement(eng);
+ };
+ // The selection before a client with several engagements was picked; the engagement is picked next
+ const beforeClientPick = useRef<typeof selectedEngagement | undefined>(undefined);
  // Frame breadcrumb: which segment's menu is open (client or engagement). An empty id means "Client only"
  const [engMenu, setEngMenu] = useState<"client" | "engagement">("client");
  const crumbClientRef = useRef<HTMLButtonElement>(null);
@@ -2347,6 +2368,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, []);
 
  const handleInitialAiChip = (prompt: string) => {
+ if (stopSendForXero()) return;
  const label = prompt.replace(/^\//, "");
  setAiConversation(prev => [...prev, { role: "user", text: label }]);
  setAiConversationTyping(true);
@@ -2397,6 +2419,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  requestAnimationFrame(() => inputRef.current?.focus());
  return;
  }
+ // These start right away; the others only fill the message box
+ if ((item.kind === "form" || item.label === "Account Reconciliation" || item.label === "Tax Payable") && stopSendForXero()) return;
  if (item.kind === "form") {
  setShowPromptWindow(false);
  setInputValue("");
@@ -2798,7 +2822,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [activeThreadId, tbStep]);
  const answerTb = (acct: string, choice: string) => {
  const label = choice.trim();
- if (!label) return;
+ if (!label || stopSendForXero()) return;
  setTbOther(null);
  setTbAnswers((prev) => {
  const next = { ...prev, [acct]: label };
@@ -2888,12 +2912,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  delete demoTimers.current[id];
  setDemoRuns((r) => { const next = { ...r }; delete next[id]; return next; });
  };
+ // The open thread's engagement, or the selected one for a new thread. The draft stays in the message box
+ const stopSendForXero = () => stopForXero(railThread ? { id: railThread.eng, client: clientOfEng(railThread.eng) } : selectedEngagement);
  const sendDemo = () => {
  const text = inputValue.trim();
  if (!text) return;
  const refs = composerRefs;
- if (initialAiMessage) { setInputValue(""); handleInitialAiChip(text); return; }
+ if (initialAiMessage) { if (stopSendForXero()) return; setInputValue(""); handleInitialAiChip(text); return; }
  if (activeThreadId && demoRuns[activeThreadId]) return;
+ if (stopSendForXero()) return;
  const now = new Date();
  let id: string;
  let eng: string;
@@ -2933,7 +2960,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, 3000);
  };
  const resendEdited = (i: number, text: string) => {
- if (!railThread || demoRuns[railThread.id]) return;
+ if (!railThread || demoRuns[railThread.id] || stopSendForXero()) return;
  const m = demoMsgs[i];
  const refs = m && m.role === "user" ? m.refs ?? [] : [];
  setEditingPrompt(null);
@@ -3931,7 +3958,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  window.setTimeout(() => openFilePreview({ ...a.file, engagement: `${clientOfEng(a.eng)} · ${a.eng}` }), 60);
  return;
  }
- if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) setSelectedEngagement(e); return; }
+ if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) chooseEngagement(e); return; }
  setSelectedEngagement({ client: it.title, id: "", yearEnd: "", status: "Client" });
  };
  const newWorkspace = () => { switchTab("workspace"); setWorkspaceEngagement(null); setShowAddEngagementModal(true); };
@@ -4193,14 +4220,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const toggle = (k: "client" | "engagement") => (ev: React.MouseEvent) => {
  ev.stopPropagation();
  if (isOpen(k)) { close(false); return; }
+ beforeClientPick.current = undefined;
  setEngMenu(k); setEngagementSearch(""); setShowEngagementTray(true);
  };
- const pick = (e: { client: string; id: string; yearEnd: string; status: string }) => { setSelectedEngagement(e); close(true); };
+ const pick = (e: { client: string; id: string; yearEnd: string; status: string }) => { chooseEngagement(e, beforeClientPick.current); close(true); };
  const clientLevel = (client: string) => ({ client, id: "", yearEnd: "", status: "Client" });
  // Picking a client: one engagement → selected; several → the engagement menu opens; none → client level ("No engagement")
  const pickClient = (client: string) => {
  const list = engsOfClient(client);
  if (list.length === 1) { pick(list[0]); return; }
+ beforeClientPick.current = selectedEngagement;
  setSelectedEngagement(clientLevel(client));
  setEngagementSearch("");
  if (list.length > 1) { setEngMenu("engagement"); setShowEngagementTray(true); return; }
@@ -4375,7 +4404,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const q = engagementSearch.toLowerCase().trim();
  const list = ENGAGEMENTS.filter((e) => !q || e.client.toLowerCase().includes(q) || e.id.toLowerCase().includes(q));
  const close = () => { setShowEngagementTray(false); setEngagementSearch(""); };
- const pick = (e: typeof ENGAGEMENTS[number] | null) => { setSelectedEngagement(e); close(); };
+ const pick = (e: typeof ENGAGEMENTS[number] | null) => { if (e) chooseEngagement(e); else setSelectedEngagement(null); close(); };
  const isCurrent = (e: typeof ENGAGEMENTS[number]) => !!selectedEngagement && selectedEngagement.id === e.id && selectedEngagement.client === e.client;
  return (
  <motion.div
@@ -5682,7 +5711,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <PromptZone editing={editingPrompt === `a:${i}`}>
  {editingPrompt === `a:${i}` ? (
  <PromptEditor initial={msg.text} busy={aiConversationTyping} onCancel={() => setEditingPrompt(null)}
- onSend={(t) => { setEditingPrompt(null); setAiConversation((prev) => prev.slice(0, i)); handleInitialAiChip(t); }} />
+ onSend={(t) => { if (stopSendForXero()) return; setEditingPrompt(null); setAiConversation((prev) => prev.slice(0, i)); handleInitialAiChip(t); }} />
  ) : (
  <div className="la-msg-u">
  {msg.text}
@@ -6489,6 +6518,20 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onAsk={askLukaFromSearch}
  />
  )}
+ <XeroReauthDialog
+ open={xeroGate.open}
+ clientName={xeroGate.clientName}
+ container={LUKA_EXTRAS ? null : settingsHost}
+ onReauthorized={() => {
+ toast.success("Xero connection reauthorized");
+ setXeroGate((g) => ({ ...g, open: false }));
+ xeroGate.onApproved?.();
+ }}
+ onCancel={() => {
+ setXeroGate((g) => ({ ...g, open: false }));
+ xeroGate.onCancel?.();
+ }}
+ />
  {/* Delete thread: centred in Luka with the Settings backdrop; focus starts on Cancel and returns to the row */}
  <Dialog open={!!delTarget} onOpenChange={(o) => { if (!o) setDelTarget(null); }}>
  <DialogPortal container={LUKA_EXTRAS ? undefined : settingsHost ?? undefined}>

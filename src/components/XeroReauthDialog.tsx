@@ -3,6 +3,7 @@ import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
+import { cn } from "@/lib/utils";
 import { XERO_PERMISSIONS_EVENT, getXeroConnectionState } from "@/lib/xeroPermissions";
 
 const POPUP_CHECK_MS = 300;
@@ -10,22 +11,29 @@ const POPUP_CHECK_MS = 300;
 interface XeroReauthDialogProps {
   open: boolean;
   clientName: string;
-  /** Completed and Archived engagements can be viewed without reauthorizing. */
-  engagementStatus: string;
+  /** With onSkip: Completed and Archived engagements can be viewed without reauthorizing. */
+  engagementStatus?: string;
   /** The client's connection was reauthorized, in the popup or in another tab. The parent closes the dialog. */
   onReauthorized: () => void;
   onCancel: () => void;
-  onSkip: () => void;
+  /** Leave out where the client's live data is needed, so there is nothing to skip to. */
+  onSkip?: () => void;
+  /** Covers this element instead of the whole page. */
+  container?: HTMLElement | null;
 }
 
 /** Asks the user to reauthorize a client's outdated Xero connection. */
-export function XeroReauthDialog({ open, clientName, engagementStatus, onReauthorized, onCancel, onSkip }: XeroReauthDialogProps) {
+export function XeroReauthDialog({ open, clientName, engagementStatus, onReauthorized, onCancel, onSkip, container }: XeroReauthDialogProps) {
   const [popup, setPopup] = useState<Window | null>(null);
   const [notCompleted, setNotCompleted] = useState(false);
   const finished = useRef(false);
 
-  const canSkip = engagementStatus === "Completed" || engagementStatus === "Archived";
-  const dismiss = canSkip ? onSkip : onCancel;
+  // In a ref, so a parent that renders often doesn't keep restarting the popup check
+  const onReauthorizedRef = useRef(onReauthorized);
+  useEffect(() => { onReauthorizedRef.current = onReauthorized; });
+
+  const skip = engagementStatus === "Completed" || engagementStatus === "Archived" ? onSkip : undefined;
+  const dismiss = skip ?? onCancel;
 
   useEffect(() => {
     if (!open) return;
@@ -39,7 +47,7 @@ export function XeroReauthDialog({ open, clientName, engagementStatus, onReautho
     const finishIfApproved = () => {
       if (finished.current || getXeroConnectionState(clientName) !== "connected") return;
       finished.current = true;
-      onReauthorized();
+      onReauthorizedRef.current();
     };
     window.addEventListener(XERO_PERMISSIONS_EVENT, finishIfApproved);
     // A popup can't tell us it was closed, so check on it
@@ -53,7 +61,7 @@ export function XeroReauthDialog({ open, clientName, engagementStatus, onReautho
       window.removeEventListener(XERO_PERMISSIONS_EVENT, finishIfApproved);
       if (timer) window.clearInterval(timer);
     };
-  }, [open, clientName, popup, onReauthorized]);
+  }, [open, clientName, popup]);
 
   const reauthorize = () => {
     setNotCompleted(false);
@@ -63,8 +71,13 @@ export function XeroReauthDialog({ open, clientName, engagementStatus, onReautho
   return (
     <Dialog open={open} onOpenChange={next => { if (!next) dismiss(); }}>
       <DialogContent
-        overlayClassName="bg-gray-500/60"
-        className="flex flex-col items-center gap-0 rounded-[10px] px-8 pb-8 pt-10 text-center focus:outline-none sm:max-w-[480px] sm:rounded-[10px]"
+        container={container}
+        // Above everything it can be opened from, such as Luka's workspace picker
+        overlayClassName={cn("z-[130] bg-gray-500/60", container && "absolute")}
+        className={cn(
+          "z-[130] flex flex-col items-center gap-0 rounded-[10px] px-8 pb-8 pt-10 text-center focus:outline-none sm:max-w-[480px] sm:rounded-[10px]",
+          container && "absolute",
+        )}
         // It opens by itself, so focus the dialog rather than a button that a stray Enter would press
         onOpenAutoFocus={e => {
           e.preventDefault();
@@ -91,7 +104,7 @@ export function XeroReauthDialog({ open, clientName, engagementStatus, onReautho
             )}
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" onClick={dismiss}>{canSkip ? "Skip and view" : "Cancel"}</Button>
+            <Button variant="outline" onClick={dismiss}>{skip ? "Skip and view" : "Cancel"}</Button>
             <Button onClick={reauthorize}>Reauthorize</Button>
           </div>
         </div>
