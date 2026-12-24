@@ -1,9 +1,9 @@
-import { useState, useMemo } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertTriangle, X, Search, Building2, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { XeroReauthDialog } from "@/components/XeroReauthDialog";
+import { XeroReauthContent } from "@/components/XeroReauthContent";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { cn } from "@/lib/utils";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
@@ -27,17 +27,37 @@ const SourceBadge = ({ source }: { source: WorkspaceEngagement["source"] }) => (
 
 const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps) => {
  const [search, setSearch] = useState("");
- // The engagement whose client is being reauthorized; kept while the dialog closes
+ // Second step: the engagement whose client has to reauthorize Xero first. null = the list
  const [reauth, setReauth] = useState<WorkspaceEngagement | null>(null);
- const [reauthOpen, setReauthOpen] = useState(false);
+ const titleId = useId();
+ const descriptionId = useId();
+ const panelRef = useRef<HTMLDivElement>(null);
+ const listRef = useRef<HTMLDivElement>(null);
+ const listScroll = useRef(0);
  useSourceConnectionUpdates();
 
  const needsReauth = (engagement: WorkspaceEngagement) => getXeroConnectionState(engagement.name) === "outdated";
  const choose = (engagement: WorkspaceEngagement) => {
  if (!needsReauth(engagement)) { onSelect(engagement); return; }
+ listScroll.current = listRef.current?.scrollTop ?? 0;
  setReauth(engagement);
- setReauthOpen(true);
  };
+ const backToList = () => setReauth(null);
+
+ // Every opening starts at the top of the list
+ useEffect(() => {
+ if (open) return;
+ setReauth(null);
+ listScroll.current = 0;
+ }, [open]);
+ const wasReauth = useRef(false);
+ useLayoutEffect(() => {
+ if (!open || wasReauth.current === !!reauth) return;
+ wasReauth.current = !!reauth;
+ if (!reauth && listRef.current) listRef.current.scrollTop = listScroll.current;
+ // The button that was pressed is gone, so keep the focus in the dialog
+ panelRef.current?.focus({ preventScroll: true });
+ }, [open, reauth]);
 
  const engagements = useMemo(() => (open ? sourceConnectedEngagements() : []), [open]);
 
@@ -52,9 +72,7 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  }, [engagements, search]);
 
  // On the page itself, so it also covers Luka's left panel
- return (
- <>
- {createPortal(
+ return createPortal(
  <AnimatePresence>
  {open && (
  <>
@@ -73,30 +91,57 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  animate={{ opacity: 1, y: 0, scale: 1 }}
  exit={{ opacity: 0, y: 12, scale: 0.97 }}
  transition={{ type: "spring", stiffness: 320, damping: 28 }}
- className="pointer-events-auto w-full max-w-2xl rounded-2xl bg-white flex flex-col overflow-hidden"
+ ref={panelRef}
+ role="dialog"
+ aria-modal="true"
+ aria-labelledby={titleId}
+ aria-describedby={reauth ? descriptionId : undefined}
+ tabIndex={-1}
+ onKeyDown={(e) => {
+ if (e.key !== "Escape" || !reauth) return;
+ e.preventDefault();
+ backToList();
+ }}
+ className="pointer-events-auto relative w-full max-w-2xl rounded-2xl bg-white flex flex-col overflow-hidden outline-none"
  style={{
  border: "1px solid hsl(220 20% 92%)",
  boxShadow: "0 30px 60px -20px hsl(222 50% 20% / 0.35), 0 12px 24px -12px hsl(222 30% 30% / 0.18)",
  maxHeight: "min(86vh, 820px)",
  }}
  >
- {/* Header */}
- <div className="px-7 pt-7 pb-5 relative">
  <button
  type="button"
  onClick={onClose}
- className="absolute top-5 right-5 w-8 h-8 rounded-md flex items-center justify-center hover:bg-[hsl(220_20%_94%)] transition-colors"
+ className="absolute top-5 right-5 z-10 w-8 h-8 rounded-md flex items-center justify-center hover:bg-[hsl(220_20%_94%)] transition-colors"
  aria-label="Close"
  >
  <X size={20} className="text-muted-foreground" />
  </button>
+ {reauth ? (
+ <div className="mx-auto w-full max-w-[480px] overflow-y-auto px-8 pb-8 pt-10">
+ <XeroReauthContent
+ clientName={reauth.name}
+ onReauthorized={() => {
+ toast.success("Xero connection reauthorized");
+ onSelect(reauth);
+ }}
+ secondaryLabel="Back to engagements"
+ onSecondary={backToList}
+ titleId={titleId}
+ descriptionId={descriptionId}
+ />
+ </div>
+ ) : (
+ <>
+ {/* Header */}
+ <div className="px-7 pt-7 pb-5">
  <div
  className="w-12 h-12 rounded-full flex items-center justify-center mb-4"
  style={{ background: "hsl(207 71% 81%)" }}
  >
  <Building2 size={22} style={{ color: "hsl(220 80% 35%)" }} />
  </div>
- <h2 className="text-xl font-bold leading-tight" style={{ color: "hsl(222 35% 16%)" }}>
+ <h2 id={titleId} className="text-xl font-bold leading-tight" style={{ color: "hsl(222 35% 16%)" }}>
  Add Engagement to Workspace
  </h2>
  <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "hsl(222 15% 52%)" }}>
@@ -123,7 +168,7 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  </div>
 
  {/* List */}
- <div className="px-7 pb-7 pt-2 flex-1 overflow-y-auto">
+ <div ref={listRef} className="px-7 pb-7 pt-2 flex-1 overflow-y-auto">
  <div className="flex flex-col gap-3">
  {filtered.map((eng) => {
  const outdated = needsReauth(eng);
@@ -185,24 +230,14 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  )}
  </div>
  </div>
+ </>
+ )}
  </motion.div>
  </div>
  </>
  )}
  </AnimatePresence>,
  document.body,
- )}
- <XeroReauthDialog
- open={reauthOpen}
- clientName={reauth?.name ?? ""}
- onReauthorized={() => {
- toast.success("Xero connection reauthorized");
- setReauthOpen(false);
- if (reauth) onSelect(reauth);
- }}
- onCancel={() => setReauthOpen(false)}
- />
- </>
  );
 };
 

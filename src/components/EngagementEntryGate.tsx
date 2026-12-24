@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Routes, matchPath, useLocation, useNavigate, type Location } from "react-router-dom";
 import { toast } from "sonner";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
+import { EntryGateOpenContext } from "@/hooks/useEntryGateOpen";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState, isXeroReauthSkipped, skipXeroReauth } from "@/lib/xeroPermissions";
 import { useEngagements } from "@/store/EngagementsContext";
@@ -84,7 +85,7 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
   const page = blocked ? lastPage.current?.location : location;
 
   return (
-    <>
+    <EntryGateOpenContext.Provider value={asking}>
       {/* Always given a location, so the page behind the dialog isn't remounted */}
       {page && <Routes location={page}>{children}</Routes>}
       <XeroReauthDialog
@@ -98,6 +99,6 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
           enter();
         }}
       />
-    </>
+    </EntryGateOpenContext.Provider>
   );
 }

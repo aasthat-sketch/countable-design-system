@@ -2,7 +2,7 @@
 
 .luka-alive .lc .lc-box { display: flex; flex-direction: column; }
 .luka-alive .lc .lc-input { transition: opacity 0.18s var(--la-ease); }
-.luka-alive .lc .lc-box.is-busy .lc-input { opacity: 0.55; }
+.luka-alive .lc .lc-box:is(.is-busy, .is-disabled) .lc-input { opacity: 0.55; }
 
 /* Controls row: Attach + context left; Enhance, Mic, Send right; all centred */
 .luka-alive .lc .lc-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
