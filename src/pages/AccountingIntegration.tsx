@@ -28,8 +28,6 @@ const PROVIDER_TEXT: Record<AccountingProvider, string> = {
   sage: "text-[#00811F] dark:text-[#00D639]",
 };
 
-const navyButton = "bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:bg-primary";
-
 function ProviderLogo({ provider }: { provider: AccountingProvider }) {
   // The platform shows Sage as a black "S" tile rather than its wordmark
   if (provider === "sage") {
@@ -189,7 +187,7 @@ export default function AccountingIntegration() {
         </div>
 
         <div className="mt-auto flex justify-end p-6">
-          <Button className={navyButton} onClick={closeWindow}>Close</Button>
+          <Button onClick={closeWindow}>Close</Button>
         </div>
       </main>
 
@@ -218,7 +216,7 @@ export default function AccountingIntegration() {
           <p className="text-sm">Please verify or disconnect source.</p>
           <div className="grid grid-cols-2 gap-3">
             <Button variant="destructive" onClick={disconnect}><Link2 aria-hidden="true" />Disconnect from Source</Button>
-            <Button className={navyButton} onClick={verifyEntity}><Link2 aria-hidden="true" />Verify Entity</Button>
+            <Button onClick={verifyEntity}><Link2 aria-hidden="true" />Verify Entity</Button>
           </div>
         </AlertDialogContent>
       </AlertDialog>
