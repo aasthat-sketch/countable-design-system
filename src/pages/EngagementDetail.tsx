@@ -2635,7 +2635,6 @@ export default function EngagementDetail() {
  window.open(
  `${import.meta.env.BASE_URL}engagements/${engagementId}/workbook`,
  "_blank",
- "noopener,noreferrer",
  )
  : undefined
  }

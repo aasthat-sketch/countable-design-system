@@ -28,7 +28,7 @@ export function findIntegrationClient(idOrName: string) {
     ?? clients.find(c => [c.entityName, c.legalEntityName].some(n => n && normalize(n) === name));
 }
 
-/** Open the platform's accounting-integration window, on Xero's consent page when re-authorizing. */
+/** Open the platform's accounting-integration window, on Xero's consent page when re-authorizing. Returns null when the browser blocks it. */
 export function openAccountingIntegration(idOrName: string, { reauth = false } = {}) {
   const params = new URLSearchParams({ client: findIntegrationClient(idOrName)?.id ?? idOrName });
   if (reauth) params.set("reauth", "true");
@@ -38,4 +38,5 @@ export function openAccountingIntegration(idOrName: string, { reauth = false } =
   const popup = window.open(`${import.meta.env.BASE_URL}${path}?${params}`, "countable-integration", "width=1020,height=700");
   if (popup) popup.focus();
   else toast.error("Allow pop-ups for this site to manage the accounting connection");
+  return popup;
 }
