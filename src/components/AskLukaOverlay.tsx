@@ -4561,14 +4561,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (!selectedEngagement) return null;
  const st = lukaSourceStatus(selectedEngagement.client, selectedEngagement.id, isXero ? "xero" : isQBO ? "quickbooks" : null);
  const name = st === "xero" ? "Xero" : st === "quickbooks" ? "QuickBooks" : "";
- const outdated = st === "xero" && getXeroConnectionState(selectedEngagement.client) === "outdated";
- const label = outdated ? "Xero needs reauthorization" : name ? `Connected to ${name}` : st === "csv" ? "Trial balance from CSV upload only" : "No accounting data yet";
+ const xeroState = st === "xero" ? getXeroConnectionState(selectedEngagement.client) : null;
+ const outdated = xeroState === "outdated";
+ const broken = xeroState === "broken";
+ const label = outdated ? "Xero needs reauthorization" : broken ? "Xero connection broken" : name ? `Connected to ${name}` : st === "csv" ? "Trial balance from CSV upload only" : "No accounting data yet";
  return (
  <Tooltip>
  <TooltipTrigger asChild>
  <span className={cn("la-src", `is-${st}`)} tabIndex={0} aria-label={`Source: ${label}`}>
  {name ? <img src={st === "xero" ? xeroIcon : quickbooksIcon} alt="" /> : st === "csv" ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <Database size={16} strokeWidth={1.5} aria-hidden="true" />}
- <span className={cn("la-src-txt", outdated && "text-amber-700")}>{outdated ? "Needs reauthorization" : name ? "Connected" : st === "csv" ? "CSV only" : "No data"}</span>
+ <span className={cn("la-src-txt", outdated && "text-amber-700", broken && "text-destructive")}>{outdated ? "Needs reauthorization" : broken ? "Connection broken" : name ? "Connected" : st === "csv" ? "CSV only" : "No data"}</span>
  </span>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
