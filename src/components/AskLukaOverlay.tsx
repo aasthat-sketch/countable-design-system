@@ -213,10 +213,11 @@ type SelectedEngagement = { client: string; id: string; yearEnd: string; status:
 /** The client whose Xero connection has to be reauthorized before Luka goes on. */
 interface XeroGate {
  clientName: string;
- /** Set when choosing an engagement brought this up: Cancel goes back to `previous`. */
- chosen?: { id: string; previous: SelectedEngagement };
+ /** Set when choosing an engagement brought this up. Leaving without an answer goes back to `previous`. */
+ chosen?: { previous: SelectedEngagement };
+ /** The engagement selected while this is asked: selecting another takes it away. null = whichever is selected. */
+ whileSelected: string | undefined | null;
  onApproved?: () => void;
- onCancel?: () => void;
 }
 type ThreadItem = { id: string; name: string; eng: string; status?: ThreadStatus; createdAt: Date; lastActivityAt: Date };
 
@@ -1978,7 +1979,8 @@ export function AskLukaOverlay({
  setIsFullscreen(true);
  setThreadsSidebarCollapsed(true);
  if (initialWorkspaceEngagement) {
- visitWorkspace(initialWorkspaceEngagement);
+ // Opening Luka also selects the page's engagement, which mustn't take the card away
+ visitWorkspace(initialWorkspaceEngagement, null);
  }
  } else {
  setActiveTab("threads");
@@ -2049,9 +2051,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const xeroCardRef = useRef<HTMLDivElement>(null);
  const xeroTitleId = useId();
  /** Asks to reauthorize when the engagement needs it, and returns true: the caller stops there. */
- const stopForXero = (eng: { id: string; client: string } | null, then: Omit<XeroGate, "clientName"> = {}) => {
+ const stopForXero = (eng: { id: string; client: string } | null, then: Partial<XeroGate> = {}) => {
  if (!eng?.id || getXeroConnectionState(eng.client) !== "outdated") return false;
- setXeroGate({ clientName: eng.client, ...then });
+ setXeroGate({ whileSelected: settledEngagement?.id, ...then, clientName: eng.client });
  return true;
  };
  const focusSoon = (el: () => HTMLElement | null) => window.setTimeout(() => el()?.focus(), 0);
@@ -2064,33 +2066,32 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const leaveXeroGateRef = useRef(leaveXeroGate);
  leaveXeroGateRef.current = leaveXeroGate;
  useEffect(() => { if (!open) leaveXeroGateRef.current(); }, [open]);
- // The card belongs to the engagement that was chosen: choosing something else takes it away
  useEffect(() => {
- setXeroGate((g) => (g?.chosen && g.chosen.id !== selectedEngagement?.id ? null : g));
+ setXeroGate((g) => (g && g.whileSelected !== null && g.whileSelected !== selectedEngagement?.id ? null : g));
  }, [selectedEngagement?.id]);
  useEffect(() => {
  if (!xeroGate) return;
  xeroCardRef.current?.focus({ preventScroll: true });
  xeroCardRef.current?.scrollIntoView({ block: "nearest" });
  }, [xeroGate]);
- // What Cancel goes back to: never an engagement that is itself waiting for an answer
+ // What leaving the card goes back to: never an engagement that is itself waiting for an answer
  const settledEngagement = xeroGate?.chosen ? xeroGate.chosen.previous : selectedEngagement;
- /** Returns true when the card came up instead. `previous`: what Cancel goes back to, when the choice took more than one step. */
+ /** Returns true when the card came up instead. `previous`: what leaving the card goes back to, when the choice took more than one step. */
  const chooseEngagement = (eng: NonNullable<typeof selectedEngagement>, previous: typeof selectedEngagement = settledEngagement) => {
  setSelectedEngagement(eng);
  const stopped = stopForXero(eng, {
- chosen: { id: eng.id, previous },
+ chosen: { previous },
+ whileSelected: eng.id,
  onApproved: () => focusSoon(() => inputRef.current),
- onCancel: () => focusSoon(() => crumbClientRef.current),
  });
  if (!stopped) setXeroGate(null);
  return stopped;
  };
  /** Opens a listed workspace in Workspaces. The one already open isn't asked about again. */
- const visitWorkspace = (workspace: WorkspaceEngagement) => {
+ const visitWorkspace = (workspace: WorkspaceEngagement, whileSelected: XeroGate["whileSelected"] = settledEngagement?.id) => {
  const enter = () => { setXeroGate(null); switchTab("workspace"); openWorkspace(workspace); };
  leaveXeroGate();
- if (workspace.code === workspaceEngagement?.code || !stopForXero({ id: workspace.code, client: workspace.name }, { onApproved: enter })) enter();
+ if (workspace.code === workspaceEngagement?.code || !stopForXero({ id: workspace.code, client: workspace.name }, { onApproved: enter, whileSelected })) enter();
  };
  const xeroCard = xeroGate && (
  <div
@@ -2106,11 +2107,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  toast.success("Xero connection reauthorized");
  setXeroGate(null);
  xeroGate.onApproved?.();
- }}
- secondaryLabel="Cancel"
- onSecondary={() => {
- leaveXeroGate();
- xeroGate.onCancel?.();
  }}
  titleId={xeroTitleId}
  />
@@ -2984,8 +2980,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  // The open thread's engagement, or the selected one for a new thread. The draft stays in the message box
  const stopSendForXero = () =>  {
  if (xeroGate) return true;
- const focusInput = () => focusSoon(() => inputRef.current);
- return stopForXero(railThread ? { id: railThread.eng, client: clientOfEng(railThread.eng) } : selectedEngagement, { onApproved: focusInput, onCancel: focusInput });
+ return stopForXero(railThread ? { id: railThread.eng, client: clientOfEng(railThread.eng) } : selectedEngagement, { onApproved: () => focusSoon(() => inputRef.current) });
  };
  const sendDemo = () => {
  const text = inputValue.trim();
@@ -4731,7 +4726,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  pinned={workspaces.pinned}
  recents={workspaces.recents}
  activeCode={workspaceEngagement?.code}
- onOpen={visitWorkspace}
+ onOpen={(workspace) => visitWorkspace(workspace)}
  onNewWorkspace={newWorkspace}
  onTogglePin={workspaces.togglePin}
  onDelete={(code) => {

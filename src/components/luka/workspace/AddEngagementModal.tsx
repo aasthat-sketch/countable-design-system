@@ -125,8 +125,7 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  toast.success("Xero connection reauthorized");
  onSelect(reauth);
  }}
- secondaryLabel="Back to engagements"
- onSecondary={backToList}
+ secondary={{ label: "Back to engagements", onClick: backToList }}
  titleId={titleId}
  descriptionId={descriptionId}
  />

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ElementType } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
+import { cn } from "@/lib/utils";
 import { XERO_PERMISSIONS_EVENT, getXeroConnectionState } from "@/lib/xeroPermissions";
 
 const POPUP_CHECK_MS = 300;
@@ -10,9 +11,8 @@ interface XeroReauthContentProps {
   clientName: string;
   /** The client's connection was reauthorized, in the popup or in another tab. The parent takes this away. */
   onReauthorized: () => void;
-  /** The other way out, such as "Cancel". */
-  secondaryLabel: string;
-  onSecondary: () => void;
+  /** Another way to go, such as "Skip and view". Reauthorizing is required, so most places have none. */
+  secondary?: { label: string; onClick: () => void };
   /** Ids for the parent's aria-labelledby and aria-describedby. */
   titleId?: string;
   descriptionId?: string;
@@ -23,7 +23,7 @@ interface XeroReauthContentProps {
 
 /** Asks to reauthorize a client's outdated Xero connection. Goes in a dialog, a dialog step or an inline card. */
 export function XeroReauthContent({
-  clientName, onReauthorized, secondaryLabel, onSecondary, titleId, descriptionId, Title = "h2", Description = "p",
+  clientName, onReauthorized, secondary, titleId, descriptionId, Title = "h2", Description = "p",
 }: XeroReauthContentProps) {
   const [popup, setPopup] = useState<Window | null>(null);
   const [notCompleted, setNotCompleted] = useState(false);
@@ -83,8 +83,8 @@ export function XeroReauthContent({
             <p className="mb-3 text-xs text-amber-700 dark:text-amber-400">Reauthorization wasn't completed. Try again when you're ready.</p>
           )}
         </div>
-        <div className="grid grid-cols-2 gap-3">
-          <Button type="button" variant="outline" onClick={onSecondary}>{secondaryLabel}</Button>
+        <div className={cn("grid gap-3", secondary && "grid-cols-2")}>
+          {secondary && <Button type="button" variant="outline" onClick={secondary.onClick}>{secondary.label}</Button>}
           <Button type="button" onClick={reauthorize}>Reauthorize</Button>
         </div>
       </div>

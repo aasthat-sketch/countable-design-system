@@ -93,7 +93,7 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
         clientName={entry?.clientName ?? ""}
         engagementStatus={entry?.status ?? ""}
         onReauthorized={handleReauthorized}
-        onCancel={() => setAsking(false)}
+        onClose={() => setAsking(false)}
         onSkip={() => {
           if (entry) skipXeroReauth(entry.engagementId);
           enter();
