@@ -1,4 +1,5 @@
 import { getClientSourceIntegration, isClientSourceBroken } from "@/lib/clientSource";
+import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import { readJsonFromLocalStorage, removeLocalStorageKey, writeJsonToLocalStorage } from "@/lib/safeJson";
 
 /**
@@ -8,6 +9,8 @@ import { readJsonFromLocalStorage, removeLocalStorageKey, writeJsonToLocalStorag
  */
 
 const STORAGE_KEY = "xero-permissions-updated";
+/** Users who marked the dashboard notice as done. */
+const NOTICE_DONE_KEY = "xero-reauth-notice-done";
 const RESET_PARAM = "xero-reset";
 
 /** none = not connected to Xero; outdated = connected without the new permissions; broken = has to be authorized again. */
@@ -26,11 +29,12 @@ const normalize = (name: string) => (name || "").trim().toLowerCase();
 
 let resetDone = false;
 
-/** Demo reset: ?xero-reset clears the list once per page load, so later approvals stick. */
+/** Demo reset: ?xero-reset clears the list and the dashboard notice's "done" once per page load, so later approvals stick. */
 function resetIfRequested() {
   if (resetDone || !new URLSearchParams(window.location.search).has(RESET_PARAM)) return;
   resetDone = true;
   removeLocalStorageKey(STORAGE_KEY);
+  removeLocalStorageKey(NOTICE_DONE_KEY);
 }
 
 // Also run on load, before a route redirect can drop the query string.
@@ -82,6 +86,19 @@ export function markXeroPermissionsUpdated(...clientNames: string[]) {
   const updatedAt = new Date().toISOString();
   writeJsonToLocalStorage(STORAGE_KEY, { ...readUpdatedClients(), ...Object.fromEntries(names.map(name => [name, updatedAt])) });
   window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
+}
+
+function readNoticeDoneUsers(): string[] {
+  const stored = readJsonFromLocalStorage<unknown>(NOTICE_DONE_KEY, []);
+  return Array.isArray(stored) ? stored.filter((user): user is string => typeof user === "string") : [];
+}
+
+/** True when the signed-in user marked the dashboard notice as done. */
+export const isXeroNoticeDone = () => readNoticeDoneUsers().includes(DEMO_USER_INITIALS);
+
+/** Hide the dashboard notice for good, for the signed-in user only. */
+export function markXeroNoticeDone() {
+  if (!isXeroNoticeDone()) writeJsonToLocalStorage(NOTICE_DONE_KEY, [...readNoticeDoneUsers(), DEMO_USER_INITIALS]);
 }
 
 // Another window (e.g. the connection popup) changed the list: tell this window's listeners too.
