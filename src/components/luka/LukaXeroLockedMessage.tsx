@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+
 /** Luka's reply when the engagement's client has to reauthorize Xero first (see getXeroConnectionState). */
 export function LukaXeroLockedMessage({ clientName, onGoToEngagement }: { clientName: string; onGoToEngagement: () => void }) {
   return (
@@ -8,7 +10,7 @@ export function LukaXeroLockedMessage({ clientName, onGoToEngagement }: { client
           <p>
             Xero needs to be reauthorized for {clientName} before I can work on this engagement. Open the engagement and click Reauthorize.
           </p>
-          <button type="button" className="la-opt-btn is-primary" onClick={onGoToEngagement}>Go to engagement</button>
+          <Button type="button" onClick={onGoToEngagement}>Go to engagement</Button>
         </div>
       </div>
     </div>

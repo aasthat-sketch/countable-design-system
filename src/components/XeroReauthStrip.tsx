@@ -13,13 +13,7 @@ export function XeroReauthStrip({ clientName, className }: { clientName: string;
         title="Reauthorize your Xero connection"
         description="Permissions in Xero have changed. To keep this connection active and continue pulling your data, Countable needs you to reauthorize it."
         action={
-          <Button
-            size="sm"
-            className="bg-primary text-primary-foreground hover:bg-primary/90 active:bg-primary/80 focus-visible:bg-primary"
-            onClick={() => openAccountingIntegration(clientName, { reauth: true })}
-          >
-            Reauthorize
-          </Button>
+          <Button onClick={() => openAccountingIntegration(clientName, { reauth: true })}>Reauthorize</Button>
         }
       />
     </div>
