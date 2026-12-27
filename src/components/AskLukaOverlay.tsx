@@ -3570,9 +3570,24 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const onRailPointerLeave = () => {
  pointerInRail.current = false;
- if (railPeek) closeRailPeek();
- else if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
+ // Always schedule the close: the open timer may have just fired, with railPeek still false in this render
+ closeRailPeek();
  };
+
+ // Opening swaps the button under the pointer, and a removed element sends no leave event, so a pointer
+ // that left right then is caught on its next move. Menus opened from the rail still count as inside.
+ useEffect(() => {
+ if (!railCollapsed) return;
+ const onMove = (e: PointerEvent) => {
+ const t = e.target;
+ if (!pointerInRail.current || !(t instanceof Element) || railRef.current?.contains(t)) return;
+ if (t.closest('[role="menu"], [data-radix-popper-content-wrapper]')) return;
+ pointerInRail.current = false;
+ closeRailPeek();
+ };
+ window.addEventListener("pointermove", onMove);
+ return () => window.removeEventListener("pointermove", onMove);
+ }, [railCollapsed, closeRailPeek]);
 
  // Escape closes the peek
  useEffect(() => {
