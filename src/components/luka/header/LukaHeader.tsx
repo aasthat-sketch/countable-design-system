@@ -7,6 +7,7 @@ import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/luka/LukaTooltip";
 import type { LukaMode } from "@/components/luka/LukaPanelTop";
+import { sourceLabel, type ClientSourceIntegration } from "@/lib/clientSource";
 import { cn } from "@/lib/utils";
 import { LukaTeamButton } from "./LukaTeamButton";
 
@@ -14,9 +15,10 @@ export interface LukaHeaderEngagement {
   client: string;
   /** Empty when only a client is chosen */
   id: string;
-  /** Type and year end, for the ID's tooltip */
+  /** Type and year end */
   detail?: string;
-  source?: "xero" | "quickbooks" | null;
+  /** null = CSV */
+  source?: ClientSourceIntegration;
   /** Set when the connection needs attention */
   sourceIssue?: "outdated" | "broken" | null;
 }
@@ -28,7 +30,7 @@ interface ChipAction {
 }
 
 interface LukaHeaderProps {
-  /** Integration, team and credits show in Workspaces only */
+  /** Workspaces shows chips (client, ID), the integration, team and credits. Threads shows plain text: client, type and year end, source */
   mode: LukaMode;
   panelOpen: boolean;
   onClosePanel: () => void;
@@ -72,7 +74,7 @@ const IconButton = ({ label, onClick, children }: { label: string; onClick: () =
 
 interface ChipProps {
   className?: string;
-  icon: ReactNode;
+  icon?: ReactNode;
   text: string;
   /** Spoken before the text, e.g. "Client" */
   name?: string;
@@ -93,6 +95,23 @@ function Chip({ className, icon, text, name, tip, action }: ChipProps) {
     <Tooltip>
       <TooltipTrigger asChild>{chip}</TooltipTrigger>
       <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{tip}</p></TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** The data source in words, e.g. "Xero · Connected". Its logo stands in on narrow widths; CSV has nothing to connect. */
+function SourceText({ source, issue }: { source: ClientSourceIntegration; issue?: "outdated" | "broken" | null }) {
+  const icon = (source === "xero" || source === "quickbooks") && PROVIDER[source].icon;
+  const label = source ? `${sourceLabel(source)} · ${issue ? ISSUE[issue] : "Connected"}` : sourceLabel(source);
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className={cn("la-hdr-src is-text", icon && "has-icon", issue && `is-${issue}`)} role="img" aria-label={`Data source: ${label}`} tabIndex={0}>
+          {icon && <img className="la-hdr-src-icon" src={icon} alt="" />}
+          <span className="la-hdr-src-txt">{label}</span>
+        </span>
+      </TooltipTrigger>
+      <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
     </Tooltip>
   );
 }
@@ -130,15 +149,16 @@ const Credits = () => {
   );
 };
 
-/** Luka's header: one row, shared by Threads and Workspaces. Workspaces adds the integration, team and credits. */
+/** Luka's header: one row, shared by Threads and Workspaces. */
 export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, onClient, onEngagement, picker, pickerRef, status, controls }: LukaHeaderProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
 
   const details = mode === "workspace" ? engagement : null;
+  const badge = details?.source === "xero" || details?.source === "quickbooks" ? details.source : null;
 
   // Contents differ in width (names, IDs, provider), so the row is measured rather than given fixed breakpoints
-  const contents = [mode, engagement?.client, engagement?.id, engagement?.source, engagement?.sourceIssue, panelOpen, !!status, !!controls].join("|");
+  const contents = [mode, engagement?.client, engagement?.id, engagement?.detail, engagement?.source, engagement?.sourceIssue, panelOpen, !!status, !!controls].join("|");
   useLayoutEffect(() => {
     const row = rowRef.current;
     const end = endRef.current;
@@ -176,7 +196,13 @@ export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, 
         </Tooltip>
       )}
       <div className="la-hdr-eng" ref={pickerRef}>
-        {engagement ? (
+        {engagement && !details ? (
+          <>
+            <Chip className="is-client is-plain" name="Client" text={engagement.client} tip={engagement.client} action={onClient} />
+            <span className="la-hdr-sep" aria-hidden="true">›</span>
+            <Chip className="is-eng is-plain" name="Engagement" text={engagement.id ? engagement.detail || "Engagement" : "No engagement"} tip={engagement.detail} action={onEngagement} />
+          </>
+        ) : engagement ? (
           <>
             <Chip className="is-client" icon={<FileText size={14} strokeWidth={1.5} aria-hidden="true" />} name="Client" text={engagement.client} tip={engagement.client} action={onClient} />
             <Chip className="is-id" icon={<Inbox size={14} strokeWidth={1.5} aria-hidden="true" />} name="Engagement" text={engagement.id || "No engagement"} tip={[engagement.client, engagement.detail].filter(Boolean).join(" · ")} action={onEngagement} />
@@ -186,7 +212,8 @@ export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, 
         )}
         {picker}
       </div>
-      {details?.source && <SourceBadge source={details.source} issue={details.sourceIssue} />}
+      {badge && <SourceBadge source={badge} issue={details?.sourceIssue} />}
+      {engagement && !details && <SourceText source={engagement.source ?? null} issue={engagement.sourceIssue} />}
       <span className="la-hdr-space" />
       {status}
       {details?.id && <LukaTeamButton clientName={details.client} />}

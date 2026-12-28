@@ -12,7 +12,7 @@ import { XeroReauthContent } from "@/components/XeroReauthContent";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
-import { getClientSourceIntegration } from "@/lib/clientSource";
+import { engagementsData } from "@/data/engagementsData";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion, useIsPresent } from "framer-motion";
 import {
@@ -27,7 +27,9 @@ import { WorkspaceEmptyState } from "@/components/luka/workspace/WorkspaceCycle"
 import { WorkspacePanelList } from "@/components/luka/workspace/WorkspaceSidebar";
 import { LukaDeleteDialog } from "@/components/luka/LukaDeleteDialog";
 import { LukaPanelTop } from "@/components/luka/LukaPanelTop";
-import { LukaHeader, LukaHeaderStatus, type LukaHeaderEngagement } from "@/components/luka/header/LukaHeader";
+import { LukaHeader, LukaHeaderStatus } from "@/components/luka/header/LukaHeader";
+import { EngagementPicker } from "@/components/luka/header/EngagementPicker";
+import { engagementSource, loadPickerEngagements, markEngagementUsed } from "@/components/luka/header/pickerEngagements";
 import { useWorkspaces, type WorkspaceEngagement } from "@/components/luka/workspace/useWorkspaces";
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
 import EngagementWorkspaceShell from "@/components/luka/workspace/EngagementWorkspaceShell";
@@ -2074,9 +2076,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [xeroGate]);
  // What leaving the card goes back to: never an engagement that is itself waiting for an answer
  const settledEngagement = xeroGate?.chosen ? xeroGate.chosen.previous : selectedEngagement;
- /** Returns true when the card came up instead. `previous`: what leaving the card goes back to, when the choice took more than one step. */
- const chooseEngagement = (eng: NonNullable<typeof selectedEngagement>, previous: typeof selectedEngagement = settledEngagement) => {
+ /** Returns true when the card came up instead. */
+ const chooseEngagement = (eng: NonNullable<typeof selectedEngagement>) => {
+ const previous = settledEngagement;
  setSelectedEngagement(eng);
+ markEngagementUsed(eng.id);
  const stopped = stopForXero(eng, {
  chosen: { previous },
  whileSelected: eng.id,
@@ -2110,12 +2114,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  />
  </div>
  );
- // The selection before a client with several engagements was picked; the engagement is picked next
- const beforeClientPick = useRef<typeof selectedEngagement | undefined>(undefined);
- // Frame breadcrumb: which segment's menu is open (client or engagement). An empty id means "Client only"
- const [engMenu, setEngMenu] = useState<"client" | "engagement">("client");
- const crumbClientRef = useRef<HTMLButtonElement>(null);
- const crumbEngRef = useRef<HTMLButtonElement>(null);
+ // The header's client (or "Choose engagement") and engagement; the picker opens under the one clicked
+ const headerClientRef = useRef<HTMLButtonElement>(null);
+ const headerEngRef = useRef<HTMLButtonElement>(null);
+ const [pickerAt, setPickerAt] = useState<"client" | "engagement">("client");
  const engagementTrayRef = useRef<HTMLDivElement>(null);
  const [activeFormCommand, setActiveFormCommand] = useState<FormCommand | null>(null);
  const [formCommandPhase, setFormCommandPhase] = useState<"idle" | "analyzing" | "done" | "scraping" | "preview">("idle");
@@ -2141,7 +2143,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  status: e.status === "New" ? "New" : "Active",
  })),
  [open]);
- // Clients for the top-bar picker: every engagement's client, then platform clients with no engagement yet
+ // Clients for Search: every engagement's client, then platform clients with no engagement yet
  const lukaClients = useMemo(() => {
  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9. ]/g, "").replace(/\b(inc|llc|ltd|corp)\.?/g, "").replace(/\s+/g, " ").trim();
  const same = (a: string, b: string) => { const x = norm(a), y = norm(b); return x === y || x.startsWith(y + " ") || y.startsWith(x + " "); };
@@ -2150,7 +2152,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  loadClients().forEach((c) => { if (c.status !== "Archived" && !names.some((n) => same(n, c.entityName))) names.push(c.entityName); });
  return names;
  }, [ENGAGEMENTS]);
- const engsOfClient = (client: string) => ENGAGEMENTS.filter((e) => e.client === client);
  useEffect(() => {
  if (!showEngagementTray) return;
  const handler = (e: MouseEvent) => {
@@ -2904,7 +2905,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [detailsOpen, setDetailsOpen] = useState(false);
  const chatColRef = useRef<HTMLDivElement>(null);
  const detailsEngId = railThread?.eng || selectedEngagement?.id || null;
- const detailsEng = detailsEngId ? ENGAGEMENTS.find((e) => e.id === detailsEngId) : undefined;
+ const detailsEng = detailsEngId ? ENGAGEMENTS.find((e) => e.id === detailsEngId) ?? loadPickerEngagements().find((e) => e.id === detailsEngId) : undefined;
  const liveCredits = Math.max(1, aiConversation.filter((m) => m.role === "user").length * 2);
  const thisThreadCredits = railThread ? threadCredits(railThread.id) : hasLiveThread ? liveCredits : null;
  const thisEngCredits = detailsEngId
@@ -3370,7 +3371,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  });
  const railFilterBtnRefs = useRef<Partial<Record<RailSec, HTMLButtonElement | null>>>({});
 
- const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? findEngagement(eng, [])?.client ?? "";
+ const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? findEngagement(eng, loadPickerEngagements())?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
  const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -4193,108 +4194,34 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  /* Thread name (click to rename). Frame: shown alone in the header row, with no client, ID or activity line */
  // "Audit (AUD)" → "Audit"
- const engagementTypeLabel = (id: string) => loadEngagements().find((e) => e.id === id)?.type?.replace(/\s*\(.*\)\s*$/, "") ?? "";
+ const engagementTypeLabel = (id: string) => (loadPickerEngagements().find((e) => e.id === id) ?? engagementsData[id])?.type.replace(/\s*\(.*\)\s*$/, "") ?? "";
  // Engagement picker and accounting connection. Frame: in Luka's top bar; LUKA_EXTRAS: in the context row under it
- // Frame: the header's client and engagement chips are the selector.
- // Client → that client's engagements, plus "Client only" (search reaches other clients).
- // Engagement → switch to another engagement of the same client.
+ // Frame: the header's "Choose engagement", client and engagement all open the same picker
  const engagementPicker = () => {
- const sel = selectedEngagement;
- const engs = sel ? engsOfClient(sel.client) : [];
- const isOpen = (k: "client" | "engagement") => showEngagementTray && engMenu === k;
+ const refs = { client: headerClientRef, engagement: headerEngRef };
  const close = (refocus: boolean) => {
- const k = engMenu;
- setShowEngagementTray(false); setEngagementSearch("");
- if (refocus) setTimeout(() => (k === "engagement" && crumbEngRef.current ? crumbEngRef.current : crumbClientRef.current)?.focus(), 0);
+ setShowEngagementTray(false);
+ // Clearing takes the engagement part away: then "Choose engagement" gets the focus
+ if (refocus) focusSoon(() => refs[pickerAt].current ?? headerClientRef.current);
  };
- const toggle = (k: "client" | "engagement") => () => {
- if (isOpen(k)) { close(false); return; }
- beforeClientPick.current = undefined;
- setEngMenu(k); setEngagementSearch(""); setShowEngagementTray(true);
+ const opener = (at: "client" | "engagement") => {
+ const isOpen = showEngagementTray && pickerAt === at;
+ return { ref: refs[at], open: isOpen, onClick: () => { setPickerAt(at); setShowEngagementTray(!isOpen); } };
  };
- const pick = (e: { client: string; id: string; yearEnd: string; status: string }) => { const stopped = chooseEngagement(e, beforeClientPick.current); close(!stopped); };
- const clientLevel = (client: string) => ({ client, id: "", yearEnd: "", status: "Client" });
- // Picking a client: one engagement → selected; several → the engagement menu opens; none → client level ("No engagement")
- const pickClient = (client: string) => {
- const list = engsOfClient(client);
- if (list.length === 1) { pick(list[0]); return; }
- beforeClientPick.current = settledEngagement;
- setSelectedEngagement(clientLevel(client));
- setEngagementSearch("");
- if (list.length > 1) { setEngMenu("engagement"); setShowEngagementTray(true); return; }
- close(true);
- };
- const q = engagementSearch.toLowerCase().trim();
- const found = lukaClients.filter((c) => !q || c.toLowerCase().includes(q));
- const opt = (key: string, current: boolean, icon: React.ReactNode, name: string, sub: string, onClick: () => void, extra?: string) => (
- <button key={key} type="button" role="option" aria-selected={current} className={cn("la-eng-opt", current && "is-current", extra)} onClick={onClick}>
- <span className="la-eng-ic">{icon}</span>
- <span className="la-eng-txt"><span className="la-eng-name">{name}</span>{sub && <span className="la-eng-id">{sub}</span>}</span>
- {current && <Check size={14} strokeWidth={2} className="la-eng-check" />}
- </button>
- );
- const countLabel = (n: number) => (n === 0 ? "No engagements" : n === 1 ? "1 engagement" : `${n} engagements`);
  return {
- client: { onClick: toggle("client"), open: isOpen("client"), ref: crumbClientRef },
- engagement: { onClick: toggle("engagement"), open: isOpen("engagement"), ref: crumbEngRef },
+ client: opener("client"),
+ engagement: opener("engagement"),
  menu: (
  <AnimatePresence>
  {showEngagementTray && (
- <motion.div
- key={`crumb-menu-${engMenu}`}
- className="la-eng-menu la-crumb-menu"
- role="dialog"
- aria-label={engMenu === "client" ? "Choose client" : `Choose engagement for ${sel?.client ?? ""}`}
- {...lukaMenuMotion(reduceMotion)}
- onKeyDown={(e) => {
- if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
- if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
- e.preventDefault();
- const opts = Array.from(e.currentTarget.querySelectorAll<HTMLButtonElement>(".la-eng-opt"));
- const i = opts.indexOf(document.activeElement as HTMLButtonElement);
- const next = e.key === "ArrowDown" ? Math.min(i + 1, opts.length - 1) : i - 1;
- const input = e.currentTarget.querySelector("input") as HTMLInputElement | null;
- if (next < 0) (input ?? opts[0])?.focus();
- else opts[next]?.focus();
- }}
- >
- {engMenu === "client" && (
- <label className="la-eng-search">
- <Search size={14} strokeWidth={1.5} />
- <input
- autoFocus
- value={engagementSearch}
- onChange={(e) => setEngagementSearch(e.target.value)}
- onKeyDown={(e) => { if (e.key === "Enter" && found[0]) { e.preventDefault(); pickClient(found[0]); } }}
- placeholder="Search clients"
- aria-label="Search clients"
+ <EngagementPicker
+ key={pickerAt}
+ anchor={refs[pickerAt]}
+ selectedId={selectedEngagement?.id}
+ onSelect={(e) => close(!chooseEngagement({ client: e.client, id: e.id, yearEnd: e.yearEnd, status: e.status === "New" ? "New" : "Active" }))}
+ onClear={selectedEngagement ? () => { setXeroGate(null); setSelectedEngagement(null); close(true); } : undefined}
+ onClose={() => close(true)}
  />
- </label>
- )}
- <div ref={(list: HTMLDivElement | null) => {
- const el = list?.closest<HTMLElement>(".la-eng-menu");
- if (!el) return;
- // Under its own chip, but never past the header's right edge
- const chip = (engMenu === "engagement" && crumbEngRef.current) || crumbClientRef.current;
- const bar = el.offsetParent;
- if (chip && bar) el.style.left = `${Math.max(8, Math.min(chip.offsetLeft, bar.clientWidth - el.offsetWidth - 8))}px`;
- // The engagement menu has no search box: focus its current (or first) option so arrows, Enter and Esc work
- if (engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus();
- }} role="listbox" aria-label={engMenu === "client" ? "Clients" : `${sel?.client ?? ""} engagements`} className="la-eng-list">
- {engMenu === "client" ? (
- <>
- {found.map((c) => opt(`c-${c}`, sel?.client === c, <Building2 size={14} strokeWidth={1.5} />, c, countLabel(engsOfClient(c).length), () => pickClient(c)))}
- {found.length === 0 && <div className="la-eng-empty">No clients match “{engagementSearch.trim()}”</div>}
- </>
- ) : sel ? (
- <>
- {engs.map((e, i) => opt(`${e.id}-${i}`, sel.id === e.id, <Briefcase size={14} strokeWidth={1.5} />,
- [engagementTypeLabel(e.id) || "Engagement", e.yearEnd].filter(Boolean).join(" · "), e.id, () => pick(e)))}
- {opt("no-eng", !sel.id, <Building2 size={14} strokeWidth={1.5} />, "No engagement", "Work at client level", () => pick(clientLevel(sel.client)))}
- </>
- ) : null}
- </div>
- </motion.div>
  )}
  </AnimatePresence>
  ),
@@ -4416,13 +4343,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  );
  };
- /** The client's accounting connection, as on the Engagements list. Nothing connected = null */
- const engagementSource = (client: string): Pick<LukaHeaderEngagement, "source" | "sourceIssue"> => {
- const found = getClientSourceIntegration(client);
- const source = found === "xero" || found === "quickbooks" ? found : null;
- const state = source === "xero" ? getXeroConnectionState(client) : null;
- return { source, sourceIssue: state === "outdated" || state === "broken" ? state : null };
- };
  const renderConnection = () => {
  const source = selectedEngagement && engagementSource(selectedEngagement.client).source;
  if (!source) return null;
@@ -4433,7 +4353,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const detail = (id: string, yearEnd?: string) => [engagementTypeLabel(id), yearEnd || ENGAGEMENTS.find((e) => e.id === id)?.yearEnd].filter(Boolean).join(" · ") || undefined;
  const chosen = isWorkspace
  ? workspaceEngagement && { client: workspaceEngagement.name, id: workspaceEngagement.code, detail: detail(workspaceEngagement.code), ...engagementSource(workspaceEngagement.name) }
- : selectedEngagement && { client: selectedEngagement.client, id: selectedEngagement.id, detail: detail(selectedEngagement.id, selectedEngagement.yearEnd) };
+ : selectedEngagement && { client: selectedEngagement.client, id: selectedEngagement.id, detail: detail(selectedEngagement.id, selectedEngagement.yearEnd), ...engagementSource(selectedEngagement.client) };
  return (
  <LukaHeader
  mode={isWorkspace ? "workspace" : "threads"}
