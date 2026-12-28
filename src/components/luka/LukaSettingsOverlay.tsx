@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getLukaPrefs, setLukaPrefs, type LukaPrefs } from "@/components/luka/lukaPrefs";
+import { useLukaFeature } from "@/components/luka/featureFlags";
 import { getLukaUsage, fmtCount, plural, LUKA_BILLING_ROUTE } from "@/components/luka/lukaUsage";
 import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
 import { useThemeContext } from "@/contexts/ThemeContext";
@@ -2197,6 +2198,7 @@ const PrefRow = ({ id, title, sub, first, children }: { id: string; title: strin
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
 const DialogGeneralTab = () => {
  const [prefs, update] = usePrefs();
+ const showReadAloud = useLukaFeature("readAloud"); // hidden for now: see featureFlags.ts
  return (
  <div className="space-y-5">
  <Section title="Left panel" description="Chats and workspaces.">
@@ -2219,9 +2221,11 @@ const DialogGeneralTab = () => {
  <PrefRow id="mb-sugg" title="Show suggestions" sub="Next steps after Luka replies.">
  <Toggle labelledBy="mb-sugg" checked={prefs.suggestions} onChange={(suggestions) => update({ suggestions })} />
  </PrefRow>
+ {showReadAloud && (
  <PrefRow id="mb-read" title="Show Read aloud" sub="Show the read aloud button on Luka's replies.">
  <Toggle labelledBy="mb-read" checked={prefs.readAloud} onChange={(readAloud) => update({ readAloud })} />
  </PrefRow>
+ )}
  </Section>
  </div>
  );

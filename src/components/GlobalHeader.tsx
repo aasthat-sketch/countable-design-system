@@ -23,6 +23,7 @@ import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
 import { LukaDevToggles } from "@/components/luka/LukaDevToggles";
 import { getLukaDev, subscribeLukaDev, lukaDevEnabled, getLukaIntroSeen, setLukaIntroSeen, subscribeLukaIntro } from "@/components/luka/lukaDev";
+import { useLukaFeature } from "@/components/luka/featureFlags";
 import { TimeTrackerModal } from "@/components/TimeTrackerModal";
 import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
@@ -41,10 +42,11 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  // Luka button state: off / on (open) / working / needs attention. A dev-only toggle can preview each one.
  const [lukaDev, setLukaDevState] = useState(() => getLukaDev());
  useEffect(() => subscribeLukaDev(setLukaDevState), []);
+ const attentionBadge = useLukaFeature("attentionBadge"); // hidden for now: see featureFlags.ts
  const lukaBtn = (() => {
- const pv = lukaDevEnabled() ? lukaDev.button : "live";
+ const pv = lukaDevEnabled() && (attentionBadge || lukaDev.button !== "attention") ? lukaDev.button : "live";
  if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
- return { on: askLukaOpen, working: lukaWindow.status === "working", attention: lukaWindow.status === "ready" };
+ return { on: askLukaOpen, working: lukaWindow.status === "working", attention: attentionBadge && lukaWindow.status === "ready" };
  })();
  // Top bar "Luka" pill. ⌘J / Ctrl+J opens and closes Luka; a one-time intro sits under it.
  const [introSeen, setIntroSeen] = useState(() => getLukaIntroSeen());

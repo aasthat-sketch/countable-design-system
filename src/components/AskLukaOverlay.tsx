@@ -130,6 +130,7 @@ import {
  type LukaStatus,
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
+import { useLukaFeature } from "@/components/luka/featureFlags";
 import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
 import { getLukaPrefs, subscribeLukaPrefs, panelChatPct } from "@/components/luka/lukaPrefs";
 import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
@@ -971,8 +972,9 @@ const LukaMsgActions = ({ text }: { text: string }) => {
  const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
  useEffect(() => subscribeLukaDev((s) => setShareOn(s.share !== "off")), []);
  // Settings › General › Show Read aloud (off hides the button; the row closes up)
- const [readAloudOn, setReadAloudOn] = useState(() => getLukaPrefs().readAloud);
- useEffect(() => subscribeLukaPrefs((p) => setReadAloudOn(p.readAloud)), []);
+ const [readAloudPref, setReadAloudPref] = useState(() => getLukaPrefs().readAloud);
+ useEffect(() => subscribeLukaPrefs((p) => setReadAloudPref(p.readAloud)), []);
+ const readAloudOn = useLukaFeature("readAloud") && readAloudPref; // hidden for now: see featureFlags.ts
  const rowRef = useRef<HTMLDivElement>(null);
  const fbBtn = useRef<HTMLButtonElement>(null);
  useEffect(() => () => { if (speaking) window.speechSynthesis?.cancel(); }, [speaking]);
@@ -2222,6 +2224,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, []);
 
 
+ const showConnectors = useLukaFeature("connectors"); // hidden for now: see featureFlags.ts
  // Connector definitions - stateful
  const [connectors, setConnectors] = useState([
  { id: "quickbooks", name: "QuickBooks", connected: false, color: "#2CA01C", abbr: "QB" },
@@ -6222,6 +6225,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <button type="button" className="la-menu-row is-two">
  <LukaMenuRowBody icon={<GitBranch />} title="Pull from Repository" sub="Drop previous years files" />
  </button>
+ {showConnectors && (<>
  <div className="la-menu-div" role="presentation" />
  <div className="la-menu-label">
  <span>Available connectors</span>
@@ -6234,6 +6238,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  ))}
  </div>
+ </>)}
  </motion.div>
  )}
  </AnimatePresence>
