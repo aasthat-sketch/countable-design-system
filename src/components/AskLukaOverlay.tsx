@@ -1,7 +1,7 @@
 import { useState, useCallback, useRef, useEffect, useId, useLayoutEffect, useMemo, Fragment, forwardRef } from "react";
 import { setLukaOpen, subscribeLukaConfig } from "@/lib/lukaOpenStore";
 import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
-import { loadEngagements, getEngagementMeta } from "@/store/engagementsStore";
+import { loadEngagements } from "@/store/engagementsStore";
 
 import LukaActivityPanel, { type ActivityEntry } from "@/components/luka/LukaActivityPanel";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
@@ -12,6 +12,7 @@ import { XeroReauthContent } from "@/components/XeroReauthContent";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
+import { getClientSourceIntegration } from "@/lib/clientSource";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import { motion, AnimatePresence, useReducedMotion, useIsPresent } from "framer-motion";
 import {
@@ -23,8 +24,10 @@ import {
 } from "@/components/luka/LukaTooltip";
 import WorkspaceView from "@/components/luka/workspace/WorkspaceView";
 import { WorkspaceEmptyState } from "@/components/luka/workspace/WorkspaceCycle";
-import { WorkspacePanelList, WorkspacePanelTop } from "@/components/luka/workspace/WorkspaceSidebar";
+import { WorkspacePanelList } from "@/components/luka/workspace/WorkspaceSidebar";
 import { LukaDeleteDialog } from "@/components/luka/LukaDeleteDialog";
+import { LukaPanelTop } from "@/components/luka/LukaPanelTop";
+import { LukaHeader, LukaHeaderStatus, type LukaHeaderEngagement } from "@/components/luka/header/LukaHeader";
 import { useWorkspaces, type WorkspaceEngagement } from "@/components/luka/workspace/useWorkspaces";
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
 import EngagementWorkspaceShell from "@/components/luka/workspace/EngagementWorkspaceShell";
@@ -38,7 +41,6 @@ import {
  X,
  Copy,
  Menu,
- Minus,
  Maximize2,
  Minimize2,
  ExternalLink,
@@ -51,7 +53,6 @@ import {
  ArrowUp,
  Briefcase,
  Building2,
- CirclePlus,
  Layers,
  Search,
  ListFilter,
@@ -59,7 +60,6 @@ import {
  PlusCircle,
  Pin,
  ChevronsLeft,
- Database,
  Wand2,
  Loader2,
  CircleDashed,
@@ -91,7 +91,6 @@ import {
  Trash2,
  Bookmark,
  BookmarkCheck,
- PanelRight,
  Lock,
  Bold,
  Italic,
@@ -847,19 +846,6 @@ interface ThreadRowProps {
 
 const STATUS_LABEL: Record<ThreadStatus, string> = { working: "Working", ready: "Ready", "needs-input": "Needs input" };
 
-/* Accounting connection for an engagement: engagement meta, then saved connectors, then demo data */
-const DEMO_CONNECTION: Record<string, "xero" | "quickbooks"> = { "AUD-NPM-Dec312025": "xero", "AUD-SL-Mar312024": "quickbooks" };
-const engagementConnection = (id: string): "xero" | "quickbooks" | null => {
- try {
- const p = getEngagementMeta(id)?.sourceProvider;
- if (p === "xero" || p === "quickbooks") return p;
- const raw = localStorage.getItem(`connectors-${id}`);
- const apps = (raw ? JSON.parse(raw) : []).join(" ").toLowerCase();
- if (apps.includes("xero")) return "xero";
- if (apps.includes("quickbooks") || apps.includes("qbo")) return "quickbooks";
- } catch { /* demo storage only */ }
- return DEMO_CONNECTION[id] ?? null;
-};
 // Inside an engagement page (/engagements/:id) Luka picks that engagement
 const routeEngagementId = () => {
  if (typeof window === "undefined") return null;
@@ -1719,6 +1705,7 @@ const RAIL_W_KEY = "luka-rail-w";
 const RAIL_W_DEFAULT = 280;
 const RAIL_W_MAX = 400;
 const RAIL_W_MIN = 200;
+const HEADER_W_MIN = 360;
 const readRailW = () => { try { const v = Number(sessionStorage.getItem(RAIL_W_KEY)); return v >= RAIL_W_MIN && v <= RAIL_W_MAX ? v : RAIL_W_DEFAULT; } catch { return RAIL_W_DEFAULT; } };
 const writeRailW = (w: number) => { try { sessionStorage.setItem(RAIL_W_KEY, String(Math.round(w))); } catch { /* ignore */ } };
 
@@ -1821,6 +1808,12 @@ export function AskLukaOverlay({
  const workspaces = useWorkspaces();
  const { add: listWorkspace } = workspaces;
  const [workspaceEngagement, setWorkspaceEngagement] = useState<WorkspaceEngagement | null>(null);
+ const [workspaceLocked, setWorkspaceLocked] = useState(false);
+ const onWorkspaceLocked = useCallback((locked: boolean) => {
+ setWorkspaceLocked(locked);
+ // The automation steps are laid out for the expanded window
+ if (locked) setIsFullscreen(true);
+ }, []);
  const openWorkspace = useCallback((workspace: WorkspaceEngagement) => {
  setWorkspaceEngagement(workspace);
  listWorkspace(workspace);
@@ -1987,11 +1980,11 @@ export function AskLukaOverlay({
  // Opening Luka also selects the page's engagement, which mustn't take the card away
  visitWorkspace(initialWorkspaceEngagement, null);
  }
- } else {
+ } else if (!isLukaStandalone()) { // the popped-out window restores its own mode
  setActiveTab("threads");
  // Every open starts at the default size: Side (50%) unless Settings → Default size says Full.
  // Full width otherwise comes only from Luka's own Expand control.
- if (!isLukaStandalone()) setIsFullscreen(getLukaPrefs().size === "full");
+ setIsFullscreen(getLukaPrefs().size === "full");
  }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, [open, initialTab]);
@@ -2019,7 +2012,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [selectedPromptIndex, setSelectedPromptIndex] = useState(0);
  const [activeFlow, setActiveFlow] = useState<string | null>(null);
  const hasLoadedWorkspace = useRef(false);
- const threadsFullscreenRef = useRef(false);
  const inputRef = useRef<HTMLTextAreaElement>(null);
  // Edit on a message: put its text back in the composer, caret at the end
  const editIntoComposer = (text: string) => {
@@ -2124,9 +2116,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const crumbClientRef = useRef<HTMLButtonElement>(null);
  const crumbEngRef = useRef<HTMLButtonElement>(null);
  const engagementTrayRef = useRef<HTMLDivElement>(null);
- // Narrow Luka (< 720px): the client shows as initials; a click expands it, pointer-leave folds it back
- const [crumbExpanded, setCrumbExpanded] = useState(false);
- const crumbFoldTimer = useRef<number | null>(null);
  const [activeFormCommand, setActiveFormCommand] = useState<FormCommand | null>(null);
  const [formCommandPhase, setFormCommandPhase] = useState<"idle" | "analyzing" | "done" | "scraping" | "preview">("idle");
  const [uploadedFile, setUploadedFile] = useState<string | null>(null);
@@ -2161,15 +2150,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  return names;
  }, [ENGAGEMENTS]);
  const engsOfClient = (client: string) => ENGAGEMENTS.filter((e) => e.client === client);
- // Demo source status: the engagement's connection, else the client's; with engagements but no connection → CSV only
- const lukaSourceStatus = (client: string, engId: string, live: "xero" | "quickbooks" | null): "xero" | "quickbooks" | "csv" | "none" => {
- const conn = live ?? (engId ? engagementConnection(engId) : null);
- if (conn) return conn;
- const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9. ]/g, "").replace(/\b(inc|llc|ltd|corp)\.?/g, "").replace(/\s+/g, " ").trim();
- const rec = loadClients().find((c) => { const x = norm(c.entityName), y = norm(client); return x === y || x.startsWith(y + " ") || y.startsWith(x + " "); });
- if (rec?.integration === "xero" || rec?.integration === "quickbooks") return rec.integration;
- return engsOfClient(client).length ? "csv" : "none";
- };
  useEffect(() => {
  if (!showEngagementTray) return;
  const handler = (e: MouseEvent) => {
@@ -2608,6 +2588,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  pinnedThreads,
  recentThreads,
  selectedEngagement,
+ workspaceEngagement,
  activeThreadId,
  activeFlow: activeFlow === "account-reconciliation" || activeFlow === "tax-payable" ? activeFlow : null,
  filePreview: previewView !== "chat" ? filePreview : null,
@@ -2636,7 +2617,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }
  try { tab.opener = null; } catch { /* ignore */ }
  onOpenChange(false);
- }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, activeThreadId, activeFlow, onOpenChange, filePreview, previewView]);
+ }, [activeTab, aiConversation, inputValue, threadSearch, threadsSidebarCollapsed, pinnedThreads, recentThreads, selectedEngagement, workspaceEngagement, activeThreadId, activeFlow, onOpenChange, filePreview, previewView]);
 
  // In a popped-out tab: restore the snapshot once, then drop it from storage and the URL
  useEffect(() => {
@@ -2666,6 +2647,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (Array.isArray(snap.pinnedThreads)) setPinnedThreads(revive(snap.pinnedThreads));
  if (Array.isArray(snap.recentThreads)) setRecentThreads(revive(snap.recentThreads));
  if (snap.selectedEngagement) setSelectedEngagement(snap.selectedEngagement);
+ if (snap.workspaceEngagement) setWorkspaceEngagement(snap.workspaceEngagement);
  if (snap.activeThreadId) setActiveThreadId(snap.activeThreadId);
  if (snap.activeFlow) setActiveFlow(snap.activeFlow);
  // The document panel reopens in the same state (open, collapsed or expanded)
@@ -2722,7 +2704,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail
  : !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))
  : Math.min(lukaAvail, Math.max(LUKA_MIN_W, Math.round(chrome.vw * 0.55)));
- const crumbNarrow = lukaWidth < 720;
+
 
  /* ─── Reopen in the last state and thread (kept across closes, pages and reloads) ─── */
  const LUKA_LAST_KEY = "luka-last-v1";
@@ -2758,7 +2740,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!open || !prefsPending.current || standalone) return;
  prefsPending.current = false;
  const prefs = getLukaPrefs();
- threadsFullscreenRef.current = prefs.size === "full";
  setActiveTab(prefs.mode);
  setIsFullscreen(prefs.mode === "workspace" || prefs.size === "full");
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3231,42 +3212,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  window.setTimeout(() => inputRef.current?.focus(), previewView === "focus" ? 240 : 0);
  };
 
- // Pop-out while previewing: open only the file, as a standalone page in a new tab (demo data)
- const popOutFile = () => {
- if (!filePreview) return;
- const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c] as string));
- const ver = versionText(filePreview, filePreview.version);
- const rows = STATEMENT_ROWS.map((r) => `<tr${r.kind === "balance" ? ' class="b"' : ""}><td>${esc(r.date)}</td><td>${esc(r.desc)}</td><td class="n">${esc(fmtAmount(r.amount))}</td></tr>`).join("");
- const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${esc(filePreview.name)}</title>
-<style>
-:root{color-scheme:light}*{box-sizing:border-box}
-body{margin:0;background:#f8f8fa;color:#1f2328;font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-header{position:sticky;top:0;display:flex;align-items:center;gap:12px;padding:16px 24px;background:#fff;border-bottom:1px solid #ececec}
-.ic{display:grid;place-items:center;width:36px;height:36px;border-radius:8px;background:#f1f1f4;font-size:16px}
-h1{margin:0;font-size:15px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sub{font-size:12.5px;color:#4f545a}
-main{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
-.page{width:100%;max-width:720px;padding:24px 24px 16px;background:#fff;border:1px solid #ececec;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.pt{font-size:16px;font-weight:600}.ps{font-size:12.5px;color:#4f545a;margin:2px 0 16px}
-table{width:100%;border-collapse:collapse}th{height:40px;padding:0 12px;text-align:left;font-weight:500;color:#4f545a;background:#f6f6f8}
-td{padding:12px;border-top:1px solid #ececec}tr.b td{font-weight:600}thead th{position:sticky;top:69px}.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.pager{font-size:12.5px;color:#4f545a}
-table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowrap;font-variant-numeric:tabular-nums}
-</style></head><body>
-<header><span class="ic" aria-hidden="true">&#128196;</span><div style="min-width:0"><h1>${esc(filePreview.name)}</h1>
-<div class="sub">${esc(ver)} · ${esc(filePreview.type)} · ${filePreview.pages} pages · uploaded ${esc(filePreview.uploaded)}</div></div></header>
-<main>${wpGrid ? `<div class="page"><div class="pt">${esc(fpSheet.title)}</div>
-<div class="ps">Sheet 1${wpDirty ? " · includes unsaved changes" : ""}</div>
-<table class="wp"><tbody>${wpGrid.map((row) => `<tr>${row.map((c) => `<td style="${[c.b ? "font-weight:600" : "", c.i ? "font-style:italic" : "", `text-align:${c.align ?? (typeof c.v === "number" ? "right" : "left")}`, c.fill ? `background:${c.fill}` : "", c.border ? "border:1px solid #c9ccd1" : ""].filter(Boolean).join(";")}">${esc(String(wpDisplay(c)))}</td>`).join("")}</tr>`).join("")}</tbody></table></div>` : `<div class="page"><div class="pt">Bank statement: October 2026</div>
-<div class="ps">Northline Precision Manufacturing Inc. · Operating account ••••4821</div>
-<table><thead><tr><th>Date</th><th>Description</th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div>
-<div class="pager">${filePreview.pages} pages</div>`}</main></body></html>`;
- const url = URL.createObjectURL(new Blob([html], { type: "text/html" }));
- const tab = window.open(url, "_blank");
- if (!tab) toast("Allow pop-ups to open the file in a new tab");
- setTimeout(() => URL.revokeObjectURL(url), 60_000);
- };
  useEffect(() => () => { if (previewCloseTimer.current) clearTimeout(previewCloseTimer.current); }, []);
 
  // Drag handle on the file panel's left edge: the panel keeps at least 320px, the chat at least 360px.
@@ -3646,18 +3591,21 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  writeRailPinned(false);
  }, []);
  // Rail resize: the same handle as the file panel's (col-resize, subtle line, error red past the minimum)
+ // Docked in the side window, a wide panel would leave the header no room for the engagement ID and window controls
+ const railMax = Math.min(RAIL_W_MAX, Math.max(RAIL_W_MIN, lukaWidth - HEADER_W_MIN));
+ const railShown = Math.min(railW, railMax);
  const setRailWidth = (w: number) => { setRailW(w); writeRailW(w); };
  const startRailDrag = (e: React.PointerEvent<HTMLDivElement>) => {
  e.preventDefault();
  (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
- const x0 = e.clientX; const w0 = railW;
+ const x0 = e.clientX; const w0 = railShown;
  setRailDragging(true);
  let limit = false;
  const move = (ev: PointerEvent) => {
  const raw = w0 + ev.clientX - x0;
  const over = raw < RAIL_W_MIN;
  if (over !== limit) { limit = over; setRailLimit(over); }
- setRailW(Math.min(RAIL_W_MAX, Math.max(RAIL_W_MIN, raw)));
+ setRailW(Math.min(railMax, Math.max(RAIL_W_MIN, raw)));
  };
  const up = () => {
  setRailDragging(false);
@@ -3674,10 +3622,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  const nudgeRail = (e: React.KeyboardEvent<HTMLDivElement>) => {
  const step = e.shiftKey ? 40 : 10;
- if (e.key === "ArrowLeft") { e.preventDefault(); setRailWidth(Math.max(RAIL_W_MIN, railW - step)); }
- else if (e.key === "ArrowRight") { e.preventDefault(); setRailWidth(Math.min(RAIL_W_MAX, railW + step)); }
+ if (e.key === "ArrowLeft") { e.preventDefault(); setRailWidth(Math.max(RAIL_W_MIN, railShown - step)); }
+ else if (e.key === "ArrowRight") { e.preventDefault(); setRailWidth(Math.min(railMax, railShown + step)); }
  else if (e.key === "Home") { e.preventDefault(); setRailWidth(RAIL_W_MIN); }
- else if (e.key === "End") { e.preventDefault(); setRailWidth(RAIL_W_MAX); }
+ else if (e.key === "End") { e.preventDefault(); setRailWidth(railMax); }
  };
  // The panel toggle on the strip opens and closes the overlay (Pin is what keeps it open)
  const toggleRailPeek = useCallback(() => {
@@ -3922,28 +3870,21 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const renderFootIcons = (strip: boolean) => {
  const tipSide = strip ? "right" : "top";
  return (
- <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label={isWorkspace ? "Settings" : "Settings and usage"}>
+ <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Settings and usage">
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-foot-btn has-label" aria-label="Settings" onClick={(e) => openSettings(undefined, e.currentTarget)}><Settings size={16} strokeWidth={1.5} /><span className="la-foot-txt" aria-hidden="true">Settings</span></button>
  </TooltipTrigger>
  <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Settings</p></TooltipContent>
  </Tooltip>
- {!isWorkspace && renderUsageGaugeB("la-foot-btn la-usage-b has-label", tipSide)}
+ {renderUsageGaugeB("la-foot-btn la-usage-b has-label", tipSide)}
  </div>
  );
  };
  const switchTab = (id: "threads" | "workspace") => {
  if (id !== activeTab) leaveXeroGate();
- setActiveTab((prevTab) => {
- if (id === "workspace" && prevTab !== "workspace") {
- threadsFullscreenRef.current = isFullscreen;
- setIsFullscreen(true);
- } else if (id === "threads" && prevTab === "workspace") {
- setIsFullscreen(threadsFullscreenRef.current);
- }
- return id;
- });
+ // Luka keeps its size, so the header stays where it is
+ setActiveTab(id);
  };
  const MODE_TABS = [
  { id: "threads", label: "Threads", icon: MessagesSquare },
@@ -3956,9 +3897,9 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  searchOpenerRef.current = opener ?? (document.activeElement as HTMLElement | null);
  setSearchOpen(true);
  };
- // ⇧⌘\ / Shift+Ctrl+\ toggles Expand/Restore (frame build; not in Workspaces, where Luka is always expanded)
+ // ⇧⌘\ / Shift+Ctrl+\ toggles Expand/Restore (frame build)
  useEffect(() => {
- if (LUKA_EXTRAS || !open || standalone || activeTab === "workspace") return;
+ if (LUKA_EXTRAS || !open || standalone) return;
  const onKey = (e: KeyboardEvent) => {
  if (!(e.metaKey || e.ctrlKey) || !e.shiftKey || e.altKey || e.code !== "Backslash") return;
  e.preventDefault();
@@ -3966,7 +3907,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  };
  window.addEventListener("keydown", onKey);
  return () => window.removeEventListener("keydown", onKey);
- }, [open, standalone, activeTab, handleFullscreen]);
+ }, [open, standalone, handleFullscreen]);
  // Esc closes a hover-opened menu (focus stays where it was, so the menu's own Esc can't see it)
  useEffect(() => {
  if (!expandMenuOpen) return;
@@ -3975,8 +3916,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  return () => window.removeEventListener("keydown", onKey, true);
  }, [expandMenuOpen]);
  const renderExpandControl = () => {
- const inWs = activeTab === "workspace";
- const label = inWs ? "Expand disabled in workspace" : isFullscreen ? "Restore Luka" : "Expand Luka";
+ const label = isFullscreen ? "Restore Luka" : "Expand Luka";
  return (
  <LukaMenu modal={false} open={expandMenuOpen} onOpenChange={(o) => { clearExpandTimer(); if (o) expandHoverOpened.current = false; setExpandMenuOpen(o); }}>
  <LukaMenuTrigger asChild>
@@ -3985,17 +3925,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  className={cn("la-icon-btn", isFullscreen && "is-on")}
  aria-pressed={isFullscreen}
  aria-label={label}
- aria-keyshortcuts={inWs ? undefined : "Meta+Shift+Backslash Control+Shift+Backslash"}
+ aria-keyshortcuts="Meta+Shift+Backslash Control+Shift+Backslash"
  // Click keeps its job (expand / restore); only hover or ↓ opens the menu
  onPointerDown={(e) => e.preventDefault()}
- onClick={() => { clearExpandTimer(); expandHoverMuted.current = true; setExpandMenuOpen(false); if (!inWs) handleFullscreen(); }}
+ onClick={() => { clearExpandTimer(); expandHoverMuted.current = true; setExpandMenuOpen(false); handleFullscreen(); }}
  onKeyDown={(e) => {
- if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpandMenuOpen(false); if (!inWs) handleFullscreen(); }
+ if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpandMenuOpen(false); handleFullscreen(); }
  }}
  onPointerEnter={expandHoverIn}
  onPointerLeave={() => { expandHoverMuted.current = false; expandHoverOut(); }}
  >
- {isFullscreen ? <Minimize2 size={20} strokeWidth={1.5} /> : <Maximize2 size={20} strokeWidth={1.5} />}
+ {isFullscreen ? <Minimize2 size={18} strokeWidth={1.5} /> : <Maximize2 size={18} strokeWidth={1.5} />}
  </button>
  </LukaMenuTrigger>
  <LukaMenuContent
@@ -4011,7 +3951,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  icon={isFullscreen ? <Minimize2 /> : <Maximize2 />}
  title={isFullscreen ? "Restore" : "Expand"}
  hint={EXPAND_KEY}
- disabled={inWs}
  onSelect={handleFullscreen}
  />
  <LukaMenuSeparator />
@@ -4078,31 +4017,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  threads: "Chat and get work done across engagements",
  workspace: "Autopilot that drives an engagement to completion",
  };
- // Mode switch A: icon-only segmented toggle (Threads | Workspaces), each with its definition as the tooltip
- const renderModeSeg = () => (
- <div className="la-seg2 is-icons" role="tablist" aria-label="Luka mode">
- {MODE_TABS.map(({ id, icon: Icon }) => (
- <Tooltip key={id}>
- <TooltipTrigger asChild>
- <button type="button" role="tab" aria-selected={activeTab === id} aria-label={MODE_SHORT[id]} className={cn("la-seg2-btn", activeTab === id && "is-on")} onClick={() => switchTab(id)}>
- <Icon size={16} strokeWidth={1.5} aria-hidden="true" />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip la-tooltip-wrap"><p>{MODE_SHORT[id]}: {MODE_DEF[id].toLowerCase()}</p></TooltipContent>
- </Tooltip>
- ))}
- </div>
- );
- const renderModeTabs = () => (
- <div className="la-mode-tabs" role="tablist" aria-label="Luka mode">
- {MODE_TABS.map(({ id, icon: Icon }) => (
- <button key={id} type="button" role="tab" aria-selected={activeTab === id} onClick={() => switchTab(id)}>
- <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
- {MODE_SHORT[id]}
- </button>
- ))}
- </div>
- );
  // Mode switch B: one compact selector (current mode name + chevron); the menu gives each mode's definition
  const renderModePick = () => (
  <LukaMenu>
@@ -4118,34 +4032,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ))}
  </LukaMenuContent>
  </LukaMenu>
- );
- // Collapsed: only the active mode's icon; a click opens the sidebar
- const renderModeOne = () => {
- const cur = MODE_TABS.find((m) => m.id === activeTab) ?? MODE_TABS[0];
- const Icon = cur.icon;
- return (
- <div className="la-mode is-strip la-mode-one">
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-mode-btn la-nav-row is-on la-strip-only" aria-label={`${MODE_SHORT[cur.id]}. Open sidebar`} onClick={pinRailOpen}>
- <span className="la-nav-ico" aria-hidden="true"><Icon size={18} strokeWidth={1.5} /></span>
- </button>
- </TooltipTrigger>
- <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{MODE_SHORT[cur.id]}</p></TooltipContent>
- </Tooltip>
- </div>
- );
- };
- // The design system's primary button as a 32×32 icon button, filled with Luka's purple (luka-alive.css)
- const renderNewThreadBtn = () => (
- <Tooltip>
- <TooltipTrigger asChild>
- <Button type="button" variant="default" size="sm" className="la-new-c la-new-i" aria-label="New thread" onClick={handleNewThread}>
- <Plus strokeWidth={1.5} aria-hidden="true" />
- </Button>
- </TooltipTrigger>
- <TooltipContent side="bottom" align="end" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
- </Tooltip>
  );
  // Section filter (Pinned, Recents): filter and sort that section only. Opens to the right of the left panel
  // (8px outside its edge), level with the icon. Shown on hover of the heading row, always while a filter or sort is on.
@@ -4236,26 +4122,18 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </AnimatePresence>
  );
  };
- // Search row: full width under the mode / New thread row, with the shortcut on the right
- const renderSearchRow = () => (
- <button type="button" className="la-search-row" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" onClick={(e) => openSearch(e.currentTarget)}>
- <Search size={18} strokeWidth={1.5} aria-hidden="true" />
- <span className="la-search-row-lbl">Search</span>
- <kbd className="la-kbd" aria-hidden="true">{SEARCH_KEY}</kbd>
- </button>
- );
- // Panel top: [mode control] [New thread] on one row, then search and filter right-aligned, then the search and filter bar.
- // Mode control (dev switch): A = icon-only segmented toggle, B = one selector with a menu
- const renderPanelTop = (where: "rail" | "fly") => (
- <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
- <div className="la-ptop-row">{modeSwitch === "b" ? renderModePick() : renderModeSeg()}{renderNewThreadBtn()}</div>
- {renderSearchRow()}
- </div>
- );
-
- // Workspaces in the same panel: its own top (Search, New Workspace) and list (Pinned, Recents)
- const renderWorkspaceTop = (where: "rail" | "fly") => (
- <WorkspacePanelTop where={where} search={workspaceSearch} onSearch={setWorkspaceSearch} searchRef={railSearchRef} onNewWorkspace={newWorkspace} />
+ // Panel top, the same in both modes. Dev switch B swaps the icon switch for one selector with a menu
+ const renderPanelTop = (where: "rail" | "fly" | "strip") => (
+ <LukaPanelTop
+ where={where}
+ mode={activeTab === "workspace" ? "workspace" : "threads"}
+ onMode={switchTab}
+ onNew={isWorkspace ? newWorkspace : handleNewThread}
+ searchKey={SEARCH_KEY}
+ onSearch={isWorkspace ? focusRailSearch : openSearch}
+ filter={isWorkspace ? { value: workspaceSearch, onChange: setWorkspaceSearch, inputRef: railSearchRef } : undefined}
+ switchOverride={modeSwitch === "b" ? renderModePick() : undefined}
+ />
  );
  const renderWorkspaceList = () => (
  <WorkspacePanelList
@@ -4268,17 +4146,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onDelete={(workspace, row) => { delRowRef.current = row; setWorkspaceDelTarget(workspace); }}
  />
  );
- const renderStripIcon = (label: string, icon: React.ReactNode, onClick: () => void, extra?: string) => (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className={cn("la-fly-row la-strip-only", extra)} aria-label={label} onClick={onClick}>
- <span className="la-fly-ico">{icon}</span>
- </button>
- </TooltipTrigger>
- <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
- </Tooltip>
- );
-
  const renderModeSwitch = (where: "rail" | "strip") => (
  <div className={cn("la-mode", `is-${where}`, `is-${switchVariant.toLowerCase()}`)} role="tablist" aria-label="Luka mode">
  {MODE_TABS.map(({ id, label, icon: Icon }) => {
@@ -4327,24 +4194,19 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  // "Audit (AUD)" → "Audit"
  const engagementTypeLabel = (id: string) => loadEngagements().find((e) => e.id === id)?.type?.replace(/\s*\(.*\)\s*$/, "") ?? "";
  // Engagement picker and accounting connection. Frame: in Luka's top bar; LUKA_EXTRAS: in the context row under it
- // Frame: the Client › Engagement breadcrumb is the selector.
+ // Frame: the header's client and engagement chips are the selector.
  // Client → that client's engagements, plus "Client only" (search reaches other clients).
  // Engagement → switch to another engagement of the same client.
- const renderEngagementCrumb = () => {
+ const engagementPicker = () => {
  const sel = selectedEngagement;
  const engs = sel ? engsOfClient(sel.client) : [];
- const engLabel = sel?.id ? [engagementTypeLabel(sel.id), sel.yearEnd].filter(Boolean).join(" · ") : "No engagement";
  const isOpen = (k: "client" | "engagement") => showEngagementTray && engMenu === k;
- const wrap = engagementTrayRef.current;
  const close = (refocus: boolean) => {
  const k = engMenu;
  setShowEngagementTray(false); setEngagementSearch("");
  if (refocus) setTimeout(() => (k === "engagement" && crumbEngRef.current ? crumbEngRef.current : crumbClientRef.current)?.focus(), 0);
- // Narrow: folds back to initials once the menu closes with the pointer and focus elsewhere
- else if (wrap && !wrap.matches(":hover")) setTimeout(() => { if (!wrap.contains(document.activeElement)) setCrumbExpanded(false); }, 0);
  };
- const toggle = (k: "client" | "engagement") => (ev: React.MouseEvent) => {
- ev.stopPropagation();
+ const toggle = (k: "client" | "engagement") => () => {
  if (isOpen(k)) { close(false); return; }
  beforeClientPick.current = undefined;
  setEngMenu(k); setEngagementSearch(""); setShowEngagementTray(true);
@@ -4371,72 +4233,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  );
  const countLabel = (n: number) => (n === 0 ? "No engagements" : n === 1 ? "1 engagement" : `${n} engagements`);
- const narrowFolded = crumbNarrow && !crumbExpanded && !!sel;
- const initials = sel ? sel.client.split(/\s+/).map((w) => w.match(/[\p{L}\p{N}]/u)?.[0] ?? "").filter(Boolean).slice(0, 2).join("").toUpperCase() : "";
- return (
- <div
- className={cn("la-eng la-crumb", narrowFolded && "is-folded")}
- ref={engagementTrayRef}
- onPointerEnter={() => { if (crumbFoldTimer.current) window.clearTimeout(crumbFoldTimer.current); }}
- onPointerLeave={() => {
- if (!crumbNarrow || !crumbExpanded || showEngagementTray) return;
- crumbFoldTimer.current = window.setTimeout(() => { if (!engagementTrayRef.current?.contains(document.activeElement)) setCrumbExpanded(false); }, 300);
- }}
- onBlur={(e) => { if (crumbNarrow && !showEngagementTray && !e.currentTarget.contains(e.relatedTarget as Node | null) && !e.currentTarget.matches(":hover")) setCrumbExpanded(false); }}
- >
- {narrowFolded ? (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-crumb-initials" aria-label={`Client: ${sel!.client}. Show client and engagement`}
- onClick={() => { setCrumbExpanded(true); setTimeout(() => crumbClientRef.current?.focus(), 0); }}>
- {initials}
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel!.client}</p></TooltipContent>
- </Tooltip>
- ) : (
- <div className={cn("la-eng-pick la-crumb-pill", !sel && "is-empty")} role="group" aria-label="Client and engagement">
- <Tooltip>
- <TooltipTrigger asChild>
- <button ref={crumbClientRef} type="button" className="la-crumb-seg is-client" onClick={toggle("client")}
- aria-haspopup="dialog" aria-expanded={isOpen("client")}
- aria-label={sel ? `Client: ${sel.client}, change client` : "Choose client"}
- onKeyDown={(e) => { if (e.key === "Escape" && isOpen("client")) { e.stopPropagation(); close(true); } }}>
- <span className="la-eng-pick-name">{sel?.client ?? "Choose client"}</span>
- <ChevronDown size={14} strokeWidth={1.5} className={cn("la-crumb-chev", sel && "is-narrow-only")} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel?.client ?? "Choose client"}</p></TooltipContent>
- </Tooltip>
- {sel && (
- <>
- <span className="la-eng-sep" aria-hidden="true">›</span>
- <Tooltip>
- <TooltipTrigger asChild>
- <button ref={crumbEngRef} type="button" className={cn("la-crumb-seg is-eng", !sel.id && "is-none")} onClick={toggle("engagement")}
- aria-haspopup="dialog" aria-expanded={isOpen("engagement")}
- aria-label={!sel.id ? "No engagement, choose an engagement" : `Engagement: ${engagementTypeLabel(sel.id)}, year end ${sel.yearEnd}, switch engagement`}
- onKeyDown={(e) => { if (e.key === "Escape" && isOpen("engagement")) { e.stopPropagation(); close(true); } }}>
- <span className="la-eng-pick-ye">{engLabel}</span>
- <ChevronDown size={14} strokeWidth={1.5} className="la-crumb-chev" />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" align="start" sideOffset={6} className="la-tooltip"><p>{sel.id || "Client-level work, no engagement"}</p></TooltipContent>
- </Tooltip>
- </>
- )}
- </div>
- )}
+ return {
+ client: { onClick: toggle("client"), open: isOpen("client"), ref: crumbClientRef },
+ engagement: { onClick: toggle("engagement"), open: isOpen("engagement"), ref: crumbEngRef },
+ menu: (
  <AnimatePresence>
- {showEngagementTray && !narrowFolded && (
+ {showEngagementTray && (
  <motion.div
  key={`crumb-menu-${engMenu}`}
  className="la-eng-menu la-crumb-menu"
  role="dialog"
- // The engagement menu has no search box: focus its current (or first) option so arrows, Enter and Esc work
- ref={(el: HTMLDivElement | null) => { if (el && engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus(); }}
  aria-label={engMenu === "client" ? "Choose client" : `Choose engagement for ${sel?.client ?? ""}`}
- style={engMenu === "engagement" && crumbEngRef.current ? { left: crumbEngRef.current.offsetLeft } : undefined}
  {...lukaMenuMotion(reduceMotion)}
  onKeyDown={(e) => {
  if (e.key === "Escape") { e.stopPropagation(); close(true); return; }
@@ -4463,7 +4270,16 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  />
  </label>
  )}
- <div role="listbox" aria-label={engMenu === "client" ? "Clients" : `${sel?.client ?? ""} engagements`} className="la-eng-list">
+ <div ref={(list: HTMLDivElement | null) => {
+ const el = list?.closest<HTMLElement>(".la-eng-menu");
+ if (!el) return;
+ // Under its own chip, but never past the header's right edge
+ const chip = (engMenu === "engagement" && crumbEngRef.current) || crumbClientRef.current;
+ const bar = el.offsetParent;
+ if (chip && bar) el.style.left = `${Math.max(8, Math.min(chip.offsetLeft, bar.clientWidth - el.offsetWidth - 8))}px`;
+ // The engagement menu has no search box: focus its current (or first) option so arrows, Enter and Esc work
+ if (engMenu === "engagement" && !el.contains(document.activeElement)) (el.querySelector<HTMLButtonElement>(".la-eng-opt.is-current") ?? el.querySelector<HTMLButtonElement>(".la-eng-opt"))?.focus();
+ }} role="listbox" aria-label={engMenu === "client" ? "Clients" : `${sel?.client ?? ""} engagements`} className="la-eng-list">
  {engMenu === "client" ? (
  <>
  {found.map((c) => opt(`c-${c}`, sel?.client === c, <Building2 size={14} strokeWidth={1.5} />, c, countLabel(engsOfClient(c).length), () => pickClient(c)))}
@@ -4480,11 +4296,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </motion.div>
  )}
  </AnimatePresence>
- </div>
- );
+ ),
+ };
  };
  const renderEngagementPicker = () => {
- if (!LUKA_EXTRAS) return renderEngagementCrumb();
  const pickBtn = (
  <button
  type="button"
@@ -4600,38 +4415,42 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  );
  };
- const renderConnection = () => (() => {
- const src = [...(autoFillSources ?? []), ...(pap501Sources ?? [])].join(" ").toLowerCase();
- const connRaw = selectedEngagement ? (() => { try { return localStorage.getItem(`connectors-${selectedEngagement.id}`); } catch { return null; } })() : null;
- const connApps: string[] = connRaw ? JSON.parse(connRaw) : [];
- const connStr = connApps.join(" ").toLowerCase();
- const isXero = src.includes("xero") || connStr.includes("xero");
- const isQBO = src.includes("quickbooks") || src.includes("qbo") || connStr.includes("quickbooks") || connStr.includes("qbo");
- if (!LUKA_EXTRAS) {
- // Frame: source status after Client › Engagement: Connected (logo), CSV only, or No data. Plain text, no chip.
- if (!selectedEngagement) return null;
- const st = lukaSourceStatus(selectedEngagement.client, selectedEngagement.id, isXero ? "xero" : isQBO ? "quickbooks" : null);
- const name = st === "xero" ? "Xero" : st === "quickbooks" ? "QuickBooks" : "";
- const xeroState = st === "xero" ? getXeroConnectionState(selectedEngagement.client) : null;
- const outdated = xeroState === "outdated";
- const broken = xeroState === "broken";
- const label = outdated ? "Xero needs reauthorization" : broken ? "Xero connection broken" : name ? `Connected to ${name}` : st === "csv" ? "Trial balance from CSV upload only" : "No accounting data yet";
+ /** The client's accounting connection, as on the Engagements list. Nothing connected = null */
+ const engagementSource = (client: string): Pick<LukaHeaderEngagement, "source" | "sourceIssue"> => {
+ const found = getClientSourceIntegration(client);
+ const source = found === "xero" || found === "quickbooks" ? found : null;
+ const state = source === "xero" ? getXeroConnectionState(client) : null;
+ return { source, sourceIssue: state === "outdated" || state === "broken" ? state : null };
+ };
+ const renderConnection = () => {
+ const source = selectedEngagement && engagementSource(selectedEngagement.client).source;
+ if (!source) return null;
+ return <img src={source === "xero" ? xeroLogo : quickbooksLogo} alt={source === "xero" ? "Xero" : "QuickBooks"} className="h-[20px] w-auto object-contain shrink-0" />;
+ };
+ const renderHeader = () => {
+ const pick = engagementPicker();
+ const detail = (id: string, yearEnd?: string) => [engagementTypeLabel(id), yearEnd || ENGAGEMENTS.find((e) => e.id === id)?.yearEnd].filter(Boolean).join(" · ") || undefined;
+ const chosen = isWorkspace
+ ? workspaceEngagement && { client: workspaceEngagement.name, id: workspaceEngagement.code, detail: detail(workspaceEngagement.code), ...engagementSource(workspaceEngagement.name) }
+ : selectedEngagement && { client: selectedEngagement.client, id: selectedEngagement.id, detail: detail(selectedEngagement.id, selectedEngagement.yearEnd) };
  return (
- <Tooltip>
- <TooltipTrigger asChild>
- <span className={cn("la-src", `is-${st}`)} tabIndex={0} aria-label={`Source: ${label}`}>
- {name ? <img src={st === "xero" ? xeroIcon : quickbooksIcon} alt="" /> : st === "csv" ? <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" /> : <Database size={16} strokeWidth={1.5} aria-hidden="true" />}
- <span className={cn("la-src-txt", outdated && "text-amber-700", broken && "text-destructive")}>{outdated ? "Needs reauthorization" : broken ? "Connection broken" : name ? "Connected" : st === "csv" ? "CSV only" : "No data"}</span>
- </span>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
- </Tooltip>
+ <LukaHeader
+ mode={isWorkspace ? "workspace" : "threads"}
+ panelOpen={!threadsSidebarCollapsed}
+ onClosePanel={unpinRail}
+ engagement={chosen}
+ choose={isWorkspace ? { onClick: () => setShowAddEngagementModal(true), open: showAddEngagementModal } : pick.client}
+ onClient={isWorkspace ? undefined : pick.client}
+ onEngagement={isWorkspace ? undefined : pick.engagement}
+ picker={isWorkspace ? undefined : pick.menu}
+ pickerRef={engagementTrayRef}
+ status={isWorkspace
+ ? workspaceLocked && <LukaHeaderStatus icon={<Lock size={14} strokeWidth={1.5} aria-hidden="true" />}>File Locked</LukaHeaderStatus>
+ : shareOn && openThreadInfo && <ShareThread threadName={openThreadInfo.name} />}
+ controls={standalone ? null : { onMinimize: handleMinimize, expand: renderExpandControl(), onPopOut: handleOpenNewWindow, onClose: () => onOpenChange(false) }}
+ />
  );
- }
- if (isXero) return <img src={xeroLogo} alt="Xero" className="h-[18px] w-auto object-contain shrink-0" />;
- if (isQBO) return <img src={quickbooksLogo} alt="QuickBooks" className="h-[20px] w-auto object-contain shrink-0" />;
- return null;
- })();
+ };
  const renderThreadTitle = () => !openThreadInfo ? null : (
  <>
  {editingThreadTitle ? (
@@ -4664,8 +4483,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  );
 
  const renderRailBody = () => (
- <div className="flex flex-col h-full" style={{ width: railW - 1 }}>
- {!LUKA_EXTRAS && (isWorkspace ? renderWorkspaceTop("rail") : renderPanelTop("rail"))}
+ <div className="flex flex-col h-full" style={{ width: railShown - 1 }}>
+ {!LUKA_EXTRAS && renderPanelTop("rail")}
  <div className="la-rail-top" hidden={!LUKA_EXTRAS}>
  {LUKA_EXTRAS && renderModeSwitch("rail")}
  {/* LUKA_EXTRAS: thread search */}
@@ -4774,7 +4593,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ref={lukaRootRef}
  className={cn("luka-alive la-scroll-scope fixed z-50 flex", previewActive && "has-preview", !LUKA_EXTRAS && "la-frame", standalone && "la-standalone")}
  data-thread-name={openThreadInfo?.name ?? ""}
- style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined, ["--la-rail-w" as string]: `${railW}px` }}
+ style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined, ["--la-rail-w" as string]: `${railShown}px` }}
  aria-hidden={isMinimized || undefined}
  >
  {/* Left panel: one component for Threads and Workspaces */}
@@ -4789,7 +4608,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  onFocus={(e) => { const t = e.target as HTMLElement; if (t.matches?.(":focus-visible") && e.currentTarget.contains(t) && !t.closest?.(".la-foot-icons, .la-fly-menu, .la-strip-only")) openRailPeek(); }}
  onBlur={(e) => { if (railPeek && !e.currentTarget.contains(e.relatedTarget as Node | null)) closeRailPeek(); }}
  initial={false}
- animate={{ width: railCollapsed ? 64 : railW }}
+ animate={{ width: railCollapsed ? 64 : railShown }}
  transition={{ duration: reduceMotion || railDragging ? 0 : 0.2, ease: [0.2, 0, 0, 1] }}
  >
  {/* Frame, pinned: drag the right edge to resize (double-click resets to 280px) */}
@@ -4800,8 +4619,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  aria-orientation="vertical"
  aria-label={railLimit ? "Release to collapse the sidebar" : "Resize sidebar"}
  aria-valuemin={RAIL_W_MIN}
- aria-valuemax={RAIL_W_MAX}
- aria-valuenow={Math.round(railW)}
+ aria-valuemax={railMax}
+ aria-valuenow={Math.round(railShown)}
  tabIndex={0}
  onPointerDown={startRailDrag}
  onKeyDown={nudgeRail}
@@ -4825,30 +4644,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </div>
  <div className="la-fly-mid">
  {LUKA_EXTRAS && renderModeSwitch("strip")}
- {/* Frame: collapsed shows the active mode's icon and New thread; hover-expanded shows the full panel top */}
- {isWorkspace && (railPeek ? renderWorkspaceTop("fly") : (<>
- {renderStripIcon("Search", <Search size={18} strokeWidth={1.5} />, focusRailSearch)}
- {renderStripIcon("New Workspace", <CirclePlus size={18} strokeWidth={1.5} />, newWorkspace, "is-new")}
- </>))}
- {!LUKA_EXTRAS && !isWorkspace && (railPeek ? renderPanelTop("fly") : (<>
- {renderModeOne()}
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-fly-row is-new la-strip-only" aria-label="New thread" onClick={handleNewThread}>
- <span className="la-fly-ico"><Plus size={18} strokeWidth={1.5} /></span>
- </button>
- </TooltipTrigger>
- <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>New thread</p></TooltipContent>
- </Tooltip>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-fly-row la-strip-only" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" onClick={(e) => openSearch(e.currentTarget)}>
- <span className="la-fly-ico"><Search size={18} strokeWidth={1.5} /></span>
- </button>
- </TooltipTrigger>
- <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Search <span className="la-tip-kbd">{SEARCH_KEY}</span></p></TooltipContent>
- </Tooltip>
- </>))}
+ {/* Collapsed: the switch, new and search as icons; hover-expanded shows the full panel top */}
+ {!LUKA_EXTRAS && renderPanelTop(railPeek ? "fly" : "strip")}
  {LUKA_EXTRAS && (
  <button type="button" className="la-fly-row is-new" aria-label="New thread" onClick={handleNewThread}>
  <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
@@ -4876,10 +4673,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {/* Strip-only jumps: they fold away as the rail opens, so the open rail goes search → Pinned → Recents */}
  <div className="la-fly-jump">
  <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
- <span className="la-fly-ico">{isWorkspace ? <MessagesSquare size={16} strokeWidth={1.5} /> : <Pin size={16} strokeWidth={1.5} />}</span>
+ <span className="la-fly-ico"><Pin size={16} strokeWidth={1.5} /></span>
  </button>
  <button type="button" className="la-fly-row" aria-label="Recents" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("recents")}>
- <span className="la-fly-ico">{isWorkspace ? <Building2 size={16} strokeWidth={1.5} /> : <Clock size={16} strokeWidth={1.5} />}</span>
+ <span className="la-fly-ico"><Clock size={16} strokeWidth={1.5} /></span>
  </button>
  </div>
  </div>
@@ -4915,150 +4712,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </motion.aside>
  )}
 
- {/* Luka window controls — far top-right of the whole window, in every view state.
- X only hides Luka; the thread and preview state stay as they are. */}
- <div className="la-winctl">
- {!standalone && <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" onClick={handleMinimize} className="la-icon-btn" aria-label={LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}>
- <Minus size={20} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{LUKA_EXTRAS ? (isMinimized ? "Restore" : "Minimize") : "Minimize Luka"}</p></TooltipContent>
- </Tooltip>}
- {!standalone && !LUKA_EXTRAS && !isWorkspace && renderExpandControl()}
- {/* Workspaces is always expanded, so its control is off and pop out has its own button */}
- {!standalone && !LUKA_EXTRAS && isWorkspace && (<>
- <button type="button" className="la-icon-btn disabled:opacity-40" aria-label="Expand disabled in workspace" disabled>
- <Minimize2 size={20} strokeWidth={1.5} />
- </button>
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Open in new window" onClick={handleOpenNewWindow}>
- <SquareArrowOutUpRight size={20} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Open in new window</p></TooltipContent>
- </Tooltip>
- </>)}
- {!standalone && LUKA_EXTRAS && <Tooltip>
- <TooltipTrigger asChild>
- <button
- type="button"
- onClick={activeTab === "workspace" ? undefined : handleFullscreen}
- disabled={activeTab === "workspace"}
- className={cn("la-icon-btn", isFullscreen && "is-on")}
- aria-pressed={isFullscreen}
- aria-label={activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}
- >
- {isFullscreen ? <Minimize2 size={20} strokeWidth={1.5} /> : <Maximize2 size={20} strokeWidth={1.5} />}
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{activeTab === "workspace" ? "Expand disabled in workspace" : !LUKA_EXTRAS ? (isFullscreen ? "Collapse Luka" : "Expand Luka") : isFullscreen ? "Collapse" : "Expand"}</p></TooltipContent>
- </Tooltip>}
- {/* LUKA_EXTRAS: with a file open this opens the file in a new tab. Frame: always Luka's pop out */}
- {LUKA_EXTRAS && (!standalone || previewActive) && <Tooltip>
- <TooltipTrigger asChild>
- <button
- type="button"
- onClick={LUKA_EXTRAS && previewActive ? popOutFile : handleOpenNewWindow}
- className="la-icon-btn"
- aria-label={!LUKA_EXTRAS ? "Pop out" : previewActive ? "Open file in new tab" : "Pop out"}
- >
- <SquareArrowOutUpRight size={20} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{!LUKA_EXTRAS ? "Pop out" : previewActive ? "Open file in new tab" : "Pop out"}</p></TooltipContent>
- </Tooltip>}
- {/* Pop-out window: no close of Luka's own; the browser window closes it */}
- {(LUKA_EXTRAS || !standalone) && <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" onClick={() => onOpenChange(false)} className="la-icon-btn" aria-label={standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}>
- <X size={20} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{standalone ? "Close window" : LUKA_EXTRAS ? "Close" : "Close Luka"}</p></TooltipContent>
- </Tooltip>}
- </div>
  {/* Main area */}
  <div className="la-main relative flex flex-col flex-1" style={{ minWidth: 0 }}>
  {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
  <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
  {/* Luka's top bar: full width above the chat and the document panel, so it stays in every panel state */}
- <div className={cn("la-bar", isWorkspace && "is-ws")}>
- {/* Left: menu toggle */}
- <div className="la-bar-l">
- {!threadsSidebarCollapsed ? (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn la-panel-btn is-on" aria-label="Close sidebar" aria-pressed={true} onClick={unpinRail}>
- <PanelLeft size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close sidebar</p></TooltipContent>
- </Tooltip>
- ) : null}
- {/* Frame: Client › Engagement, then the accounting connection. Nothing else (the window controls float on the right) */}
- {!LUKA_EXTRAS && activeTab === "threads" && (
- <div className="la-bar-ctx">
- {renderEngagementPicker()}
- {renderConnection()}
- </div>
- )}
- </div>
-
- {/* Workspaces: labelled Threads / Workspaces toggle, as on the platform (Threads keeps its own in the left panel) */}
- {isWorkspace ? renderModeTabs() : <span aria-hidden="true" />}
-
- {/* Spacer: Luka's window controls float over this corner (see .la-winctl) */}
- <div className="la-bar-r">
- {/* LUKA_EXTRAS: reopen a file from the top bar. Frame: the top bar holds only Luka's controls */}
- {LUKA_EXTRAS && !previewActive && activeTab === "threads" && threadFiles.length > 0 && (
- threadFiles.length === 1 ? (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Show preview" onClick={() => reopenFile(threadFiles[0])}>
- <PanelRight size={16} strokeWidth={1.5} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
- </Tooltip>
- ) : (
- <LukaMenu>
- <Tooltip>
- <TooltipTrigger asChild>
- <LukaMenuTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label="Show preview">
- <PanelRight size={16} strokeWidth={1.5} />
- </button>
- </LukaMenuTrigger>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Show preview</p></TooltipContent>
- </Tooltip>
- <LukaMenuContent align="end" className="la-file-pick-menu">
- {threadFiles.map((file) => {
- const ver = lastViewedFile?.name === file.name ? lastViewedFile.version : 0;
- return (
- <LukaMenuItem key={file.name} icon={/\.xlsx?$/i.test(file.name) ? <FileSpreadsheet /> : <FileText />} title={file.name} hint={versionsOf(file)[ver]} onSelect={() => reopenFile(file)} />
- );
- })}
- </LukaMenuContent>
- </LukaMenu>
- )
- )}
- {/* Frame: Share, a divider, then the window group (floats over the spacer) */}
- {!LUKA_EXTRAS && (
- <div className="la-bar-acts">
- {shareOn && activeTab === "threads" && openThreadInfo && (<>
- <ShareThread threadName={openThreadInfo.name} />
- {/* The pop-out window has no window controls (the browser window closes it): no divider */}
- {!standalone && <span className="la-bar-div" aria-hidden="true" />}
- </>)}
- </div>
- )}
- {(LUKA_EXTRAS ? !previewActive && !detailsOpen : !standalone) && <span className="la-winctl-space" aria-hidden="true" />}
- </div>
- </div>
+ {renderHeader()}
  <div className="la-body">
  {/* Chat column — shrinks to 40% when doc viewer is open */}
  <div
@@ -6612,6 +6271,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  key={workspaceEngagement.code}
  engagement={workspaceEngagement}
  onNextEngagement={workspaces.add}
+ onLockedChange={onWorkspaceLocked}
  />
  ) : (
  <WorkspaceEmptyState onAddEngagement={() => setShowAddEngagementModal(true)} />

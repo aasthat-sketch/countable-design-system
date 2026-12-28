@@ -1,36 +1,10 @@
-import type { Ref } from "react";
-import { Building2, CirclePlus, MessagesSquare, MoreVertical, Pin, PinOff, Search, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Building2, MessagesSquare, MoreVertical, Pin, PinOff, Trash2 } from "lucide-react";
 import { LukaMenu, LukaMenuContent, LukaMenuItem, LukaMenuTrigger } from "@/components/luka/LukaMenu";
 import { cn } from "@/lib/utils";
 import type { WorkspaceEngagement } from "./useWorkspaces";
 
-/* Workspace content for Luka's left panel. The panel itself (width, resize, collapse, hover-open, footer)
-   is the one Threads uses, in AskLukaOverlay. */
-
-interface WorkspacePanelTopProps {
-  /** "rail" = the open panel; "fly" = the collapsed strip opened over the page */
-  where: "rail" | "fly";
-  search: string;
-  onSearch: (value: string) => void;
-  searchRef: Ref<HTMLInputElement>;
-  onNewWorkspace: () => void;
-}
-
-/** Search and New Workspace. */
-export function WorkspacePanelTop({ where, search, onSearch, searchRef, onNewWorkspace }: WorkspacePanelTopProps) {
-  return (
-    <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
-      <label className="la-search la-ws-search">
-        <Search size={16} strokeWidth={1.5} aria-hidden="true" />
-        <input ref={searchRef} type="text" aria-label="Search workspaces" placeholder="Search" value={search} onChange={(e) => onSearch(e.target.value)} />
-      </label>
-      <Button type="button" variant="default" size="sm" className="la-new-c la-ws-new" onClick={onNewWorkspace}>
-        <CirclePlus strokeWidth={1.5} aria-hidden="true" />New Workspace
-      </Button>
-    </div>
-  );
-}
+/* The workspace list in Luka's left panel. The panel itself (width, resize, collapse, hover-open, footer) is in
+   AskLukaOverlay and its top is LukaPanelTop, both shared with Threads. */
 
 interface WorkspacePanelListProps {
   pinned: WorkspaceEngagement[];

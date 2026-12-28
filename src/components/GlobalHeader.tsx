@@ -204,10 +204,10 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  className={`luka-pill${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}`}
  onClick={openLukaFromButton}
  aria-keyshortcuts={lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
- aria-label={lukaWindow.minimized ? `Restore Luka${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
+ aria-label={lukaWindow.minimized ? `Ask Luka, minimized${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
  >
  <Sparkles className="luka-pill-orb" aria-hidden="true" />
- <span className="luka-pill-txt">Luka</span>
+ <span className="luka-pill-txt">Ask Luka</span>
  {lukaWindow.minimized && (
  <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>
  )}
