@@ -12,8 +12,8 @@ export const LUKA_FEATURES = {
   connectors: false,
   /** Ask Luka button: the amber needs-attention dot, and its option in the review panel */
   attentionBadge: false,
-  /** Luka's mark everywhere (LukaMark.tsx): "sparkle", or "orb" to bring the old orb back */
-  lukaMark: "sparkle" as "sparkle" | "orb",
+  /** Luka's mark everywhere (LukaMark.tsx): "sparkles" (Lucide), "custom" (three solid stars) or "orb" (the old orb) */
+  lukaMark: "sparkles" as "sparkles" | "custom" | "orb",
   /** The soft glow behind the empty state and the chat */
   aurora: false,
 };

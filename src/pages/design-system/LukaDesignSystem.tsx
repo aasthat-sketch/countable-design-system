@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Section, SampleCard, SpecRow } from "./dsParts";
 import { LukaTip } from "@/components/luka/LukaTooltip";
 import { LUKA_MARK_SIZE, LukaSparkle } from "@/components/luka/LukaMark";
+import { LUKA_FEATURES } from "@/components/luka/featureFlags";
 import { IconCard, saveSvg, type IconDetails } from "./IconCards";
 import css from "./luka-css.json";
 import measured from "./luka-measured.json";
@@ -86,7 +87,7 @@ const colours: Colour[] = [
     };
   }),
   { name: "Ask Luka button", a: themed.a.pill ?? NOT_DEFINED, b: themed.b.pill ?? undefined, usage: "Top-bar Ask Luka button fill (same in both themes)", src: "luka-alive.css .luka-pill" },
-  { name: "Luka sparkle", a: MARK.a, b: MARK.b, usage: "Luka's mark: one flat colour, --la-accent (--la-mark-from / --la-mark-to). White on the Ask Luka button", src: `luka-alive.css:${MARK.line}` },
+  { name: "Luka sparkle", a: MARK.a, b: MARK.b, usage: "Luka's mark: one flat colour, --la-accent (theme B: --la-mark-from / --la-mark-to). White on the Ask Luka button", src: `luka-alive.css:${MARK.line}` },
   { name: "New thread", a: themed.a.newThread ?? NOT_DEFINED, b: themed.b.newThread ?? undefined, usage: "New thread button fill", src: "luka-alive.css .la-new-c" },
   { name: "Send (active)", a: themed.a.send ?? NOT_DEFINED, b: themed.b.send ?? undefined, usage: "Send button fill once there's text", src: "luka-alive.css .luka-send-btn.enabled" },
   { name: "Selected thread row", a: tok("--la-tint-9")?.value ?? NOT_DEFINED, b: resolveB(themeB("background", "is-active")?.value ?? "") || undefined, usage: "Selected row fill (--la-tint-9 in theme A)", src: "luka-alive.css:2470" },
@@ -503,9 +504,10 @@ export default function LukaDesignSystem() {
               </figure>
             </div>
             <div>
-              <SpecRow label="Source" value={<span className="font-mono text-label-sm">src/components/luka/LukaMark.tsx (shape: LUKA_STARS in src/components/LukaIcon.tsx)</span>} />
+              <SpecRow label="Source" value={<span className="font-mono text-label-sm">{LUKA_FEATURES.lukaMark === "custom" ? "LUKA_STARS in src/components/LukaIcon.tsx" : `import { Sparkles } from "lucide-react" (${css.icons.lucideVersion})`}, drawn by src/components/luka/LukaMark.tsx</span>} />
+              {LUKA_FEATURES.lukaMark !== "custom" && <SpecRow label="Stroke" value="1.5, currentColor" />}
               <SpecRow label="Sizes" value={`${LUKA_MARK_SIZE.greeting}px in the empty-state greeting, ${LUKA_MARK_SIZE.default}px everywhere else`} />
-              <SpecRow label="Colour" value={`--la-mark-from / --la-mark-to: --la-accent (${toHex(MARK.a)}) in Purple, ${stops(MARK.b).join(" → ")} in Blue → magenta. White on the Ask Luka button`} />
+              <SpecRow label="Colour" value={`--la-accent (${toHex(MARK.a)}) in Purple; --la-mark-from / --la-mark-to, ${stops(MARK.b).join(" → ")}, in Blue → magenta. White on the Ask Luka button`} />
               <SpecRow label="Pulse" value={<span className="font-mono text-label-sm">{MARK.pulse?.value ?? NOT_DEFINED} · {css.markPulse ?? NOT_DEFINED}</span>} />
               <SpecRow label="When" value="Only while Luka works, on the status line and the Ask Luka button. Still at rest and under reduced motion" />
             </div>

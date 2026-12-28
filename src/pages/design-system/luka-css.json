@@ -1692,13 +1692,13 @@
   },
   {
    "name": "--la-mark-from",
-   "value": "var(--la-accent)",
+   "value": "currentColor",
    "scope": ".luka-alive",
    "line": 34
   },
   {
    "name": "--la-mark-to",
-   "value": "var(--la-accent)",
+   "value": "currentColor",
    "scope": ".luka-alive",
    "line": 35
   },
@@ -3852,7 +3852,7 @@
   {
    "selector": ".la-mark.is-working",
    "value": "la-mark-pulse 1.4s ease-in-out infinite",
-   "line": 3365,
+   "line": 3366,
    "reducedMotionGuarded": true
   }
  ],
@@ -3967,7 +3967,7 @@
   },
   {
    "name": "la-mark-pulse",
-   "line": 3366
+   "line": 3367
   }
  ],
  "markPulse": "0%, 100% { opacity: 1; } 50% { opacity: 0.5; }",

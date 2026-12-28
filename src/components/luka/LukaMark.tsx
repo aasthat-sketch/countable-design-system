@@ -14,20 +14,24 @@ interface LukaMarkProps {
   className?: string;
 }
 
-/** The original Luka sparkle, flat: one colour from the theme (--la-mark-from/to), or the text colour with `plain` */
+/** Luka's sparkle, flat: the accent (the theme's two ends, --la-mark-from/to), or the text colour with `plain`.
+ *  The Lucide icon from the first Ask Luka button, or the custom three stars (featureFlags.ts, lukaMark). */
 export function LukaSparkle({ size = LUKA_MARK_SIZE.default, plain = false, className }: { size?: number; plain?: boolean; className?: string }) {
   const id = useId();
-  return (
-    <svg className={cn("la-mark", className)} width={size} height={size} viewBox="0 0 20 20" fill={plain ? "currentColor" : `url(#${id})`} aria-hidden="true">
-      {!plain && (
-        <linearGradient id={id}>
-          <stop offset="0" className="la-mark-from" />
-          <stop offset="1" className="la-mark-to" />
-        </linearGradient>
-      )}
-      <path d={LUKA_STARS.join(" ")} />
-    </svg>
+  const custom = LUKA_FEATURES.lukaMark === "custom";
+  const paint = plain ? "currentColor" : `url(#${id})`;
+  const cls = cn("la-mark", !plain && "is-accent", className);
+  // Across the icon's box, not each path's: a straight line has no box of its own to paint
+  const gradient = !plain && (
+    <linearGradient id={id} gradientUnits="userSpaceOnUse" x1={2} x2={custom ? 18 : 22} y1={0} y2={0}>
+      <stop offset="0" className="la-mark-from" />
+      <stop offset="1" className="la-mark-to" />
+    </linearGradient>
   );
+  if (custom) {
+    return <svg className={cls} width={size} height={size} viewBox="0 0 20 20" fill={paint} aria-hidden="true">{gradient}<path d={LUKA_STARS.join(" ")} /></svg>;
+  }
+  return <Sparkles className={cls} size={size} strokeWidth={1.5} stroke={paint} aria-hidden="true">{gradient}</Sparkles>;
 }
 
 /** Luka's mark, wherever it appears. Still at rest; it pulses only on the Ask Luka button and the status line, while Luka works. */
