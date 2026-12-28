@@ -14,11 +14,13 @@ export const LUKA_FEATURES = {
   attentionBadge: false,
   /** Luka's mark everywhere (LukaMark.tsx): "sparkles" (Lucide), "custom" (three solid stars) or "orb" (the old orb) */
   lukaMark: "sparkles" as "sparkles" | "custom" | "orb",
+  /** The sparkle while Luka works (status line, Ask Luka button): "twinkle", "rotate" (the whole icon turns) or "pulse" (it fades) */
+  lukaWorkingMotion: "twinkle" as "twinkle" | "rotate" | "pulse",
   /** The soft glow behind the empty state and the chat */
   aurora: false,
 };
 /** The on/off features the review panel can switch */
-export type LukaFeature = Exclude<keyof typeof LUKA_FEATURES, "lukaMark" | "aurora">;
+export type LukaFeature = Exclude<keyof typeof LUKA_FEATURES, "lukaMark" | "lukaWorkingMotion" | "aurora">;
 
 // DEMO ONLY: the review panel's "Hidden for now" rows override the flags for the session. Ignored outside dev / ?lukaDev.
 const KEY = "luka-features-demo-v1";

@@ -3500,7 +3500,7 @@
   },
   {
    "value": "1200ms",
-   "count": 2,
+   "count": 3,
    "example": ".luka-alive .la-ri-dot.is-pulse"
   },
   {
@@ -3524,8 +3524,13 @@
    "example": ".luka-alive .luka-thread-item.st-p::after"
   },
   {
+   "value": "3000ms",
+   "count": 1,
+   "example": ".la-mark.is-rotate"
+  },
+  {
    "value": "4000ms",
-   "count": 2,
+   "count": 3,
    "example": ".luka-alive .la-orb"
   },
   {
@@ -3577,7 +3582,7 @@
   },
   {
    "value": "ease-in-out",
-   "count": 18,
+   "count": 19,
    "example": ".luka-alive .la-ri-dot.is-pulse"
   },
   {
@@ -3597,7 +3602,7 @@
   },
   {
    "value": "linear",
-   "count": 9,
+   "count": 11,
    "example": ".luka-alive .luka-thread-item.st-p::after"
   },
   {
@@ -3850,9 +3855,27 @@
    "reducedMotionGuarded": true
   },
   {
-   "selector": ".la-mark.is-working",
+   "selector": ".la-mark.is-twinkle path:nth-of-type(1)",
+   "value": "la-spin 4s linear infinite",
+   "line": 3368,
+   "reducedMotionGuarded": true
+  },
+  {
+   "selector": ".la-mark.is-twinkle path:nth-of-type(n + 2)",
+   "value": "la-mark-twinkle 1.2s ease-in-out infinite",
+   "line": 3369,
+   "reducedMotionGuarded": true
+  },
+  {
+   "selector": ".la-mark.is-rotate",
+   "value": "la-spin 3s linear infinite",
+   "line": 3371,
+   "reducedMotionGuarded": true
+  },
+  {
+   "selector": ".la-mark.is-pulse",
    "value": "la-mark-pulse 1.4s ease-in-out infinite",
-   "line": 3366,
+   "line": 3372,
    "reducedMotionGuarded": true
   }
  ],
@@ -3966,11 +3989,19 @@
    "line": 3170
   },
   {
+   "name": "la-mark-twinkle",
+   "line": 3374
+  },
+  {
    "name": "la-mark-pulse",
-   "line": 3367
+   "line": 3375
   }
  ],
- "markPulse": "0%, 100% { opacity: 1; } 50% { opacity: 0.5; }",
+ "markKeyframes": {
+  "la-spin": "to { transform: rotate(360deg); }",
+  "la-mark-twinkle": "0%, 100% { opacity: 0.2; } 50% { opacity: 1; }",
+  "la-mark-pulse": "0%, 100% { opacity: 1; } 50% { opacity: 0.5; }"
+ },
  "reducedMotion": {
   "reduceRules": [
    {
@@ -4154,6 +4185,6 @@
     "line": 3252
    }
   ],
-  "noPreferenceRules": 13
+  "noPreferenceRules": 17
  }
 }

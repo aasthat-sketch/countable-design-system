@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Section, SampleCard, SpecRow } from "./dsParts";
 import { LukaTip } from "@/components/luka/LukaTooltip";
-import { LUKA_MARK_SIZE, LukaSparkle } from "@/components/luka/LukaMark";
+import { LUKA_MARK_SIZE, LUKA_WORKING_MOTION, LukaSparkle } from "@/components/luka/LukaMark";
 import { LUKA_FEATURES } from "@/components/luka/featureFlags";
 import { IconCard, saveSvg, type IconDetails } from "./IconCards";
 import css from "./luka-css.json";
@@ -64,12 +64,16 @@ const USAGE: Record<string, string> = {
 // Luka tokens that are colours (the rest are motion, sizes or per-element locals)
 const COLOUR_TOKENS = css.tokens.filter((t, i, all) => USAGE[t.name] && all.findIndex((x) => x.name === t.name) === i);
 const themed = measured.themed;
-/* The Luka sparkle (LukaMark.tsx): its colour in each theme, and its pulse */
+/* The Luka sparkle (LukaMark.tsx): its colour in each theme, and its working motion */
 const MARK = {
   a: tok("--la-accent")?.value ?? NOT_DEFINED,
   b: resolveB(ltVar("--lt-grad")),
   line: tok("--la-mark-from")?.line,
-  pulse: css.animations.find((a) => a.selector.includes(".la-mark.is-working")),
+  motion: css.animations.filter((a) => a.selector.includes(`.la-mark.is-${LUKA_WORKING_MOTION}`)).map((a) => ({
+    ...a,
+    part: LUKA_WORKING_MOTION !== "twinkle" ? "whole icon" : a.selector.endsWith("(1)") ? "large star" : "small stars, half a cycle apart",
+    frames: (css.markKeyframes as Record<string, string | null>)[a.value.split(" ")[0]] ?? NOT_DEFINED,
+  })),
 };
 const markVars = (theme: "a" | "b") => ({ "--la-mark-from": theme === "b" ? ltVar("--lt-from") : MARK.a, "--la-mark-to": theme === "b" ? ltVar("--lt-to") : MARK.a }) as React.CSSProperties;
 // The hidden orb and aurora keep their CSS (featureFlags.ts), but nothing on screen uses it
@@ -235,7 +239,7 @@ const num = (k: keyof typeof css.sizes, re: RegExp) => { const s = size(k); cons
 /* ─── What animates: each named from its rule in luka-alive.css ─── */
 const anim = (sel: string) => css.animations.find((a) => a.selector.includes(sel));
 const MOTION: { what: string; rule: { value: string; line: number } | undefined }[] = [
-  { what: "Luka sparkle pulse (working): status line and Ask Luka button", rule: MARK.pulse },
+  ...MARK.motion.map((m) => ({ what: `Luka sparkle (working), ${m.part}: status line and Ask Luka button`, rule: m })),
   { what: "Unread dot pulse", rule: anim(".la-ri-dot.is-pulse") },
   { what: "Messages rise in", rule: anim(".la-convo >") },
   { what: "Menus and popovers open", rule: anim('.la-menu.la-menu.la-menu[data-state="open"]') },
@@ -508,7 +512,7 @@ export default function LukaDesignSystem() {
               {LUKA_FEATURES.lukaMark !== "custom" && <SpecRow label="Stroke" value="1.5, currentColor" />}
               <SpecRow label="Sizes" value={`${LUKA_MARK_SIZE.greeting}px in the empty-state greeting, ${LUKA_MARK_SIZE.default}px everywhere else`} />
               <SpecRow label="Colour" value={`--la-accent (${toHex(MARK.a)}) in Purple; --la-mark-from / --la-mark-to, ${stops(MARK.b).join(" → ")}, in Blue → magenta. White on the Ask Luka button`} />
-              <SpecRow label="Pulse" value={<span className="font-mono text-label-sm">{MARK.pulse?.value ?? NOT_DEFINED} · {css.markPulse ?? NOT_DEFINED}</span>} />
+              <SpecRow label="Working" value={MARK.motion.map((m) => <span key={m.line} className="block text-label-sm">{m.part}: <span className="font-mono">{m.value} · {m.frames}</span></span>)} />
               <SpecRow label="When" value="Only while Luka works, on the status line and the Ask Luka button. Still at rest and under reduced motion" />
             </div>
           </SampleCard>

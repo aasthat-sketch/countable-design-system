@@ -7,6 +7,9 @@ import { LUKA_FEATURES } from "./featureFlags";
 /** 28px in the empty-state greeting, 16px everywhere else */
 export const LUKA_MARK_SIZE = { default: 16, greeting: 28 };
 
+/** The custom stars are one path, so they pulse where the Lucide icon twinkles */
+export const LUKA_WORKING_MOTION = LUKA_FEATURES.lukaMark === "custom" && LUKA_FEATURES.lukaWorkingMotion === "twinkle" ? "pulse" : LUKA_FEATURES.lukaWorkingMotion;
+
 type Place = "button" | "greeting" | "status" | "avatar" | "tile" | "workspace";
 interface LukaMarkProps {
   place?: Place;
@@ -34,13 +37,13 @@ export function LukaSparkle({ size = LUKA_MARK_SIZE.default, plain = false, clas
   return <Sparkles className={cls} size={size} strokeWidth={1.5} stroke={paint} aria-hidden="true">{gradient}</Sparkles>;
 }
 
-/** Luka's mark, wherever it appears. Still at rest; it pulses only on the Ask Luka button and the status line, while Luka works. */
+/** Luka's mark, wherever it appears. Still at rest; it moves only on the Ask Luka button and the status line, while Luka works. */
 export function LukaMark({ place = "workspace", working = false, className }: LukaMarkProps) {
   if (LUKA_FEATURES.lukaMark === "orb") return <LukaOrb place={place} working={working} className={className} />;
   switch (place) {
     case "button":
     case "status":
-      return <LukaSparkle plain={place === "button"} className={cn(working && "is-working", className)} />;
+      return <LukaSparkle plain={place === "button"} className={cn(working && `is-${LUKA_WORKING_MOTION}`, className)} />;
     case "greeting":
       return <div className={cn("la-hero is-mark", className)} aria-hidden="true"><LukaSparkle size={LUKA_MARK_SIZE.greeting} /></div>;
     // The avatar keeps its slot, so the text beside it doesn't move

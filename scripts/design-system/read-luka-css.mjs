@@ -69,8 +69,8 @@ for (const r of rules) for (const [k, v] of decls(r.body)) {
   animations.push({ selector: r.sel.split(",")[0].slice(0, 90), value: clean(v), line: r.line, reducedMotionGuarded: r.at.some((a) => /no-preference/.test(a)) });
 }
 const keyframes = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => ({ name: m[1], line: lineOf(m.index) }));
-/* The Luka sparkle's pulse: its keyframes, as written */
-const pulse = css.match(/@keyframes la-mark-pulse \{((?:[^{}]*\{[^}]*\})*)/)?.[1].trim().replace(/\s+/g, " ") ?? null;
+/* The Luka sparkle's working motion: its keyframes, as written */
+const markKeyframes = Object.fromEntries(["la-spin", "la-mark-twinkle", "la-mark-pulse"].map((n) => [n, css.match(new RegExp(`@keyframes ${n} \\{((?:[^{}]*\\{[^}]*\\})*)`))?.[1].trim().replace(/\s+/g, " ") ?? null]));
 const reduced = rules.filter((r) => r.at.some((a) => /prefers-reduced-motion:\s*reduce/.test(a))).map((r) => ({ selector: r.sel.split(",")[0].slice(0, 90), rule: decls(r.body).map(([k, v]) => `${k}: ${v}`).join("; "), line: r.line }));
 const noPref = rules.filter((r) => r.at.some((a) => /no-preference/.test(a))).length;
 
@@ -145,6 +145,6 @@ writeFileSync("src/pages/design-system/luka-css.json", JSON.stringify({
   source: FILE, themeSource: THEME_FILE, sizesSource: TSX, themeB, sizes, tooltip, icons, tokens, radius, shadows, borders, gaps, padding, heights,
   durations: [...durations.values()].sort((a, b) => parseFloat(a.value) - parseFloat(b.value)),
   easings: [...easings.values()].sort((a, b) => b.count - a.count),
-  animations, keyframes, markPulse: pulse, reducedMotion: { reduceRules: reduced, noPreferenceRules: noPref },
+  animations, keyframes, markKeyframes, reducedMotion: { reduceRules: reduced, noPreferenceRules: noPref },
 }, null, 1) + "\n");
 console.log({ tokens: tokens.length, radius: radius.length, shadows: shadows.length, borders: borders.length, gaps: gaps.length, padding: padding.length, durations: durations.size, easings: easings.size, animations: animations.length, keyframes: keyframes.length, reduced: reduced.length, noPref });
