@@ -23,6 +23,9 @@
   --la-orb:
     radial-gradient(circle at 34% 30%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, 0.8) 22%, rgba(255, 255, 255, 0) 60%),
     linear-gradient(135deg, var(--lt-from) 0%, var(--lt-to) 100%);
+  /* The Luka sparkle: the same gradient, flat */
+  --la-mark-from: var(--lt-from);
+  --la-mark-to: var(--lt-to);
   /* 6. Focus ring and focused field line (composer, Search chats, buttons) */
   --la-focus: var(--lt-ring-14);
   --la-field-focus-line: rgba(28, 99, 166, 0.4);

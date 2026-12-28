@@ -28,6 +28,9 @@ function starPath(cx: number, cy: number, R: number, r: number): string {
  ].join(" ");
 }
 
+/** The three stars (viewBox 0 0 20 20): large lower-right, medium upper-left, small lower-left */
+export const LUKA_STARS = [starPath(13, 12, 5.5, 1.4), starPath(5.5, 5.5, 3.4, 0.85), starPath(5, 15.5, 1.9, 0.48)];
+
 let _gradientId = 0;
 
 export function LukaIcon({ size = 28, animated = false, bare = false, inverted = false, className = "" }: LukaIconProps) {
@@ -56,7 +59,7 @@ export function LukaIcon({ size = 28, animated = false, bare = false, inverted =
  )}
  {/* Large star — lower-right */}
  <path
- d={starPath(13, 12, 5.5, 1.4)}
+ d={LUKA_STARS[0]}
  style={{
  transformOrigin: "13px 12px",
  animation: `luka-sparkle-${animated ? "active" : "idle"} ${dur} ease-in-out infinite`,
@@ -68,7 +71,7 @@ export function LukaIcon({ size = 28, animated = false, bare = false, inverted =
  />
  {/* Medium star — upper-left */}
  <path
- d={starPath(5.5, 5.5, 3.4, 0.85)}
+ d={LUKA_STARS[1]}
  style={{
  transformOrigin: "5.5px 5.5px",
  animation: `luka-sparkle-${animated ? "active" : "idle"} ${dur} ease-in-out infinite`,
@@ -80,7 +83,7 @@ export function LukaIcon({ size = 28, animated = false, bare = false, inverted =
  />
  {/* Small star — lower-left */}
  <path
- d={starPath(5, 15.5, 1.9, 0.48)}
+ d={LUKA_STARS[2]}
  style={{
  transformOrigin: "5px 15.5px",
  animation: `luka-sparkle-${animated ? "active" : "idle"} ${dur} ease-in-out infinite`,

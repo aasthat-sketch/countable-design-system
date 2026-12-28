@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { LukaPopoverContent } from "@/components/luka/LukaMenu";
-import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones, Sparkles } from "lucide-react";
+import { Bell, User, Moon, Sun, Zap, UserCircle, Building2, Settings, CreditCard, Monitor, Gift, LogOut, Check, Trash2, Search, MoreVertical, Type, ChevronDown, LayoutGrid, Clock, Eye, Headphones } from "lucide-react";
 import { subscribeEnabled, getEnabled, subscribeEngagements, getEngagements, type TrackedEngagement, logEngagementTime } from "@/lib/timeTrackerStore";
 import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import { toast } from "sonner";
@@ -21,6 +21,7 @@ import { Input as SearchInput } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { SettingsPanel } from "@/components/SettingsPanel";
 import { AskLukaOverlay } from "@/components/AskLukaOverlay";
+import { LukaMark } from "@/components/luka/LukaMark";
 import { LukaDevToggles } from "@/components/luka/LukaDevToggles";
 import { getLukaDev, subscribeLukaDev, lukaDevEnabled, getLukaIntroSeen, setLukaIntroSeen, subscribeLukaIntro } from "@/components/luka/lukaDev";
 import { useLukaFeature } from "@/components/luka/featureFlags";
@@ -206,7 +207,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  aria-keyshortcuts={lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
  aria-label={lukaWindow.minimized ? `Ask Luka, minimized${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
  >
- <Sparkles className="luka-pill-orb" aria-hidden="true" />
+ <LukaMark place="button" working={lukaBtn.working} />
  <span className="luka-pill-txt">Ask Luka</span>
  {lukaWindow.minimized && (
  <span className={`luka-hdr-count${lukaWindow.count ? "" : " is-dot"}`} aria-hidden="true">{lukaWindow.count || ""}</span>

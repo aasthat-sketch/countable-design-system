@@ -13,7 +13,7 @@ const step = async (name, fn) => { try { await fn(); } catch (e) { fails[name] =
 
 const newPage = async ({ dev = {}, w = 1440, h = 900, q = "", path = "dashboard" } = {}) => {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
-  await ctx.addInitScript((d) => { localStorage.setItem("luka-intro-seen-v1", "1"); sessionStorage.setItem("luka-dev-v1", JSON.stringify({ role: "super-admin", ...d })); }, dev);
+  await ctx.addInitScript((d) => { localStorage.setItem("luka-intro-seen-v1", "1"); sessionStorage.setItem("luka-dev-v1", JSON.stringify({ role: "super-admin", ...d })); if (d.button === "attention") sessionStorage.setItem("luka-features-demo-v1", JSON.stringify({ attentionBadge: true })); }, dev);
   const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(String(e)));
   await p.goto(`${BASE}/${path}${q}`, { waitUntil: "load" });
   // The dev toggles panel is demo-only: keep it out of the captures
@@ -43,7 +43,7 @@ const harvest = async (p, scene) => {
     const roots = [...document.querySelectorAll(".luka-alive, .la-menu, .la-usage-mini, .la-usage-pop, .la-tooltip, .la-srch, .luka-pill")];
     const seen = new Set(); const type = []; const icons = [];
     const zone = (el) => {
-      const z = [["la-srch", "Search"], ["luka-thread-item", "Thread row"], ["la-winctl", "Window controls"], ["la-file-head", "File panel header"], ["la-file-page", "File panel"], ["la-details", "Details panel"], ["la-ptop", "Rail"], ["la-bar", "Header"], ["la-rail", "Rail"], ["la-fly", "Rail (collapsed)"], ["la-composer-wrap", "Composer"], ["la-msg-acts", "Message row"], ["la-msg", "Message"], ["la-file", "File panel"], ["la-usage-mini", "Usage popover"], ["la-menu", "Menu"], ["la-welcome", "New thread"], ["luka-thread-item", "Thread row"], ["la-tooltip", "Tooltip"], ["luka-pill", "Top bar"]];
+      const z = [["la-srch", "Search"], ["luka-thread-item", "Thread row"], ["la-hdr-win", "Window controls"], ["la-file-head", "File panel header"], ["la-file-page", "File panel"], ["la-details", "Details panel"], ["la-ptop", "Rail"], ["la-bar", "Header"], ["la-rail", "Rail"], ["la-fly", "Rail (collapsed)"], ["la-composer-wrap", "Composer"], ["la-msg-acts", "Message row"], ["la-msg", "Message"], ["la-file", "File panel"], ["la-usage-mini", "Usage popover"], ["la-menu", "Menu"], ["la-welcome", "New thread"], ["luka-thread-item", "Thread row"], ["la-tooltip", "Tooltip"], ["luka-pill", "Top bar"]];
       for (const [c, n] of z) if (el.closest(`.${c}`)) return n;
       return "Panel";
     };
@@ -91,14 +91,14 @@ const harvest = async (p, scene) => {
 
   // Header: the context bar plus the window controls (Minimize, Expand, Close)
   const hdrClip = async () => p.evaluate(() => {
-    const a = document.querySelector(".luka-alive .la-bar").getBoundingClientRect(), w = document.querySelector(".luka-alive .la-winctl").getBoundingClientRect();
+    const a = document.querySelector(".luka-alive .la-bar").getBoundingClientRect(), w = document.querySelector(".luka-alive .la-hdr-win").getBoundingClientRect();
     const x = Math.min(a.left, w.left), y = Math.min(a.top, w.top);
     return { x, y, width: Math.max(a.right, w.right) - x, height: Math.max(a.bottom, w.bottom) - y };
   });
   const hdrShot = async (file, bottom = 0) => { await p.waitForTimeout(250); const c = await hdrClip(); await p.screenshot({ path: `${IMG}/${file}.png`, clip: { ...c, height: c.height + bottom } }); images.push(file); };
   await step("header", async () => {
     await p.mouse.move(200, 600); await hdrShot("header-default");
-    const btn = p.locator('.luka-alive .la-winctl [aria-label="Minimize Luka"]').first();
+    const btn = p.locator('.luka-alive .la-hdr-win [aria-label="Minimize Luka"]').first();
     await btn.hover(); await p.waitForTimeout(800); await harvest(p, "tip");
     await hdrShot("header-hover", 40);
     await shot(p, "tooltip", p.locator(".la-tooltip").last(), 10);
@@ -107,9 +107,9 @@ const harvest = async (p, scene) => {
   // Expanded, then back
   await step("win-expanded", async () => {
     await p.mouse.move(200, 600);
-    await p.locator('.luka-alive .la-winctl [aria-label="Expand Luka"]').first().click(); await p.waitForTimeout(900);
+    await p.locator('.luka-alive .la-hdr-win [aria-label="Expand Luka"]').first().click(); await p.waitForTimeout(900);
     await p.mouse.move(2, 898); await p.screenshot({ path: `${IMG}/win-expanded.png` }); images.push("win-expanded");
-    await p.locator('.luka-alive .la-winctl [aria-label="Restore Luka"]').first().click({ force: true }); await p.waitForTimeout(900);
+    await p.locator('.luka-alive .la-hdr-win [aria-label="Restore Luka"]').first().click({ force: true }); await p.waitForTimeout(900);
     await p.keyboard.press("Escape"); await p.mouse.move(200, 600); await p.waitForTimeout(400);
   });
   // New thread
@@ -189,7 +189,7 @@ const harvest = async (p, scene) => {
   // Minimised
   await step("win-minimised", async () => {
     await p.keyboard.press("Escape"); await p.mouse.move(200, 600);
-    await p.locator('.luka-alive .la-winctl [aria-label="Minimize Luka"]').first().click({ force: true }); await p.waitForTimeout(900);
+    await p.locator('.luka-alive .la-hdr-win [aria-label="Minimize Luka"]').first().click({ force: true }); await p.waitForTimeout(900);
     await p.mouse.move(2, 898); await p.screenshot({ path: `${IMG}/win-minimised.png` }); images.push("win-minimised");
   });
   await ctx.close();
@@ -243,7 +243,7 @@ for (const th of ["a", "b"]) {
       const root = document.querySelector(".luka-alive"), v = (n) => getComputedStyle(root).getPropertyValue(n).trim();
       const bg = (q) => { const e = document.querySelector(q); return e ? getComputedStyle(e).backgroundImage !== "none" ? getComputedStyle(e).backgroundImage : getComputedStyle(e).backgroundColor : null; };
       return {
-        accent: v("--la-accent"), orb: v("--la-orb"), focus: v("--la-focus"), fieldFocus: v("--la-field-focus-line"), borderAccent: v("--la-border-accent"),
+        accent: v("--la-accent"), mark: `${v("--la-mark-from")} → ${v("--la-mark-to")}`, focus: v("--la-focus"), fieldFocus: v("--la-field-focus-line"), borderAccent: v("--la-border-accent"),
         pill: bg(".luka-pill"), newThread: bg('.luka-alive [aria-label="New thread"]'), send: bg(".luka-alive .luka-send-btn.enabled"),
         selectedRow: bg(".luka-alive .la-rail .luka-thread-item.is-active"),
       };

@@ -1,3 +1,4 @@
+import { LukaMark } from "@/components/luka/LukaMark";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, CheckCircle2, Loader2, Circle, Activity } from "lucide-react";
@@ -64,7 +65,7 @@ const LukaActivityPanel = ({ entries, isProcessing, minimized, onToggleMinimize 
  aria-label="Luka activity"
  >
  <div className="la-act-head">
- <span className={`la-avatar la-avatar-luka${isProcessing ? " is-busy" : ""}`} aria-hidden="true" />
+ <LukaMark place="avatar" working={isProcessing} />
  <div className="la-act-head-txt">
  <h4>Activity</h4>
  <p>{isProcessing ? "Luka is working" : "Reconciliation engine"}</p>

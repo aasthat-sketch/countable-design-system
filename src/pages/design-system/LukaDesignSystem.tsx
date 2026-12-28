@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Section, SampleCard, SpecRow } from "./dsParts";
 import { LukaTip } from "@/components/luka/LukaTooltip";
+import { LUKA_MARK_SIZE, LukaSparkle } from "@/components/luka/LukaMark";
 import { IconCard, saveSvg, type IconDetails } from "./IconCards";
 import css from "./luka-css.json";
 import measured from "./luka-measured.json";
@@ -52,7 +53,6 @@ const USAGE: Record<string, string> = {
   "--la-border-accent": "Accent border",
   "--la-field-focus-line": "Focused field line: message box, Search chats",
   "--la-focus": "Focus ring",
-  "--la-orb": "Luka orb",
   "--la-orb-user": "Your avatar",
   "--la-icon": "Every icon at rest",
   "--la-icon-hover": "Icons on hover",
@@ -63,6 +63,17 @@ const USAGE: Record<string, string> = {
 // Luka tokens that are colours (the rest are motion, sizes or per-element locals)
 const COLOUR_TOKENS = css.tokens.filter((t, i, all) => USAGE[t.name] && all.findIndex((x) => x.name === t.name) === i);
 const themed = measured.themed;
+/* The Luka sparkle (LukaMark.tsx): its colour in each theme, and its pulse */
+const MARK = {
+  a: tok("--la-accent")?.value ?? NOT_DEFINED,
+  b: resolveB(ltVar("--lt-grad")),
+  line: tok("--la-mark-from")?.line,
+  pulse: css.animations.find((a) => a.selector.includes(".la-mark.is-working")),
+};
+const markVars = (theme: "a" | "b") => ({ "--la-mark-from": theme === "b" ? ltVar("--lt-from") : MARK.a, "--la-mark-to": theme === "b" ? ltVar("--lt-to") : MARK.a }) as React.CSSProperties;
+// The hidden orb and aurora keep their CSS (featureFlags.ts), but nothing on screen uses it
+const isHiddenMark = (selector: string) => /la-(hero|aurora)|luka-pill-orb/.test(selector);
+const reduceRules = css.reducedMotion.reduceRules.filter((r) => !isHiddenMark(r.selector));
 const colours: Colour[] = [
   ...COLOUR_TOKENS.map((t) => {
     const override = themeB(t.name);
@@ -75,6 +86,7 @@ const colours: Colour[] = [
     };
   }),
   { name: "Ask Luka button", a: themed.a.pill ?? NOT_DEFINED, b: themed.b.pill ?? undefined, usage: "Top-bar Ask Luka button fill (same in both themes)", src: "luka-alive.css .luka-pill" },
+  { name: "Luka sparkle", a: MARK.a, b: MARK.b, usage: "Luka's mark: one flat colour, --la-accent (--la-mark-from / --la-mark-to). White on the Ask Luka button", src: `luka-alive.css:${MARK.line}` },
   { name: "New thread", a: themed.a.newThread ?? NOT_DEFINED, b: themed.b.newThread ?? undefined, usage: "New thread button fill", src: "luka-alive.css .la-new-c" },
   { name: "Send (active)", a: themed.a.send ?? NOT_DEFINED, b: themed.b.send ?? undefined, usage: "Send button fill once there's text", src: "luka-alive.css .luka-send-btn.enabled" },
   { name: "Selected thread row", a: tok("--la-tint-9")?.value ?? NOT_DEFINED, b: resolveB(themeB("background", "is-active")?.value ?? "") || undefined, usage: "Selected row fill (--la-tint-9 in theme A)", src: "luka-alive.css:2470" },
@@ -222,12 +234,8 @@ const num = (k: keyof typeof css.sizes, re: RegExp) => { const s = size(k); cons
 /* ─── What animates: each named from its rule in luka-alive.css ─── */
 const anim = (sel: string) => css.animations.find((a) => a.selector.includes(sel));
 const MOTION: { what: string; rule: { value: string; line: number } | undefined }[] = [
-  { what: "Orb breathing (new thread)", rule: anim(".la-hero-orb") ?? anim("la-breathe") },
-  { what: "Ask Luka button orb breathing", rule: anim(".luka-pill .luka-pill-orb") },
-  { what: "Ask Luka button orb pulse (working)", rule: anim(".luka-pill.is-working") },
-  { what: "Luka avatar pulse (working)", rule: anim(".la-avatar-luka.is-busy") },
+  { what: "Luka sparkle pulse (working): status line and Ask Luka button", rule: MARK.pulse },
   { what: "Unread dot pulse", rule: anim(".la-ri-dot.is-pulse") },
-  { what: "Status orb pulse (working)", rule: anim(".la-status.is-working .la-status-orb") },
   { what: "Messages rise in", rule: anim(".la-convo >") },
   { what: "Menus and popovers open", rule: anim('.la-menu.la-menu.la-menu[data-state="open"]') },
   { what: "Menus and popovers close", rule: anim('.la-menu.la-menu.la-menu[data-state="closed"]') },
@@ -254,7 +262,7 @@ export default function LukaDesignSystem() {
 
       {/* ───────── OVERVIEW ───────── */}
       <TabsContent value="overview" className="space-y-6 mt-6">
-        <Section title="Luka Aesthetic" description="Alive: calm white surfaces, a breathing orb, purple for actions only, soft motion. Inter typography, Luka accent (#5B5FDB), neutral grays for everything else.">
+        <Section title="Luka Aesthetic" description="Alive: calm white surfaces, a flat sparkle, purple for actions only, soft motion. Inter typography, Luka accent (#5B5FDB), neutral grays for everything else.">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-5 rounded-xl border border-border bg-card space-y-2">
               <h4 className="text-title-sm">Typography</h4>
@@ -470,8 +478,8 @@ export default function LukaDesignSystem() {
             ["Thread row hover", <span className="font-mono text-label-sm">background 0.12s var(--la-ease)</span>, <span className="font-mono text-label-sm text-muted-foreground">luka-alive.css:196</span>],
           ]} />
         </Section>
-        <Section title="Reduced Motion" description={`With "reduce motion" on, ${css.reducedMotion.reduceRules.length} rules switch animation off or to none, and ${css.reducedMotion.noPreferenceRules} animations only run when motion is allowed. Width changes become instant.`}>
-          <Table head={["Selector", "Rule", "Source"]} rows={css.reducedMotion.reduceRules.map((r) => [
+        <Section title="Reduced Motion" description={`With "reduce motion" on, ${reduceRules.length} rules switch animation off or to none, and ${css.reducedMotion.noPreferenceRules} animations only run when motion is allowed. Width changes become instant.`}>
+          <Table head={["Selector", "Rule", "Source"]} rows={reduceRules.map((r) => [
             <span className="font-mono text-label-sm">{r.selector}</span>, <span className="font-mono text-label-sm">{r.rule}</span>, <span className="font-mono text-label-sm text-muted-foreground">luka-alive.css:{r.line}</span>,
           ])} />
         </Section>
@@ -481,6 +489,27 @@ export default function LukaDesignSystem() {
       <TabsContent value="components" className="space-y-6 mt-6">
         <p className="text-body-sm text-muted-foreground">Each state is captured from the running Luka, so it always matches the product. Only the states each component has are shown.</p>
         <div className="grid grid-cols-1 gap-6">
+          <SampleCard title="Luka sparkle">
+            <div className="flex flex-wrap gap-6 items-end">
+              {(["a", "b"] as const).flatMap((t) => [LUKA_MARK_SIZE.default, LUKA_MARK_SIZE.greeting].map((px) => (
+                <figure key={`${t}${px}`} className="m-0 space-y-1.5" style={markVars(t)}>
+                  <div className="h-12 w-12 grid place-items-center rounded-md border border-border bg-card"><LukaSparkle size={px} /></div>
+                  <figcaption className="text-label-sm text-muted-foreground">{t === "a" ? "Purple" : "Blue → magenta"}, {px}px</figcaption>
+                </figure>
+              )))}
+              <figure className="m-0 space-y-1.5">
+                <div className="h-12 w-12 grid place-items-center rounded-md text-white" style={{ background: themed.a.pill ?? undefined }}><LukaSparkle plain /></div>
+                <figcaption className="text-label-sm text-muted-foreground">Ask Luka button, {LUKA_MARK_SIZE.default}px</figcaption>
+              </figure>
+            </div>
+            <div>
+              <SpecRow label="Source" value={<span className="font-mono text-label-sm">src/components/luka/LukaMark.tsx (shape: LUKA_STARS in src/components/LukaIcon.tsx)</span>} />
+              <SpecRow label="Sizes" value={`${LUKA_MARK_SIZE.greeting}px in the empty-state greeting, ${LUKA_MARK_SIZE.default}px everywhere else`} />
+              <SpecRow label="Colour" value={`--la-mark-from / --la-mark-to: --la-accent (${toHex(MARK.a)}) in Purple, ${stops(MARK.b).join(" → ")} in Blue → magenta. White on the Ask Luka button`} />
+              <SpecRow label="Pulse" value={<span className="font-mono text-label-sm">{MARK.pulse?.value ?? NOT_DEFINED} · {css.markPulse ?? NOT_DEFINED}</span>} />
+              <SpecRow label="When" value="Only while Luka works, on the status line and the Ask Luka button. Still at rest and under reduced motion" />
+            </div>
+          </SampleCard>
           <SampleCard title="Ask Luka button (top bar)">
             <StateShots items={[{ state: "Default", img: "pill-off" }, { state: "Hover", img: "pill-hover" }, { state: "Focus", img: "pill-focus" }, { state: "Selected (Luka open)", img: "pill-on" }, { state: "Working", img: "pill-working" }, { state: "Needs attention", img: "pill-attention" }]} />
           </SampleCard>

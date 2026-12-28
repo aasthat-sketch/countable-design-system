@@ -12,7 +12,7 @@ import {
  Share2,
  RefreshCw,
 } from "lucide-react";
-import { LukaMark } from "./LukaMark";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
 const FONT = "inherit";

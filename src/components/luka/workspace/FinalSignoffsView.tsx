@@ -14,7 +14,7 @@ import {
  Lock,
  type LucideIcon,
 } from "lucide-react";
-import { LukaMark } from "./LukaMark";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
 import { AutomationStateChip } from "@/components/demo/AutomationStateChip";
 import { useParams } from "react-router-dom";

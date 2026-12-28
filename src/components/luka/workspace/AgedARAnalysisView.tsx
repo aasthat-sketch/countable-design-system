@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Copy, Download, FolderOpen, RefreshCw } from "lucide-react";
-import { LukaMark } from "./LukaMark";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
 const FONT = "inherit";

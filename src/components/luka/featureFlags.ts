@@ -12,8 +12,13 @@ export const LUKA_FEATURES = {
   connectors: false,
   /** Ask Luka button: the amber needs-attention dot, and its option in the review panel */
   attentionBadge: false,
+  /** Luka's mark everywhere (LukaMark.tsx): "sparkle", or "orb" to bring the old orb back */
+  lukaMark: "sparkle" as "sparkle" | "orb",
+  /** The soft glow behind the empty state and the chat */
+  aurora: false,
 };
-export type LukaFeature = keyof typeof LUKA_FEATURES;
+/** The on/off features the review panel can switch */
+export type LukaFeature = Exclude<keyof typeof LUKA_FEATURES, "lukaMark" | "aurora">;
 
 // DEMO ONLY: the review panel's "Hidden for now" rows override the flags for the session. Ignored outside dev / ?lukaDev.
 const KEY = "luka-features-demo-v1";

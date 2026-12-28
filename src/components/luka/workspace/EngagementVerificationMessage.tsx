@@ -2,7 +2,7 @@ import { scrollBehavior } from "./lukaMotion";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CheckCircle2, Lock, Clock, Users, Sparkles, RotateCcw, Plus, Minus, UploadCloud, FileCheck2, FileX2, Loader2, Eye, Trash2, FileText } from "lucide-react";
-import { LukaMark } from "./LukaMark";
+import { LukaMark } from "../LukaMark";
 
 interface StepDef {
  title: string;

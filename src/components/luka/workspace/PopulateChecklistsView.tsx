@@ -18,7 +18,7 @@ import {
  CheckCircle2,
  Check,
 } from "lucide-react";
-import { LukaMark } from "./LukaMark";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 

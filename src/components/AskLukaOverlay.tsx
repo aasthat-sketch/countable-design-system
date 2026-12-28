@@ -131,7 +131,8 @@ import {
  type LukaStatus,
 } from "@/lib/lukaOpenStore";
 import EditMenuDropdown from "@/components/luka/workspace/EditMenuDropdown";
-import { useLukaFeature } from "@/components/luka/featureFlags";
+import { LUKA_FEATURES, useLukaFeature } from "@/components/luka/featureFlags";
+import { LukaMark } from "@/components/luka/LukaMark";
 import { LUKA_EXTRAS, lukaSwitchVariant, lukaUsageVariant } from "@/components/luka/lukaFlags";
 import { getLukaPrefs, subscribeLukaPrefs, panelChatPct } from "@/components/luka/lukaPrefs";
 import { getLukaDev, subscribeLukaDev } from "@/components/luka/lukaDev";
@@ -888,7 +889,7 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
  return (
  <div className={cn("la-status la-msg", `is-${state}`, open && "is-open")} role={state === "working" ? "status" : undefined}>
  <button type="button" className="la-status-line" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((o) => !o)}>
- <span className="la-status-orb" aria-hidden="true" />
+ <LukaMark place="status" working={state === "working"} />
  <span className="la-status-label">{label}</span>
  <span className="la-status-time">{formatRunTime(seconds)}</span>
  <ChevronRight className="la-status-chev" size={16} strokeWidth={1.5} aria-hidden="true" />
@@ -4714,8 +4715,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
 
  {/* Main area */}
  <div className="la-main relative flex flex-col flex-1" style={{ minWidth: 0 }}>
- {/* Soft aurora behind the welcome screen and chat (shown via CSS :has) */}
- <div className="la-aurora" aria-hidden="true"><span /><span /><span /></div>
+ {/* Soft aurora behind the welcome screen and chat (shown via CSS :has). Off: only its empty layer stays, for the stacking order */}
+ <div className="la-aurora" aria-hidden="true">{LUKA_FEATURES.aurora && <><span /><span /><span /></>}</div>
  {/* Luka's top bar: full width above the chat and the document panel, so it stays in every panel state */}
  {renderHeader()}
  <div className="la-body">
@@ -5461,7 +5462,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ delay: i === 0 ? 0.15 : 0, duration: 0.3 }}
  className="flex items-start gap-3"
  >
- <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />
+ <LukaMark place="avatar" className="mt-0.5" />
  <div className="la-msg flex-1 min-w-0">
  <p className="text-[15px] leading-relaxed whitespace-pre-wrap" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif", margin: 0 }}>
  {msg.text}
@@ -5518,7 +5519,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  exit={{ opacity: 0 }}
  className="flex items-start gap-3"
  >
- <div className="la-avatar la-avatar-luka is-busy mt-0.5" aria-hidden="true" />
+ <LukaMark place="avatar" working className="mt-0.5" />
  <div className="flex items-center gap-1 pt-1">
  {[0, 1, 2].map(dot => (
  <motion.span
@@ -5580,7 +5581,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  ) : (
  <>
- <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for 4s</div>
+ <div className="la-run-note"><LukaMark place="avatar" />Worked for 4s</div>
  <div className="la-steps is-done la-done-steps" aria-label="Steps">
  {TB_STEPS.map((label) => (
  <div key={label} className="la-step is-done"><span className="la-step-ic" aria-hidden="true"><Check size={14} strokeWidth={2} /></span>{label}</div>
@@ -5689,7 +5690,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  ) : (
  <div key={i} className="la-reply la-msg">
- {LUKA_EXTRAS ? <div className="la-run-note"><span className="la-avatar la-avatar-luka" aria-hidden="true" />Worked for {m.workedFor}s</div>
+ {LUKA_EXTRAS ? <div className="la-run-note"><LukaMark place="avatar" />Worked for {m.workedFor}s</div>
  : <RunStatus state="done" seconds={m.workedFor} steps={runStepsFor(promptBefore(i))} done={5} />}
  <div className="la-reply-card">
  <p>{m.reply.intro}</p>
@@ -5728,7 +5729,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  {activeRunStart && (LUKA_EXTRAS ? (
  <div className="la-run-note is-working" role="status">
- <span className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ <LukaMark place="avatar" working />
  Working… {demoElapsed}s
  </div>
  ) : (
@@ -5765,14 +5766,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  transition={{ duration: 0.25, ease: [0.2, 0, 0, 1] }}
  className="la-welcome relative flex flex-col items-center text-center px-6"
  >
- <div className={cn("la-hero", anyRun && "is-working")} aria-hidden="true">
- <span className="la-hero-halo" />
- <span className="la-hero-orb"><span className="la-hero-shine" /></span>
- <span className="la-hero-p p1" />
- <span className="la-hero-p p2" />
- <span className="la-hero-p p3" />
- <span className="la-hero-p p4" />
- </div>
+ <LukaMark place="greeting" working={anyRun} />
  <h2>Welcome back, {DEMO_USER_FIRST_NAME}</h2>
 
  {/* Quick prompts: one centred row */}
@@ -6926,7 +6920,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  >
  <div className="la-mini-head">
  <button type="button" className="la-mini-restore" onClick={() => setIsMinimized(false)} aria-label="Restore Luka">
- <span className={cn("la-mini-orb", tileWorking.length > 0 && "is-busy")} aria-hidden="true" />
+ <LukaMark place="tile" working={tileWorking.length > 0} />
  <span className="la-mini-name">Luka</span>
  </button>
  <Tooltip>

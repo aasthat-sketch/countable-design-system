@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ArrowUp, CheckCircle2, AlertCircle, ArrowRight, ChevronDown, Lock, LockOpen, Plus, Minus, RefreshCw, ArrowLeft, X, PanelRightOpen, ListChecks, MoreVertical, UserPlus, Check } from "lucide-react";
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/luka/LukaTooltip";
-import { LukaMark } from "./LukaMark";
+import { LukaMark } from "../LukaMark";
 import PopulateChecklistsView from "./PopulateChecklistsView";
 import ChecklistPreviewPanel from "./ChecklistPreviewPanel";
 import LetterPreviewPanel from "./LetterPreviewPanel";

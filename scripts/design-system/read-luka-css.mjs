@@ -69,6 +69,8 @@ for (const r of rules) for (const [k, v] of decls(r.body)) {
   animations.push({ selector: r.sel.split(",")[0].slice(0, 90), value: clean(v), line: r.line, reducedMotionGuarded: r.at.some((a) => /no-preference/.test(a)) });
 }
 const keyframes = [...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => ({ name: m[1], line: lineOf(m.index) }));
+/* The Luka sparkle's pulse: its keyframes, as written */
+const pulse = css.match(/@keyframes la-mark-pulse \{((?:[^{}]*\{[^}]*\})*)/)?.[1].trim().replace(/\s+/g, " ") ?? null;
 const reduced = rules.filter((r) => r.at.some((a) => /prefers-reduced-motion:\s*reduce/.test(a))).map((r) => ({ selector: r.sel.split(",")[0].slice(0, 90), rule: decls(r.body).map(([k, v]) => `${k}: ${v}`).join("; "), line: r.line }));
 const noPref = rules.filter((r) => r.at.some((a) => /no-preference/.test(a))).length;
 
@@ -88,7 +90,7 @@ const tsx = readFileSync(TSX, "utf8").split("\n");
 const findLine = (re) => { const n = tsx.findIndex((l) => re.test(l)); return n < 0 ? null : { line: n + 1, code: tsx[n].trim().slice(0, 160) }; };
 const sizes = {
   railDefault: findLine(/const RAIL_W_DEFAULT = /), railMax: findLine(/const RAIL_W_MAX = /), railMin: findLine(/const RAIL_W_MIN = /),
-  railCollapsed: findLine(/railCollapsed \? 64 : railW/), dockMin: findLine(/const LUKA_DOCK_MIN_W = /), dockWidth: findLine(/Math\.max\(LUKA_DOCK_MIN_W, Math\.round\(chrome\.vw \* 0\.5\)\)/),
+  railCollapsed: findLine(/railCollapsed \? 64 : rail(W|Shown)/), dockMin: findLine(/const LUKA_DOCK_MIN_W = /), dockWidth: findLine(/Math\.max\(LUKA_DOCK_MIN_W, Math\.round\(chrome\.vw \* 0\.5\)\)/),
   expanded: findLine(/const lukaWidth = standalone \? chrome\.vw : isFullscreen \? lukaAvail/), popW: findLine(/const pw = Math\.min\(/), popH: findLine(/const ph = Math\.round\(/),
   splitChatMin: findLine(/const minPct = \(360 \/ main\.width\)/), splitPanelMin: findLine(/const maxPct = 100 - \(321 \/ main\.width\)/),
   minimised: findLine(/animate=\{\{ opacity: isMinimized \? 0 : 1 \}\}/), openDefault: findLine(/Every open starts at the default size/),
@@ -143,6 +145,6 @@ writeFileSync("src/pages/design-system/luka-css.json", JSON.stringify({
   source: FILE, themeSource: THEME_FILE, sizesSource: TSX, themeB, sizes, tooltip, icons, tokens, radius, shadows, borders, gaps, padding, heights,
   durations: [...durations.values()].sort((a, b) => parseFloat(a.value) - parseFloat(b.value)),
   easings: [...easings.values()].sort((a, b) => b.count - a.count),
-  animations, keyframes, reducedMotion: { reduceRules: reduced, noPreferenceRules: noPref },
+  animations, keyframes, markPulse: pulse, reducedMotion: { reduceRules: reduced, noPreferenceRules: noPref },
 }, null, 1) + "\n");
 console.log({ tokens: tokens.length, radius: radius.length, shadows: shadows.length, borders: borders.length, gaps: gaps.length, padding: padding.length, durations: durations.size, easings: easings.size, animations: animations.length, keyframes: keyframes.length, reduced: reduced.length, noPref });

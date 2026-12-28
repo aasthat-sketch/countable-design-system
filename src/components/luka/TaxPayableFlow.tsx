@@ -1,3 +1,4 @@
+import { LukaMark } from "@/components/luka/LukaMark";
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Upload, Link, Database, FileText, ClipboardCheck, Undo2 } from "lucide-react";
@@ -36,7 +37,7 @@ const nonDeductibleData = [
 ];
 
 // Stable components defined outside to prevent remounts
-const LukaAvatar = () => <div className="la-avatar la-avatar-luka mt-0.5" aria-hidden="true" />;
+const LukaAvatar = () => <LukaMark place="avatar" className="mt-0.5" />;
 
 const TrialBalanceTable = () => (
  <div className="rounded-lg border overflow-hidden" style={{ borderColor: "hsl(var(--border))" }}>
@@ -102,7 +103,7 @@ const NonDeductibleTable = () => (
 
 const ProcessingBubble = () => (
  <div className="flex items-start gap-3">
- <div className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ <LukaMark place="avatar" working />
  <div className="pt-1">
  <motion.p
  className="text-sm font-medium"

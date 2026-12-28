@@ -6,6 +6,7 @@ import autoTable from "jspdf-autotable";
 import { motion, AnimatePresence } from "framer-motion";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "@/components/luka/LukaMark";
 import EditableStatementTable from "./EditableStatementTable";
 import { StmtRow } from "./EditableStatementTable";
 import { buildCcStatementRows, buildBankStatementRows, buildIcStatementRows } from "./statementData";
@@ -180,8 +181,8 @@ const ThinkingLine = ({ text, delay, done }: { text: string; delay: number; done
  </motion.div>
 );
 
-// ─── Avatars: Luka is the orb; the user gets their initial in the same style ───
-const LukaAvatar = () => <div className="la-avatar la-avatar-luka" aria-hidden="true" />;
+// ─── Avatars: Luka is its mark; the user gets their initial in the same style ───
+const LukaAvatar = () => <LukaMark place="avatar" />;
 
 const UserAvatar = () => (
  <div className="la-avatar la-avatar-user" title={LUKA_USER_NAME} aria-label={LUKA_USER_NAME}>
@@ -200,7 +201,7 @@ const BreathingLuka = ({ visible }: { visible: boolean }) => (
  transition={{ duration: 0.4 }}
  className="flex items-start gap-3"
  >
- <div className="la-avatar la-avatar-luka is-busy" aria-hidden="true" />
+ <LukaMark place="avatar" working />
  <div className="pt-1">
  <motion.p
  className="text-sm font-medium"
