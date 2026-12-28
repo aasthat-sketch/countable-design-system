@@ -1,210 +1,54 @@
-import { useState, useRef, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, MoreVertical, Download, Save, Trash2, FileText, Table2, Image } from "lucide-react";
+import { Check, Download, Eye, Save } from "lucide-react";
+import { LukaTip } from "@/components/luka/LukaTooltip";
+import { cn } from "@/lib/utils";
+import { DOC_ICON } from "./documents/DocumentPreview";
+import { LUKA_DOCS, USER_UPLOADS, type DocKind, type WorkspaceDoc } from "./documents/documents";
+import { PANEL_ROW, PANEL_ROW_TEXT, PanelSection } from "./PanelSection";
 
-type FileKind = "PDF" | "XLSX" | "DOCX" | "JPEG";
+const KIND_COLOR: Record<DocKind, string> = { PDF: "hsl(var(--destructive))", XLSX: "var(--la-success)", DOCX: "var(--la-accent)", JPEG: "var(--la-accent)" };
 
-interface DocItem {
- name: string;
- kind: FileKind;
- size: string;
- date: string;
+interface DocumentsTabProps {
+  /** Id of the document open in the preview */
+  openId?: string;
+  savedIds: ReadonlySet<string>;
+  onOpen: (doc: WorkspaceDoc) => void;
+  onSave: (doc: WorkspaceDoc) => void;
+  onDownload: (doc: WorkspaceDoc) => void;
 }
 
-const USER_UPLOADS: DocItem[] = [
- { name: "Rental Agreements.pdf", kind: "PDF", size: "2.4 MB", date: "May 18, 2026" },
- { name: "Trial Balance_2024.xlsx", kind: "XLSX", size: "812 KB", date: "May 15, 2026" },
- { name: "Knowledge of business_2024.docx", kind: "DOCX", size: "184 KB", date: "May 12, 2026" },
- { name: "Shareholders agreement.pdf", kind: "PDF", size: "3.6 MB", date: "May 09, 2026" },
- { name: "Office Floor Plan.jpeg", kind: "JPEG", size: "1.2 MB", date: "May 07, 2026" },
- { name: "Certificate of Incorporation.pdf", kind: "PDF", size: "1.8 MB", date: "May 02, 2026" },
- { name: "Bylaws (Restated).docx", kind: "DOCX", size: "248 KB", date: "Apr 28, 2026" },
- { name: "Operating Account Terms.pdf", kind: "PDF", size: "924 KB", date: "Apr 22, 2026" },
-];
+/** The right panel's document list. A row opens the preview; its buttons show on hover and focus. */
+const DocumentsTab = ({ openId, savedIds, onOpen, onSave, onDownload }: DocumentsTabProps) => {
+  const renderRow = (doc: WorkspaceDoc) => {
+    const Icon = DOC_ICON[doc.kind];
+    const saved = savedIds.has(doc.id);
+    const saveLabel = saved ? "Saved to engagement" : "Save to engagement";
+    return (
+      <div key={doc.id} className={cn(PANEL_ROW, "la-docrow", doc.id === openId && "is-open", saved && "is-saved")}>
+        <Icon size={15} className="shrink-0" style={{ color: KIND_COLOR[doc.kind] }} aria-hidden="true" />
+        <button type="button" className={cn(PANEL_ROW_TEXT, "la-docrow-open text-left")} style={{ color: "var(--la-text-2)" }} aria-current={doc.id === openId || undefined} title={doc.name} onClick={() => onOpen(doc)}>
+          {doc.name}
+        </button>
+        <span className="la-acts">
+          <LukaTip label="View"><button type="button" className="la-act" aria-label="View" onClick={() => onOpen(doc)}><Eye size={16} strokeWidth={1.5} /></button></LukaTip>
+          {doc.origin === "luka" && (
+            <LukaTip label={saveLabel}>
+              <button type="button" className={cn("la-act", saved && "is-saved")} aria-label={saveLabel} aria-disabled={saved || undefined} onClick={() => onSave(doc)}>
+                {saved ? <Check size={16} strokeWidth={1.5} /> : <Save size={16} strokeWidth={1.5} />}
+              </button>
+            </LukaTip>
+          )}
+          <LukaTip label="Download"><button type="button" className="la-act" aria-label="Download" onClick={() => onDownload(doc)}><Download size={16} strokeWidth={1.5} /></button></LukaTip>
+        </span>
+      </div>
+    );
+  };
 
-const LUKA_DOCS: DocItem[] = [
- { name: "Rental Agreements.pdf", kind: "PDF", size: "2.4 MB", date: "May 18, 2026" },
- { name: "Trial Balance_2024.xlsx", kind: "XLSX", size: "812 KB", date: "May 15, 2026" },
- { name: "Knowledge of business_2024.docx", kind: "DOCX", size: "184 KB", date: "May 12, 2026" },
- { name: "Shareholders agreement.pdf", kind: "PDF", size: "3.6 MB", date: "May 09, 2026" },
-];
-
-const KIND_COLOR: Record<FileKind, string> = {
- PDF: "hsl(var(--destructive))",
- XLSX: "var(--la-success)",
- DOCX: "var(--la-accent)",
- JPEG: "var(--la-accent)",
-};
-
-const KIND_ICON: Record<FileKind, React.ElementType> = {
- PDF: FileText,
- XLSX: Table2,
- DOCX: FileText,
- JPEG: Image,
-};
-
-const FONT = "inherit";
-
-const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?: boolean; onDelete?: () => void }) => {
- const [menuOpen, setMenuOpen] = useState(false);
- const ref = useRef<HTMLDivElement>(null);
-
- useEffect(() => {
- if (!menuOpen) return;
- const onDoc = (e: MouseEvent) => {
- if (ref.current && !ref.current.contains(e.target as Node)) setMenuOpen(false);
- };
- document.addEventListener("mousedown", onDoc);
- return () => document.removeEventListener("mousedown", onDoc);
- }, [menuOpen]);
-
- return (
- <div
- ref={ref}
- className="relative flex items-center gap-2 px-3 py-1.5 rounded-[8px] hover:bg-[var(--la-hover-bg)] transition-colors group"
- >
- {(() => {
- const Icon = KIND_ICON[doc.kind];
- return (
- <Icon
- size={15}
- className="shrink-0"
- style={{ color: KIND_COLOR[doc.kind] }}
- />
- );
- })()}
- <span
- className="flex-1 truncate text-[12.5px]"
- style={{ color: "var(--la-text-2)", fontFamily: FONT }}
- title={doc.name}
- >
- {doc.name}
- </span>
- <button
- type="button"
- onClick={() => setMenuOpen((v) => !v)}
- className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded"
- style={{ color: "var(--la-text-2)" }}
- aria-label="More actions"
- >
- <MoreVertical size={13} strokeWidth={1.5} />
- </button>
-
- <AnimatePresence>
- {menuOpen && (
- <motion.div
- initial={{ opacity: 0, y: -4, scale: 0.96 }}
- animate={{ opacity: 1, y: 0, scale: 1 }}
- exit={{ opacity: 0, y: -4, scale: 0.96 }}
- transition={{ duration: 0.14 }}
- className="absolute right-2 top-full mt-1 z-30 min-w-[180px] py-1 rounded-[8px]"
- style={{
- background: "var(--la-white)",
- border: "1px solid var(--la-line)",
- boxShadow: "var(--la-menu-shadow)",
- fontFamily: FONT,
- }}
- >
- <button
- type="button"
- onClick={() => setMenuOpen(false)}
- className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[var(--la-hover-bg)]"
- style={{ color: "var(--la-text-2)" }}
- >
- <Download size={13} strokeWidth={1.5} />
- Download
- </button>
- <button
- type="button"
- onClick={() => setMenuOpen(false)}
- className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[var(--la-hover-bg)]"
- style={{ color: "var(--la-text-2)" }}
- >
- <Save size={13} strokeWidth={1.5} />
- Save to engagement
- </button>
- {canDelete && (
- <button
- type="button"
- onClick={() => {
- setMenuOpen(false);
- onDelete?.();
- }}
- className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[hsl(var(--destructive)/0.1)]"
- style={{ color: "hsl(var(--destructive))" }}
- >
- <Trash2 size={13} strokeWidth={1.5} />
- Delete
- </button>
- )}
- </motion.div>
- )}
- </AnimatePresence>
- </div>
- );
-};
-
-const Section = ({
- title,
- docs,
- defaultOpen = true,
- canDelete = false,
- onDelete,
-}: {
- title: string;
- docs: DocItem[];
- defaultOpen?: boolean;
- canDelete?: boolean;
- onDelete?: (index: number) => void;
-}) => {
- const [open, setOpen] = useState(defaultOpen);
- return (
- <div className="mt-2">
- <button
- type="button"
- onClick={() => setOpen((o) => !o)}
- className="w-full flex items-center justify-between px-3 py-2"
- style={{ borderTop: "1px solid var(--la-line)" }}
- >
- <span
- className="text-[11px] font-medium"
- style={{ color: "var(--la-text)", fontFamily: FONT }}
- >
- {title.toUpperCase()}
- </span>
- <motion.span animate={{ rotate: open ? 0 : -90 }} transition={{ duration: 0.2 }}>
- <ChevronDown size={13} style={{ color: "var(--la-text-2)" }} />
- </motion.span>
- </button>
- {open && (
- <div className="flex flex-col">
- {docs.map((d, i) => (
- <DocRow
- key={`${d.name}-${i}`}
- doc={d}
- canDelete={canDelete}
- onDelete={() => onDelete?.(i)}
- />
- ))}
- </div>
- )}
- </div>
- );
-};
-
-const DocumentsTab = () => {
- const [userUploads, setUserUploads] = useState<DocItem[]>(USER_UPLOADS);
- return (
- <div className="px-3 pb-6">
- <Section
- title="User Uploads"
- docs={userUploads}
- canDelete
- onDelete={(i) => setUserUploads((prev) => prev.filter((_, idx) => idx !== i))}
- />
- <Section title="Luka AI Preparer Documents" docs={LUKA_DOCS} />
- </div>
- );
+  return (
+    <div className="px-3 pb-6">
+      <PanelSection title="User uploads">{USER_UPLOADS.map(renderRow)}</PanelSection>
+      <PanelSection title="Luka AI preparer documents">{LUKA_DOCS.map(renderRow)}</PanelSection>
+    </div>
+  );
 };
 
 export default DocumentsTab;

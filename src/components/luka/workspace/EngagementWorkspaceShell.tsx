@@ -62,6 +62,7 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  className="flex-1 flex min-w-0"
  >
  <EngagementAutomationView
+ engagement={engagement}
  variant={variant}
  onRerun={() => setPhase("verification")}
  onComplete={() => {

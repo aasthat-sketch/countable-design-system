@@ -2397,10 +2397,6 @@
 .luka-alive.la-frame .la-ptop { display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: calc(var(--la-rail-w, 292px) - 1px); flex: none; }
 .luka-alive.la-frame .la-ptop.la-rail-top { padding: 12px 10px; border-bottom: 1px solid var(--la-line); }
 .luka-alive.la-frame .la-fly-mid:has(.la-ptop) { padding: 12px 0 10px; }
-.luka-alive.la-frame .la-ptop.is-fly { padding: 0 10px; }
-@media (prefers-reduced-motion: no-preference) {
-  .luka-alive.la-frame .la-ptop.is-fly { animation: la-status-fade 150ms ease-out 200ms both; }
-}
 /* Segmented switch: same height as a list row; the selected option is the only indigo */
 .luka-alive.la-frame .la-seg2 { display: flex; gap: 2px; height: 40px; padding: 3px; border-radius: 8px; background: var(--la-tint-9); }
 .luka-alive.la-frame .la-seg2-btn {
@@ -3398,3 +3394,111 @@
 }
 @keyframes la-mark-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
 @keyframes la-mark-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+/* ==========================================================================
+   Collapsed left rail (frame build): the strip never changes on hover. This panel opens beside it, over the
+   middle panel and below Luka's header, with no gap between the two. It only fades, so nothing slides.
+   ========================================================================== */
+.luka-alive .la-peek {
+  position: absolute; top: 65px; bottom: 0; left: 64px; z-index: 1; width: var(--la-rail-w);
+  display: flex; flex-direction: column; background: var(--la-rail-bg); border-right: 1px solid var(--la-line);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  opacity: 0; visibility: hidden; transition: opacity 120ms var(--la-ease), visibility 0s linear 120ms;
+}
+.luka-alive .la-peek.is-open { opacity: 1; visibility: visible; transition: opacity 120ms var(--la-ease), visibility 0s; }
+.luka-alive .la-peek.no-motion { transition: none; }
+@media (prefers-reduced-motion: reduce) { .luka-alive .la-peek, .luka-alive .la-peek.is-open { transition: none; } }
+.luka-alive .la-peek-top { display: flex; flex: none; flex-direction: column; padding: 12px 10px; }
+
+/* ==========================================================================
+   Workspaces documents: list rows, cards that open a document, and the preview in the right panel.
+   The preview's header and buttons are the Threads file preview's (.la-file-*).
+   ========================================================================== */
+.luka-alive .la-docrow { position: relative; cursor: pointer; }
+.luka-alive .la-docrow:hover { background: var(--la-hover-bg); }
+.luka-alive .la-docrow.is-open { background: var(--la-tint-9); }
+/* The name's button covers the row, so a click anywhere opens the document; other buttons sit above it */
+.luka-alive :is(.la-docrow-open, .la-doc-card-open)::after { content: ""; position: absolute; inset: 0; border-radius: 8px; }
+.luka-alive.luka-alive :is(.la-docrow-open, .la-doc-card-open):focus-visible { box-shadow: none !important; }
+.luka-alive.luka-alive :is(.la-docrow-open, .la-doc-card-open):focus-visible::after { box-shadow: inset 0 0 0 2px var(--la-accent); }
+.luka-alive .la-doc-card { position: relative; cursor: pointer; }
+.luka-alive .la-doc-card-open::after { border-radius: 12px; }
+.luka-alive .la-doc-card button:not(.la-doc-card-open) { position: relative; z-index: 1; }
+.luka-alive .la-docrow:is(:hover, :focus-within) .la-acts { display: flex; }
+/* The buttons fit in a row that keeps the File row's height */
+.luka-alive .la-docrow .la-acts { position: relative; z-index: 1; margin-block: -4px; }
+.luka-alive .la-docrow .la-act { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; color: var(--la-text-2); transition: background 0.12s var(--la-ease), color 0.12s var(--la-ease); }
+.luka-alive .la-docrow .la-act:hover { background: var(--la-white); color: var(--la-text); }
+.luka-alive .la-docrow .la-act.is-saved { color: var(--la-accent); cursor: default; }
+
+/* The middle panel beside an open document: its text clears the round Back button */
+.luka-alive .la-ws-center { container-type: inline-size; }
+@container (max-width: 700px) {
+  .luka-alive .la-ws-center > button + * { padding-top: 28px; }
+  .luka-alive .la-ws-prompt { flex-wrap: wrap; }
+  .luka-alive .la-ws-prompt > p { flex-basis: calc(100% - 56px); }
+  .luka-alive .la-ws-prompt > :last-child { flex-wrap: wrap; flex-shrink: 1; }
+}
+
+/* Preview shell */
+.luka-alive.luka-alive .la-doc-pane { height: 100%; background: var(--la-white); }
+.luka-alive .la-doc-pane .la-file-in { min-width: 0; }
+.luka-alive .la-doc-pane .la-file-head { gap: 8px; height: 56px; padding: 0 12px; }
+.luka-alive.luka-alive.la-frame .la-doc-pane .la-file-actions :is(.la-btn-sec, .la-btn-pri) { display: inline-flex; align-items: center; justify-content: center; width: 32px; min-width: 32px; height: 32px; padding: 0; }
+.luka-alive .la-doc-view { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.luka-alive .la-doc-bar {
+  display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 12px;
+  border-bottom: 1px solid var(--la-line); background: var(--la-white); color: var(--la-text-2); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.luka-alive .la-doc-bar.is-status { height: 36px; border-top: 1px solid var(--la-line); border-bottom: 0; background: var(--la-rail-bg); }
+.luka-alive .la-doc-tools { display: flex; align-items: center; gap: 4px; }
+.luka-alive .la-doc-zoom { min-width: 40px; text-align: center; }
+.luka-alive .la-doc-bar [aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.luka-alive .la-doc-desk { flex: 1; min-height: 0; overflow: auto; background: var(--la-pill); }
+.luka-alive .la-doc-desk:focus-visible, .luka-alive .la-xl:focus-visible { box-shadow: inset 0 0 0 2px var(--la-accent) !important; }
+.luka-alive .la-doc-pages { display: flex; flex-direction: column; align-items: center; gap: 16px; width: max-content; min-width: 100%; min-height: 100%; padding: 16px; }
+.luka-alive .la-doc-desk.is-image .la-doc-pages { justify-content: center; }
+.luka-alive .la-doc-image { border: 1px solid var(--la-line); box-shadow: var(--la-card-shadow); }
+
+/* Pages: one sheet of paper each */
+.luka-alive .la-doc-page {
+  flex: none; min-height: 800px; padding: 56px 60px; border: 1px solid var(--la-line); background: var(--la-white);
+  box-shadow: var(--la-card-shadow); color: var(--la-text); font-size: 14.5px; line-height: 1.55; overflow-wrap: anywhere;
+}
+@container (max-width: 480px) { .luka-alive .la-doc-page { padding: 32px 28px; } }
+.luka-alive .la-doc-page.is-pdf { font-size: 13.5px; }
+.luka-alive .la-doc-page h3 { margin: 8px 0 16px; font-size: 1.4em; font-weight: 600; line-height: 1.3; }
+.luka-alive .la-doc-page h4 { margin: 20px 0 6px; font-size: 1.05em; font-weight: 600; }
+.luka-alive .la-doc-page > p { margin: 0 0 12px; white-space: pre-line; }
+.luka-alive .la-doc-page > p.is-centre { margin-bottom: 4px; text-align: center; color: var(--la-text-2); }
+.luka-alive .la-doc-page > p.is-centre + :not(.is-centre) { margin-top: 24px; }
+.luka-alive .la-doc-page > p.is-sign { width: min(260px, 100%); margin: 48px 0 0; padding-top: 4px; border-top: 1px solid var(--la-text); font-size: 0.9em; }
+.luka-alive .la-doc-page > p.is-sign + p:not(.is-sign) { margin-top: 32px; }
+.luka-alive .la-doc-page > ul { margin: 0 0 12px; padding-left: 22px; list-style: disc; }
+.luka-alive .la-doc-page > table { width: 100%; margin: 8px 0 16px; border-collapse: collapse; }
+.luka-alive .la-doc-page > table td { padding: 6px 8px; border: 1px solid var(--la-field-line); }
+.luka-alive .la-doc-page > table td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.luka-alive .la-doc-statement { display: flex; flex-direction: column; min-height: 700px; margin: 0 -28px; }
+
+/* Excel sheet */
+.luka-alive .la-xl-formula { display: flex; flex: none; align-items: center; height: 32px; border-bottom: 1px solid var(--la-line); font-size: 12px; color: var(--la-text); }
+.luka-alive .la-xl-name { display: grid; place-items: center; width: 64px; height: 100%; border-right: 1px solid var(--la-line); }
+.luka-alive .la-xl-fx { padding: 0 10px; font-style: italic; color: var(--la-text-2); }
+.luka-alive .la-xl-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.luka-alive .la-xl { flex: 1; min-height: 0; overflow: auto; background: var(--la-white); }
+.luka-alive .la-xl table { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13.5px; color: var(--la-text); }
+.luka-alive .la-xl :is(th, td) { height: 24px; padding: 0 6px; border-right: 1px solid var(--la-line); border-bottom: 1px solid var(--la-line); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.luka-alive .la-xl th { position: sticky; background: var(--la-pill); text-align: center; }
+.luka-alive.luka-alive .la-xl th { color: var(--la-text-2); font-size: 12px !important; font-weight: 400 !important; }
+.luka-alive .la-xl thead th { top: 0; z-index: 1; }
+.luka-alive .la-xl tbody th { left: 0; }
+.luka-alive .la-xl thead th:first-child { left: 0; z-index: 2; }
+.luka-alive.luka-alive .la-xl th.is-on { background: var(--la-success-soft); color: var(--la-success-text); }
+.luka-alive .la-xl td { cursor: cell; }
+.luka-alive .la-xl td.is-num { text-align: right; font-variant-numeric: tabular-nums; }
+.luka-alive .la-xl td.is-title { overflow: visible; }
+.luka-alive .la-xl tr.is-bold td { font-weight: 600; }
+.luka-alive .la-xl td.is-active { box-shadow: inset 0 0 0 2px var(--la-success); }
+.luka-alive .la-xl-tabs { display: flex; flex: none; height: 34px; padding: 0 8px; overflow-x: auto; border-top: 1px solid var(--la-line); background: var(--la-rail-bg); }
+.luka-alive .la-xl-tabs button { flex: none; padding: 0 14px; border-bottom: 2px solid transparent; color: var(--la-text-2); font-size: 12.5px; }
+.luka-alive .la-xl-tabs button[aria-selected="true"] { border-bottom-color: var(--la-success); background: var(--la-white); color: var(--la-success-text); font-weight: 600; }

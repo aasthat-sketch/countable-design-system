@@ -27,7 +27,7 @@ import { WorkspaceEmptyState } from "@/components/luka/workspace/WorkspaceCycle"
 import { WorkspacePanelList } from "@/components/luka/workspace/WorkspaceSidebar";
 import { RowActions } from "@/components/luka/RowActions";
 import { LukaDeleteDialog } from "@/components/luka/LukaDeleteDialog";
-import { LukaPanelTop } from "@/components/luka/LukaPanelTop";
+import { LukaPanelSearch, LukaPanelTop } from "@/components/luka/LukaPanelTop";
 import { LukaHeader, LukaHeaderStatus } from "@/components/luka/header/LukaHeader";
 import { EngagementPicker } from "@/components/luka/header/EngagementPicker";
 import { engagementSource, loadPickerEngagements, markClientUsed } from "@/components/luka/header/pickerEngagements";
@@ -3488,7 +3488,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setRailPeek(true);
  }, [railCollapsed]);
 
- // Hover intent: the pointer resting anywhere on the rail opens it over the chat after 150ms
+ // Hover intent: the pointer resting anywhere on the rail opens the panel beside it, over the chat, after 150ms
  const startRailIntent = () => {
  if (railPeek || !railCollapsed) return;
  if (railIntentTimer.current) clearTimeout(railIntentTimer.current);
@@ -3498,7 +3498,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, 150);
  };
 
- // Close 300ms after the pointer leaves the rail
+ // Close 250ms after the pointer leaves both the rail and the panel beside it (the panel is part of the rail element)
  const closeRailPeek = useCallback(() => {
  if (railIntentTimer.current) { clearTimeout(railIntentTimer.current); railIntentTimer.current = null; }
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
@@ -3510,7 +3510,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (a && railRef.current?.contains(a) && (a.tagName === "INPUT" || a.matches(":focus-visible"))) return;
  if (document.querySelector('[role="menu"][data-state="open"]')) return;
  setRailPeek(false);
- }, 300);
+ }, 250);
  }, []);
  const onRailPointerEnter = () => {
  pointerInRail.current = true;
@@ -3670,8 +3670,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <ChevronDown className="la-sec-chev" size={14} strokeWidth={1.5} aria-hidden="true" />
  </button>
  );
+ // The pinned panel searches in the dialog; the panel beside the rail filters its list in place
+ const threadQuery = LUKA_EXTRAS || railCollapsed ? threadSearch : "";
  const renderThreadList = () => (() => {
- const q = (LUKA_EXTRAS ? threadSearch : "").trim().toLowerCase();
+ const q = threadQuery.trim().toLowerCase();
  // Frame: the engagement picker filters the list (threads with no engagement stay visible)
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
  const textOf = (t: ThreadItem) => [t.name, clientOfEng(t.eng), ...(convos[t.id] ?? seedConvo(t)).map(demoMsgText)].join(" ").toLowerCase();
@@ -3752,10 +3754,19 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </>
  );
  })();
+ // The collapsed rail's list: beside the strip (LUKA_EXTRAS: inside it as it grows)
+ const renderFlyList = () => (
+ <>
+ <div key={activeTab} className={cn("la-fly-list la-fly-fade", !isWorkspace && !showAllRecents && "is-fit")} ref={flyListRef} onScroll={onWorkspaceScroll}>
+ <div className="la-fly-list-in">{isWorkspace ? renderWorkspaceList() : renderThreadList()}</div>
+ </div>
+ {railPeek && !isWorkspace && <div className="la-fly-more">{renderShowMore()}</div>}
+ </>
+ );
  // Show more sits under the list, directly above the footer, and never scrolls away.
  // Collapsed: Recents shows as many rows as fit. Expanded: the full list scrolls; the button stays put.
  const recentsTotal = (() => {
- const q = (LUKA_EXTRAS ? threadSearch : "").trim();
+ const q = threadQuery.trim();
  if (q || (!LUKA_EXTRAS && secFilterOn("recents"))) return 0;
  const engFilter = !LUKA_EXTRAS ? selectedEngagement?.id : undefined;
  return recentThreads.filter((t) => !engFilter || !t.eng || t.eng === engFilter).length;
@@ -4030,7 +4041,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const name = sec === "pinned" ? "Pinned" : "Recents";
  return (
  <LukaMenu onOpenChange={(o) => {
- const btn = railFilterBtnRefs.current[sec]; const panel = btn?.closest(".la-rail, .la-fly");
+ const btn = railFilterBtnRefs.current[sec]; const panel = btn?.closest(".la-peek, .la-rail, .la-fly");
  if (o && btn && panel) setRailFilterOffset(Math.round(panel.getBoundingClientRect().right - btn.getBoundingClientRect().right + 8));
  }}>
  <Tooltip>
@@ -4112,15 +4123,17 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  );
  };
  // Panel top, the same in both modes. Dev switch B swaps the icon switch for one selector with a menu
- const renderPanelTop = (where: "rail" | "fly" | "strip") => (
+ const workspaceFilter = { label: "Search workspaces", value: workspaceSearch, onChange: setWorkspaceSearch, inputRef: railSearchRef };
+ const threadFilter = { label: "Search threads", value: threadSearch, onChange: setThreadSearch, inputRef: railSearchRef };
+ const renderPanelTop = (where: "rail" | "strip") => (
  <LukaPanelTop
  where={where}
  mode={activeTab === "workspace" ? "workspace" : "threads"}
  onMode={switchTab}
  onNew={isWorkspace ? newWorkspace : handleNewThread}
  searchKey={SEARCH_KEY}
- onSearch={isWorkspace ? focusRailSearch : openSearch}
- filter={isWorkspace ? { value: workspaceSearch, onChange: setWorkspaceSearch, inputRef: railSearchRef } : undefined}
+ onSearch={where === "strip" ? focusRailSearch : openSearch}
+ filter={isWorkspace ? workspaceFilter : undefined}
  switchOverride={modeSwitch === "b" ? renderModePick() : undefined}
  />
  );
@@ -4537,8 +4550,9 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  />
  )}
  {railCollapsed ? (
- /* ─── Collapsed strip: the strip itself grows into the full rail, over the chat ─── */
- <div className={cn("la-fly", railPeek && "is-open", reduceMotion && "no-motion")}>
+ /* ─── Collapsed strip. It never changes on hover: the panel opens beside it, over the chat ─── */
+ <>
+ <div className={cn("la-fly", LUKA_EXTRAS && railPeek && "is-open", reduceMotion && "no-motion")}>
  <div className="la-fly-top">
  {/* The panel icon is the only pin: click keeps the sidebar open; hover still opens it over the chat */}
  <Tooltip>
@@ -4553,8 +4567,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  <div className="la-fly-mid">
  {LUKA_EXTRAS && renderModeSwitch("strip")}
- {/* Collapsed: the switch, new and search as icons; hover-expanded shows the full panel top */}
- {!LUKA_EXTRAS && renderPanelTop(railPeek ? "fly" : "strip")}
+ {!LUKA_EXTRAS && renderPanelTop("strip")}
  {LUKA_EXTRAS && (
  <button type="button" className="la-fly-row is-new" aria-label="New thread" onClick={handleNewThread}>
  <span className="la-fly-ico"><Plus size={16} strokeWidth={1.5} /></span>
@@ -4579,20 +4592,17 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  />
  </div>
  )}
- {/* Strip-only jumps: they fold away as the rail opens, so the open rail goes search → Pinned → Recents */}
+ {/* Jumps to a section of the panel. LUKA_EXTRAS: they fold away as the strip grows */}
  <div className="la-fly-jump">
- <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
+ <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={LUKA_EXTRAS && railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
  <span className="la-fly-ico"><Pin size={16} strokeWidth={1.5} /></span>
  </button>
- <button type="button" className="la-fly-row" aria-label="Recents" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("recents")}>
+ <button type="button" className="la-fly-row" aria-label="Recents" tabIndex={LUKA_EXTRAS && railPeek ? -1 : 0} onClick={() => jumpToSection("recents")}>
  <span className="la-fly-ico"><Clock size={16} strokeWidth={1.5} /></span>
  </button>
  </div>
  </div>
- <div key={activeTab} className={cn("la-fly-list la-fly-fade", !isWorkspace && !showAllRecents && "is-fit")} ref={flyListRef} onScroll={onWorkspaceScroll}>
- <div className="la-fly-list-in">{isWorkspace ? renderWorkspaceList() : renderThreadList()}</div>
- </div>
- {railPeek && !isWorkspace && <div className="la-fly-more">{renderShowMore()}</div>}
+ {LUKA_EXTRAS ? renderFlyList() : <div className="flex-1" />}
  <div className="la-fly-foot">
  {/* Collapsed strip: B keeps its gauge icon; A's meter needs the full menu width */}
  {!LUKA_EXTRAS && renderFootIcons(true)}
@@ -4614,6 +4624,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </>)}
  </div>
  </div>
+ {!LUKA_EXTRAS && (
+ <div className={cn("la-peek", railPeek && "is-open", reduceMotion && "no-motion")} style={{ ["--la-rail-w" as string]: `${Math.min(railShown, lukaWidth - 64)}px` }} role="group" aria-label={isWorkspace ? "Workspaces" : "Threads"}>
+ <div className="la-peek-top"><LukaPanelSearch {...(isWorkspace ? workspaceFilter : threadFilter)} /></div>
+ {renderFlyList()}
+ </div>
+ )}
+ </>
  ) : (
  /* ─── Expanded rail ─── */
  renderRailBody()

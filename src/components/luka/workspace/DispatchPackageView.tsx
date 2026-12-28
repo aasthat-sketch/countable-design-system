@@ -11,8 +11,19 @@ import {
 } from "lucide-react";
 import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
+import { generatedDoc, type GeneratedGroup, type WorkspaceDoc } from "./documents/documents";
 
 const FONT = "inherit";
+
+interface Props {
+ /** Id of the document open in the preview */
+ openDocId?: string;
+ onOpen: (doc: WorkspaceDoc) => void;
+ onDownload: (doc: WorkspaceDoc) => void;
+}
+
+/** The preview each category opens */
+const CATEGORY_GROUP: Record<string, GeneratedGroup> = { checklists: "checklist", letters: "letter", tb: "workpaper", proc: "workpaper", fs: "statement" };
 
 interface CategoryItem {
  id: string;
@@ -90,11 +101,12 @@ const IconBtn = ({
 }: {
  children: React.ReactNode;
  title: string;
- onClick?: () => void;
+ onClick?: (e: React.MouseEvent) => void;
 }) => (
  <button
  type="button"
  title={title}
+ aria-label={title}
  onClick={onClick}
  className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
@@ -107,7 +119,7 @@ const IconBtn = ({
  </button>
 );
 
-const DispatchPackageView = () => {
+const DispatchPackageView = ({ openDocId, onOpen, onDownload }: Props) => {
  const [selected, setSelected] = useState<Set<string>>(new Set());
  const [openCats, setOpenCats] = useState<Record<string, boolean>>(
  Object.fromEntries(CATEGORIES.map((c) => [c.id, true]))
@@ -262,42 +274,41 @@ const DispatchPackageView = () => {
  transition={{ duration: 0.25 }}
  className="overflow-hidden"
  >
- {cat.items.map((it, ii) => (
+ {cat.items.map((it) => {
+ const doc = generatedDoc(CATEGORY_GROUP[cat.id], it.label);
+ const isOpen = doc.id === openDocId;
+ return (
  <div
  key={it.id}
- className="flex items-center gap-3 px-4 py-2.5"
- style={{
- borderTop:
- ii === 0
- ? "1px solid var(--la-line)"
- : "1px solid var(--la-line)",
- }}
+ onClick={() => onOpen(doc)}
+ className="la-doc-card flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--la-hover-bg)]"
+ style={{ borderTop: "1px solid var(--la-line)", background: isOpen ? "var(--la-accent-soft)" : undefined }}
  >
  <button
  type="button"
- onClick={() => toggle(it.id)}
+ onClick={(e) => { e.stopPropagation(); toggle(it.id); }}
  className="shrink-0"
  aria-label={`Select ${it.label}`}
  >
  <CircleCheck checked={selected.has(it.id)} />
  </button>
- <span
- className="flex-1 text-[13.5px] truncate"
- style={{
- color: "var(--la-text)",
- fontFamily: FONT,
- }}
+ <button
+ type="button"
+ aria-current={isOpen || undefined}
+ className="la-doc-card-open flex-1 min-w-0 text-left text-[13.5px] truncate"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {it.label}
- </span>
- <IconBtn title="Download">
+ </button>
+ <IconBtn title="Download" onClick={(e) => { e.stopPropagation(); onDownload(doc); }}>
  <Download size={13} strokeWidth={1.5} />
  </IconBtn>
  <IconBtn title="Preview">
  <Eye size={13} strokeWidth={1.5} />
  </IconBtn>
  </div>
- ))}
+ );
+ })}
  </motion.div>
  )}
  </AnimatePresence>

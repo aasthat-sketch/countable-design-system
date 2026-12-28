@@ -139,6 +139,12 @@ const DEFAULT_CONTENT = (title: string): NoteBody => ({
  ],
 });
 
+/** The note as lines of a page in the document preview (see documentContent) */
+export const noteLines = (title: string): string[] => {
+ const { heading, paragraphs } = CONTENT[title] ?? DEFAULT_CONTENT(title);
+ return ["~ Notes to Financial Information", "~ Year ended December 31, 2024", `# ${heading}`,...paragraphs];
+};
+
 interface Props {
  title: string;
  onClose: () => void;

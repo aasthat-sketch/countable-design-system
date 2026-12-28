@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
+import { OPEN_CARD } from "./documents/documents";
 
 const FONT = "inherit";
 
@@ -73,11 +74,9 @@ const NotesGeneratorView = ({ activePreview = null, onPreview }: Props = {}) => 
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, delay: Math.min(idx * 0.03, 0.3), ease: "easeOut" }}
- className="flex items-center justify-between gap-3 px-4 py-3 rounded-[12px] transition-all hover:border-[var(--la-success-line)] hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--la-success)_8%,transparent)]"
- style={{
- background: "var(--la-white)",
- border: "1px solid var(--la-line)",
- }}
+ onClick={() => onPreview?.(note.title)}
+ className="la-doc-card flex items-center justify-between gap-3 px-4 py-3 rounded-[12px] transition-all hover:border-[var(--la-success-line)] hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--la-success)_8%,transparent)]"
+ style={activePreview === note.title ? OPEN_CARD : { background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
  <div className="flex items-center gap-3 min-w-0 flex-1">
  <div
@@ -91,12 +90,14 @@ const NotesGeneratorView = ({ activePreview = null, onPreview }: Props = {}) => 
  />
  </div>
  <div className="min-w-0 flex-1 flex items-baseline gap-2 flex-wrap">
- <span
- className="text-[14px] font-medium"
+ <button
+ type="button"
+ aria-current={activePreview === note.title || undefined}
+ className="la-doc-card-open text-left text-[14px] font-medium"
  style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {note.title}
- </span>
+ </button>
  {note.description && (
  <span
  className="text-[12.5px]"
@@ -109,7 +110,8 @@ const NotesGeneratorView = ({ activePreview = null, onPreview }: Props = {}) => 
  </div>
  <button
  type="button"
- onClick={() => onPreview?.(note.title)}
+ onClick={(e) => { e.stopPropagation(); onPreview?.(note.title); }}
+ aria-label={`Preview ${note.title}`}
  title={`Preview ${note.title}`}
  className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
@@ -130,7 +132,7 @@ const NotesGeneratorView = ({ activePreview = null, onPreview }: Props = {}) => 
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.45, delay: 0.35, ease: "easeOut" }}
- className="mt-4 flex items-center gap-4 px-4 py-3.5 rounded-[12px]"
+ className="la-ws-prompt mt-4 flex items-center gap-4 px-4 py-3.5 rounded-[12px]"
  style={{
  background: "var(--la-panel-bg)",
  border: "1px solid var(--la-border-accent)",

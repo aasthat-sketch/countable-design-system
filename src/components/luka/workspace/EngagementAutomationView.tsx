@@ -1,8 +1,8 @@
 import { scrollBehavior } from "./lukaMotion";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, CheckCircle2, AlertCircle, ArrowRight, ChevronDown, Lock, LockOpen, Plus, Minus, RefreshCw, ArrowLeft, X, PanelRightOpen, ListChecks, MoreVertical, UserPlus, Check } from "lucide-react";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/luka/LukaTooltip";
+import { ArrowUp, CheckCircle2, AlertCircle, ArrowRight, Lock, LockOpen, Plus, Minus, RefreshCw, ArrowLeft, X, PanelRightOpen, ListChecks, MoreVertical, UserPlus, Check } from "lucide-react";
+import { LukaTip, Tooltip, TooltipTrigger, TooltipContent } from "@/components/luka/LukaTooltip";
 import { LukaMark } from "../LukaMark";
 import PopulateChecklistsView from "./PopulateChecklistsView";
 import ChecklistPreviewPanel from "./ChecklistPreviewPanel";
@@ -21,6 +21,13 @@ import FinalSignoffsView from "./FinalSignoffsView";
 import CompletionArchiveView from "./CompletionArchiveView";
 import DispatchPackageView from "./DispatchPackageView";
 import DocumentsTab from "./DocumentsTab";
+import { PANEL_ROW, PANEL_ROW_TEXT, PanelSection } from "./PanelSection";
+import { DocumentPreview } from "./documents/DocumentPreview";
+import { engagementFacts } from "./documents/documentContent";
+import { LUKA_DOCS, generatedDoc, type WorkspaceDoc } from "./documents/documents";
+import type { WorkspaceEngagement } from "./useWorkspaces";
+import { LUKA_EXTRAS } from "@/components/luka/lukaFlags";
+import { toast } from "sonner";
 
 interface CenterStep {
  title: string;
@@ -102,6 +109,7 @@ const HEADLINE_DELAY = 400;
 const STEPS_START_DELAY = 1100;
 
 interface Props {
+ engagement: WorkspaceEngagement;
  onRerun?: () => void;
  onComplete?: () => void;
  variant?: "default" | "upload";
@@ -111,8 +119,20 @@ const RHS_MIN = 260;
 const RHS_MAX = 560;
 const RHS_DEFAULT = 313; // increased 15% from 272
 const RHS_COLLAPSED = 44;
+// An open document takes about 55% of Luka and leaves the middle panel at least this much
+const PREVIEW_SHARE = 0.55;
+const PREVIEW_MIN = 300;
+const CENTER_MIN = 320;
 
-const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: Props) => {
+/** LUKA_EXTRAS: these previews carry the "Edit" and "Tell Luka" tools, in their own panel */
+const EDITABLE_PREVIEWS: Record<string, ComponentType<{ title: string; onClose: () => void }>> = {
+ letter: LetterPreviewPanel,
+ checklist: ChecklistPreviewPanel,
+ note: NotesPreviewPanel,
+ statement: ({ title, onClose }) => <FinancialStatementPreview section={title} onBack={onClose} />,
+};
+
+const EngagementAutomationView = ({ engagement, onRerun, onComplete, variant = "default" }: Props) => {
  const [showHeadline, setShowHeadline] = useState(false);
  const [visibleCount, setVisibleCount] = useState(0);
  const [activeTab, setActiveTab] = useState<"file" | "documents">("file");
@@ -131,55 +151,63 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  const [activeView, setActiveView] = useState<"automation" | "populate-checklists" | "generate-letters" | "mapping-tb" | "proposed-adj-entries" | "financial-statements" | "notes-generator" | "inspection-checklist" | "capital-asset-amortization" | "aged-ar-analysis" | "final-signoffs" | "completion-archive" | "dispatch-package">("automation");
  const [assignments, setAssignments] = useState<Record<string, string>>({});
  const [openThreadMenu, setOpenThreadMenu] = useState<string | null>(null);
- const [previewChecklist, setPreviewChecklist] = useState<string | null>(null);
- const [previewLetter, setPreviewLetter] = useState<string | null>(null);
- const [previewFinancialStatement, setPreviewFinancialStatement] = useState<string | null>(null);
- const [previewNote, setPreviewNote] = useState<string | null>(null);
+ // The document open in the right panel, and how the panel was before it opened
+ const [openDoc, setOpenDoc] = useState<WorkspaceDoc | null>(null);
+ const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set());
+ const rootRef = useRef<HTMLDivElement>(null);
+ const rhsRef = useRef<HTMLElement>(null);
+ const panelBefore = useRef({ collapsed: false, tab: "file" as "file" | "documents", scroll: 0, focus: null as HTMLElement | null });
+ const restorePanel = useRef(false);
+ const facts = useMemo(() => engagementFacts(engagement.name, engagement.code), [engagement]);
+ const [group, groupTitle] = openDoc?.content.split(":") ?? [];
+ const EditablePreview = LUKA_EXTRAS && groupTitle ? EDITABLE_PREVIEWS[group] : undefined;
+ const previewing = !!openDoc && !EditablePreview;
+ const openTitle = (g: string) => (group === g ? groupTitle : null);
 
- const openChecklistPreview = (title: string) => {
- setPreviewFinancialStatement(null);
- setPreviewLetter(null);
- setPreviewNote(null);
- setPreviewChecklist(title);
- setRhsCollapsed(true);
+ const [previewWidth, setPreviewWidth] = useState(PREVIEW_MIN);
+ useLayoutEffect(() => {
+ const root = rootRef.current;
+ const luka = root?.closest<HTMLElement>(".luka-alive");
+ if (!root || !luka) return;
+ // offsetWidth, not the animated size, so a page is laid out once
+ const measure = () => setPreviewWidth(Math.round(Math.max(PREVIEW_MIN, Math.min(luka.offsetWidth * PREVIEW_SHARE, root.offsetWidth - CENTER_MIN))));
+ measure();
+ const ro = new ResizeObserver(measure);
+ ro.observe(root);
+ return () => ro.disconnect();
+ }, []);
+
+ const openDocument = (doc: WorkspaceDoc) => {
+ if (!openDoc) panelBefore.current = { collapsed: rhsCollapsed, tab: activeTab, scroll: rhsRef.current?.scrollTop ?? 0, focus: document.activeElement as HTMLElement | null };
+ setOpenDoc(doc);
  };
- const closeChecklistPreview = () => {
- setPreviewChecklist(null);
- setRhsCollapsed(false);
+ /** Back to the panel as it was: its width, tab and scroll position */
+ const closeDocument = useCallback(() => {
+ restorePanel.current = true;
+ setRhsCollapsed(panelBefore.current.collapsed);
+ setActiveTab(panelBefore.current.tab);
+ setOpenDoc(null);
+ }, []);
+ /** Back to the Documents list, at the panel's normal width */
+ const backToDocuments = () => {
+ if (panelBefore.current.collapsed || panelBefore.current.tab !== "documents") panelBefore.current.scroll = 0;
+ panelBefore.current.collapsed = false;
+ panelBefore.current.tab = "documents";
+ closeDocument();
  };
- const openLetterPreview = (title: string) => {
- setPreviewFinancialStatement(null);
- setPreviewChecklist(null);
- setPreviewNote(null);
- setPreviewLetter(title);
- setRhsCollapsed(true);
+ useLayoutEffect(() => {
+ if (openDoc || !restorePanel.current) return;
+ restorePanel.current = false;
+ rhsRef.current?.scrollTo({ top: panelBefore.current.scroll });
+ panelBefore.current.focus?.focus({ preventScroll: true });
+ }, [openDoc]);
+
+ const saveDocument = (doc: WorkspaceDoc) => {
+ if (savedIds.has(doc.id)) return;
+ setSavedIds((prev) => new Set(prev).add(doc.id));
+ toast("Saved to engagement", { description: doc.name });
  };
- const closeLetterPreview = () => {
- setPreviewLetter(null);
- setRhsCollapsed(false);
- };
- const openFinancialStatementPreview = (section: string) => {
- setPreviewChecklist(null);
- setPreviewLetter(null);
- setPreviewNote(null);
- setPreviewFinancialStatement(section);
- setRhsCollapsed(true);
- };
- const closeFinancialStatementPreview = () => {
- setPreviewFinancialStatement(null);
- setRhsCollapsed(false);
- };
- const openNotePreview = (title: string) => {
- setPreviewChecklist(null);
- setPreviewLetter(null);
- setPreviewFinancialStatement(null);
- setPreviewNote(title);
- setRhsCollapsed(true);
- };
- const closeNotePreview = () => {
- setPreviewNote(null);
- setRhsCollapsed(false);
- };
+ const downloadDocument = (doc: WorkspaceDoc) => toast("Download started", { description: doc.name });
 
  const TEAM_MEMBERS = [
  { name: "Sarah Chen", initials: "SC", color: "var(--la-pill)" },
@@ -202,7 +230,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  useEffect(() => {
  if (!isResizing) return;
  const onMove = (e: MouseEvent) => {
- const next = window.innerWidth - e.clientX;
+ const next = (rhsRef.current?.getBoundingClientRect().right ?? window.innerWidth) - e.clientX;
  setRhsWidth(Math.min(RHS_MAX, Math.max(RHS_MIN, next)));
  };
  const onUp = () => setIsResizing(false);
@@ -296,6 +324,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
 
 
 
+ const documentsTip = `${LUKA_DOCS.length} ${LUKA_DOCS.length === 1 ? "document" : "documents"} prepared by Luka`;
  // Synchronized RHS reveal — each group appears as its matching center step completes
  const rhsGroupsState = RHS_GROUPS.map((g) => {
  const groupVisible = visibleCount >= g.revealAt;
@@ -304,9 +333,9 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  });
 
  return (
- <div className="flex-1 flex min-w-0 overflow-hidden" style={{ contain: "layout paint" }}>
+ <div ref={rootRef} className="flex-1 flex min-w-0 overflow-hidden" style={{ contain: "layout paint" }}>
  {/* Center column */}
- <div ref={centerScrollRef} className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto relative" style={{ contain: "layout paint" }}>
+ <div ref={centerScrollRef} className="la-ws-center flex-1 min-w-0 overflow-x-hidden overflow-y-auto relative" style={{ contain: "layout paint" }}>
  {activeView !== "automation" && (
  <button
  onClick={() => setActiveView("automation")}
@@ -326,22 +355,22 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  {activeView === "populate-checklists" ? (
  <PopulateChecklistsView
  variant={variant}
- activePreview={previewChecklist}
- onPreview={openChecklistPreview}
+ activePreview={openTitle("checklist")}
+ onPreview={(title) => openDocument(generatedDoc("checklist", title))}
  />
  ) : activeView === "generate-letters" ? (
- <GenerateLettersView activePreview={previewLetter} onPreview={openLetterPreview} />
+ <GenerateLettersView activePreview={openTitle("letter")} onPreview={(title) => openDocument(generatedDoc("letter", title))} />
  ) : activeView === "mapping-tb" ? (
  <MappingTBView />
  ) : activeView === "proposed-adj-entries" ? (
  <ProposedAdjEntriesView />
  ) : activeView === "financial-statements" ? (
  <FinancialStatementsView
- activePreview={previewFinancialStatement}
- onPreview={openFinancialStatementPreview}
+ activePreview={openTitle("statement")}
+ onPreview={(section) => openDocument(generatedDoc("statement", section))}
  />
  ) : activeView === "notes-generator" ? (
- <NotesGeneratorView activePreview={previewNote} onPreview={openNotePreview} />
+ <NotesGeneratorView activePreview={openTitle("note")} onPreview={(title) => openDocument(generatedDoc("note", title))} />
  ) : activeView === "inspection-checklist" ? (
  <InspectionChecklistView />
  ) : activeView === "capital-asset-amortization" ? (
@@ -353,7 +382,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  ) : activeView === "completion-archive" ? (
  <CompletionArchiveView />
  ) : activeView === "dispatch-package" ? (
- <DispatchPackageView />
+ <DispatchPackageView openDocId={openDoc?.id} onOpen={openDocument} onDownload={downloadDocument} />
  ) : (
  <div className="w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
@@ -587,24 +616,35 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
 
  {/* RHS Engagement File Progress */}
  <motion.aside
+ ref={rhsRef}
  initial={{ x: 40, opacity: 0 }}
- animate={{ x: 0, opacity: 1, width: rhsCollapsed ? RHS_COLLAPSED : rhsWidth }}
+ animate={{ x: 0, opacity: 1, width: previewing ? previewWidth : rhsCollapsed || EditablePreview ? RHS_COLLAPSED : rhsWidth }}
  transition={{ type: "spring", stiffness: 280, damping: 30 }}
- className="shrink-0 overflow-y-auto relative"
+ className={`shrink-0 relative overflow-x-hidden ${previewing ? "overflow-y-hidden" : "overflow-y-auto"}`}
  style={{
  background: "var(--la-white)",
  borderLeft: "1px solid var(--la-line)",
  }}
  >
+ {previewing && (
+ <DocumentPreview
+ doc={openDoc}
+ facts={facts}
+ width={previewWidth - 1}
+ saved={savedIds.has(openDoc.id)}
+ onBack={backToDocuments}
+ onClose={closeDocument}
+ onSave={() => saveDocument(openDoc)}
+ onDownload={() => downloadDocument(openDoc)}
+ />
+ )}
  {/* Collapsed rail */}
- {rhsCollapsed ? (
+ {!previewing && (rhsCollapsed || EditablePreview) && (
  <div className="h-full flex flex-col items-center pt-4 gap-3">
  <button
  type="button"
  onClick={() => {
- setPreviewChecklist(null);
- setPreviewLetter(null);
- setPreviewFinancialStatement(null);
+ setOpenDoc(null);
  setRhsCollapsed(false);
  }}
  title="Open Engagement File Progress"
@@ -629,8 +669,9 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  </span>
  </div>
  </div>
- ) : (
- <>
+ )}
+ {/* Stays mounted behind an open document, so closing it finds the panel as it was */}
+ <div hidden={previewing || rhsCollapsed || !!EditablePreview}>
  {/* Resize handle */}
  <div
  onMouseDown={(e) => {
@@ -766,8 +807,10 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  >
  File
  </button>
+ <LukaTip label={documentsTip}>
  <button
  type="button"
+ aria-label={`Documents, ${documentsTip}`}
  onClick={() => setActiveTab("documents")}
  className="pb-2 font-medium flex items-center gap-1.5"
  style={{
@@ -780,31 +823,24 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  className="px-1.5 py-0.5 rounded-full text-[12px]"
  style={{ background: "var(--la-accent-soft)", color: "var(--la-accent-text)" }}
  >
- 8
+ {LUKA_DOCS.length}
  </span>
  </button>
+ </LukaTip>
  </div>
  </div>
 
- {activeTab === "documents" ? (
- <DocumentsTab />
- ) : (
- <div className="px-3 pb-6">
+ <div hidden={activeTab !== "documents"}>
+ <DocumentsTab openId={openDoc?.id} savedIds={savedIds} onOpen={openDocument} onSave={saveDocument} onDownload={downloadDocument} />
+ </div>
+ <div className="px-3 pb-6" hidden={activeTab !== "file"}>
 
 
- {rhsGroupsState.map((g, gi) => (
- <div key={gi} className="mt-2">
- <div
- className="flex items-center justify-between px-3 py-2"
- style={{ borderTop: "1px solid var(--la-line)" }}
- >
- <div className="flex items-center gap-1.5">
- <span
- className="text-[13px] font-medium"
- style={{ color: "var(--la-text)" }}
- >
- {g.title}
- </span>
+ {rhsGroupsState.map((g) => (
+ <PanelSection
+ key={g.title}
+ title={g.title}
+ badge={
  <AnimatePresence>
  {!allDone && (
  <motion.span
@@ -817,10 +853,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  </motion.span>
  )}
  </AnimatePresence>
- </div>
- <ChevronDown size={13} style={{ color: "var(--la-text-2)" }} />
- </div>
- <div className="flex flex-col">
+ }
+ >
  <AnimatePresence initial={false}>
  {g.items.map((it, ii) =>
  it.visible ? (
@@ -857,7 +891,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  setActiveView("dispatch-package");
  }
  }}
- className={`group flex items-center gap-2 px-3 py-2 rounded-[8px] min-w-0 ${
+ className={`${PANEL_ROW} ${
  (allDone && (it.label === "Populate Checklists" || it.label === "Generate Letters" || it.label === "Mapping TB" || it.label === "Proposed Adj. Entries" || it.label === "Financial Statements Generation" || it.label === "Notes Generator" || it.label === "Inspection File Status Checklist" || it.label === "Capital Asset Amortization" || it.label === "Aged AR Analysis")) || it.label === "Final Signoffs" || it.label === "Completion & Archive" || it.label === "Dispatching FS Package Delivery"
  ? "cursor-pointer hover:bg-[var(--la-hover-bg)]"
  : ""
@@ -892,7 +926,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  <Tooltip>
  <TooltipTrigger asChild>
  <span
- className="flex-1 min-w-0 truncate text-[14.5px] leading-snug"
+ className={PANEL_ROW_TEXT}
  style={{
  color: "var(--la-text-2)",
  fontFamily: "inherit",
@@ -992,65 +1026,14 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  ) : null
  )}
  </AnimatePresence>
- {g.items.every((it) => it.visible) && (
- <button
- type="button"
- className="flex items-center gap-2 px-3 py-1.5 text-[14px] font-medium hover:bg-[var(--la-hover-bg)] transition-colors rounded-[8px]"
- style={{ color: "var(--la-accent)" }}
- >
- <Plus size={11} strokeWidth={1.5} />
- <span>New Thread</span>
- </button>
- )}
- </div>
- </div>
+ </PanelSection>
  ))}
  </div>
- )}
- </>
- )}
+ </div>
  </motion.aside>
 
- {/* Checklist preview panel (slides from RHS, sits to the right of the collapsed Engagement File Progress rail) */}
  <AnimatePresence initial={false}>
- {previewChecklist && (
- <ChecklistPreviewPanel
- key="checklist-preview"
- title={previewChecklist}
- onClose={closeChecklistPreview}
- />
- )}
- </AnimatePresence>
-
- {/* Letter preview panel — same animation/styling as checklist preview */}
- <AnimatePresence initial={false}>
- {previewLetter && (
- <LetterPreviewPanel
- key="letter-preview"
- title={previewLetter}
- onClose={closeLetterPreview}
- />
- )}
- </AnimatePresence>
-
- <AnimatePresence initial={false}>
- {previewFinancialStatement && (
- <FinancialStatementPreview
- key="financial-statement-preview"
- section={previewFinancialStatement}
- onBack={closeFinancialStatementPreview}
- />
- )}
- </AnimatePresence>
-
- <AnimatePresence initial={false}>
- {previewNote && (
- <NotesPreviewPanel
- key="note-preview"
- title={previewNote}
- onClose={closeNotePreview}
- />
- )}
+ {EditablePreview && <EditablePreview key={openDoc?.id} title={groupTitle} onClose={closeDocument} />}
  </AnimatePresence>
  </div>
  );

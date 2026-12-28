@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
+import { OPEN_CARD } from "./documents/documents";
+import { LukaTip, TooltipProvider } from "@/components/luka/LukaTooltip";
 
 interface ChecklistRow {
  title: string;
@@ -351,41 +352,26 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  const isActive = activePreview === c.title;
  const isSelected = selected.has(c.title);
  return (
- <Tooltip key={c.title}>
- <TooltipTrigger asChild>
  <motion.div
+ key={c.title}
  ref={idx === 0 ? firstRowRef : undefined}
  tabIndex={idx === 0 ? -1 : undefined}
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.35, delay: idx * 0.08, ease: "easeOut" }}
- onClick={() => toggleSelect(c.title)}
- role="button"
- aria-pressed={isSelected}
- onKeyDown={(e) => {
- if (e.key === "Enter" || e.key === " ") {
- e.preventDefault();
- toggleSelect(c.title);
- }
- }}
- className="flex items-center gap-4 px-4 py-3 rounded-[12px] outline-none scroll-mt-6 transition-all cursor-pointer"
- style={{
- background: isSelected
- ? "var(--la-accent-soft)"
- : isActive
- ? "var(--la-accent-soft)"
- : "var(--la-white)",
- border: isSelected
- ? "1.5px solid var(--la-border-accent)"
- : isActive
- ? "1.5px solid var(--la-accent)"
- : "1px solid var(--la-line)",
- boxShadow: isActive
- ? "none"
- : "none",
+ onClick={() => onPreview?.(c.title)}
+ className="la-doc-card flex items-center gap-4 px-4 py-3 rounded-[12px] outline-none scroll-mt-6 transition-all cursor-pointer"
+ style={isActive ? OPEN_CARD : {
+ background: isSelected ? "var(--la-accent-soft)" : "var(--la-white)",
+ border: isSelected ? "1px solid var(--la-border-accent)" : "1px solid var(--la-line)",
  }}
  >
- <div
+ <LukaTip label={isSelected ? "Click to deselect" : "Click to select"}>
+ <button
+ type="button"
+ aria-pressed={isSelected}
+ aria-label={`Select ${c.title}`}
+ onClick={(e) => { e.stopPropagation(); toggleSelect(c.title); }}
  className="shrink-0 w-9 h-9 rounded-[8px] flex items-center justify-center relative"
  style={{ background: "var(--la-tint-10)" }}
  >
@@ -398,13 +384,14 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  <Check size={10} strokeWidth={3} />
  </span>
  )}
- </div>
+ </button>
+ </LukaTip>
 
  <span
  className="flex-1 text-[14px] font-medium flex items-center gap-2 min-w-0"
  style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
- <span className="truncate">{c.title}</span>
+ <button type="button" className="la-doc-card-open truncate text-left" aria-current={isActive || undefined}>{c.title}</button>
  {isSelected && (
  <span
  className="text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
@@ -453,11 +440,6 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  <Eye size={14} strokeWidth={1.5} />
  </button>
  </motion.div>
- </TooltipTrigger>
- <TooltipContent side="top" className="text-xs">
- {isSelected ? "Click to deselect" : "Click to select"}
- </TooltipContent>
- </Tooltip>
  );
  })}
  </div>

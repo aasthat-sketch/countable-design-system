@@ -661,12 +661,34 @@ const Schedules = () => (
  </div>
 );
 
-/* ---------------- Main preview shell ---------------- */
 const COVER_DEFAULTS = {
  title: "ABC Pvt. Ltd.",
- date: "December 31, 20XX",
+ date: "December 31, 2024",
  subtitle: "Compiled Financial Information",
 };
+
+/* ---------------- Read-only pages for the document preview ---------------- */
+const SECTION_PAGES: Record<string, React.ReactNode> = {
+ "Cover Page": <CoverPage isEditing={false} values={COVER_DEFAULTS} activeKey={null} setActiveKey={() => {}} onFieldChange={() => {}} toolbarSlot={null} />,
+ "Table of Contents": <TableOfContents />,
+ "Balance Sheet": <BalanceSheet />,
+ "Statement of Income and Loss": <IncomeStatement />,
+ "Statement of Cashflows": <CashFlows />,
+ "Notes to Financial Information": <NotesToFS />,
+ Schedules: <Schedules />,
+};
+export const FS_SECTIONS = Object.keys(SECTION_PAGES);
+
+/** One section on the firm's letterhead. The preview supplies the sheet of paper around it. */
+export const StatementPage = ({ section }: { section: string }) => (
+ <div className="la-doc-statement">
+ <BrandHeader />
+ <div className="flex-1 px-4 py-8">{SECTION_PAGES[section]}</div>
+ <BrandFooter />
+ </div>
+);
+
+/* ---------------- Main preview shell ---------------- */
 
 const FinancialStatementPreview = ({ section, onBack }: Props) => {
  const [isEditing, setIsEditing] = useState(false);

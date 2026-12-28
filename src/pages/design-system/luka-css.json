@@ -144,7 +144,7 @@
    "code": "const RAIL_W_MIN = 200;"
   },
   "railCollapsed": {
-   "line": 4520,
+   "line": 4533,
    "code": "animate={{ width: railCollapsed ? 64 : railShown }}"
   },
   "dockMin": {
@@ -176,7 +176,7 @@
    "code": "const maxPct = 100 - (321 / main.width) * 100; // panel keeps 320px beside the 1px handle"
   },
   "minimised": {
-   "line": 4472,
+   "line": 4485,
    "code": "animate={{ opacity: isMinimized ? 0 : 1 }}"
   },
   "openDefault": {
@@ -207,7 +207,7 @@
    }
   },
   "shortcut": {
-   "line": 2900,
+   "line": 2896,
    "decls": {
     "margin-left": "6px",
     "opacity": "0.7"
@@ -1323,20 +1323,6 @@
      "where": "src/components/luka/workspace/DocumentUploadView.tsx:4"
     }
    ],
-   "table2": [
-    {
-     "name": "Table2",
-     "canonical": "Table2",
-     "where": "src/components/luka/workspace/DocumentsTab.tsx:3"
-    }
-   ],
-   "image": [
-    {
-     "name": "Image",
-     "canonical": "Image",
-     "where": "src/components/luka/workspace/DocumentsTab.tsx:3"
-    }
-   ],
    "move": [
     {
      "name": "Move",
@@ -1551,6 +1537,13 @@
     {
      "name": "Settings2",
      "canonical": "Settings2",
+     "where": "src/components/luka/templates/TemplatePreview.tsx:4"
+    }
+   ],
+   "table2": [
+    {
+     "name": "Table2",
+     "canonical": "Table2",
      "where": "src/components/luka/templates/TemplatePreview.tsx:4"
     }
    ]
@@ -1777,211 +1770,211 @@
    "name": "--la-menu-from",
    "value": "translateY(-4px)",
    "scope": ".la-menu[data-side=\"bottom\"]",
-   "line": 2705
+   "line": 2701
   },
   {
    "name": "--la-menu-from",
    "value": "translateY(4px)",
    "scope": ".la-menu[data-side=\"top\"]",
-   "line": 2706
+   "line": 2702
   },
   {
    "name": "--la-menu-from",
    "value": "translateX(-4px)",
    "scope": ".la-menu[data-side=\"right\"]",
-   "line": 2707
+   "line": 2703
   },
   {
    "name": "--la-menu-from",
    "value": "translateX(4px)",
    "scope": ".la-menu[data-side=\"left\"]",
-   "line": 2708
+   "line": 2704
   },
   {
    "name": "--la-accent-soft",
    "value": "rgba(91, 95, 219, 0.1)",
    "scope": ".luka-alive",
-   "line": 3202
+   "line": 3198
   },
   {
    "name": "--la-accent-text",
    "value": "color-mix(in srgb, var(--la-accent) 80%, var(--la-text))",
    "scope": ".luka-alive",
-   "line": 3203
+   "line": 3199
   },
   {
    "name": "--la-pri-shadow",
    "value": "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18)",
    "scope": ".luka-alive",
-   "line": 3204
+   "line": 3200
   },
   {
    "name": "--la-menu-shadow",
    "value": "0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1)",
    "scope": ".luka-alive",
-   "line": 3205
+   "line": 3201
   },
   {
    "name": "--la-success",
    "value": "#16a34a",
    "scope": ".luka-alive",
-   "line": 3206
+   "line": 3202
   },
   {
    "name": "--la-success-text",
    "value": "color-mix(in srgb, var(--la-success) 60%, var(--la-text))",
    "scope": ".luka-alive",
-   "line": 3207
+   "line": 3203
   },
   {
    "name": "--la-success-soft",
    "value": "color-mix(in srgb, var(--la-success) 10%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3208
+   "line": 3204
   },
   {
    "name": "--la-success-line",
    "value": "color-mix(in srgb, var(--la-success) 30%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3209
+   "line": 3205
   },
   {
    "name": "--la-warning-text",
    "value": "color-mix(in srgb, var(--la-warning) 45%, var(--la-text))",
    "scope": ".luka-alive",
-   "line": 3210
+   "line": 3206
   },
   {
    "name": "--la-warning-soft",
    "value": "color-mix(in srgb, var(--la-warning) 10%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3211
+   "line": 3207
   },
   {
    "name": "--la-warning-line",
    "value": "color-mix(in srgb, var(--la-warning) 35%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3212
+   "line": 3208
   },
   {
    "name": "--la-pill",
    "value": "#f1f2f3",
    "scope": ".la-ws-modal",
-   "line": 3216
+   "line": 3212
   },
   {
    "name": "--la-rail-bg",
    "value": "#f8f8fa",
    "scope": ".la-ws-modal",
-   "line": 3216
+   "line": 3212
   },
   {
    "name": "--la-panel-bg",
    "value": "#fcfcfd",
    "scope": ".la-ws-modal",
-   "line": 3216
+   "line": 3212
   },
   {
    "name": "--la-border-accent",
    "value": "rgba(91, 95, 219, 0.28)",
    "scope": ".la-ws-modal",
-   "line": 3216
+   "line": 3212
   },
   {
    "name": "--la-accent",
    "value": "#5b5fdb",
    "scope": ".la-ws-modal",
-   "line": 3217
+   "line": 3213
   },
   {
    "name": "--la-text",
    "value": "#181b1f",
    "scope": ".la-ws-modal",
-   "line": 3217
+   "line": 3213
   },
   {
    "name": "--la-text-2",
    "value": "#4f545a",
    "scope": ".la-ws-modal",
-   "line": 3217
+   "line": 3213
   },
   {
    "name": "--la-icon",
    "value": "#4f545a",
    "scope": ".la-ws-modal",
-   "line": 3217
+   "line": 3213
   },
   {
    "name": "--la-line",
    "value": "#ececec",
    "scope": ".la-ws-modal",
-   "line": 3217
+   "line": 3213
   },
   {
    "name": "--la-field-line",
    "value": "#e6e7e9",
    "scope": ".la-ws-modal",
-   "line": 3218
+   "line": 3214
   },
   {
    "name": "--la-white",
    "value": "#fff",
    "scope": ".la-ws-modal",
-   "line": 3218
+   "line": 3214
   },
   {
    "name": "--la-tint-5",
    "value": "rgba(24, 27, 31, 0.04)",
    "scope": ".la-ws-modal",
-   "line": 3218
+   "line": 3214
   },
   {
    "name": "--la-tint-10",
    "value": "rgba(24, 27, 31, 0.06)",
    "scope": ".la-ws-modal",
-   "line": 3218
+   "line": 3214
   },
   {
    "name": "--la-hover-bg",
    "value": "rgba(24, 27, 31, 0.05)",
    "scope": ".la-ws-modal",
-   "line": 3219
+   "line": 3215
   },
   {
    "name": "--la-focus",
    "value": "0 0 0 3px rgba(91, 95, 219, 0.14)",
    "scope": ".la-ws-modal",
-   "line": 3219
+   "line": 3215
   },
   {
    "name": "--la-ease",
    "value": "cubic-bezier(0.2, 0, 0, 1)",
    "scope": ".la-ws-modal",
-   "line": 3219
+   "line": 3215
   },
   {
    "name": "--la-hdr-gap",
    "value": "8px",
    "scope": ".luka-alive .la-hdr",
-   "line": 3280
+   "line": 3276
   },
   {
    "name": "--la-hdr-gap",
    "value": "4px",
    "scope": ".luka-alive .la-hdr[data-narrow]",
-   "line": 3343
+   "line": 3339
   },
   {
    "name": "--la-hdr-gap",
    "value": "2px",
    "scope": ".luka-alive .la-hdr[data-fit~=\"compact\"]",
-   "line": 3365
+   "line": 3361
   }
  ],
  "radius": [
   {
    "value": "8px",
-   "count": 53,
+   "count": 54,
    "example": ".luka-alive .la-show-more",
    "line": 156
   },
@@ -1999,13 +1992,13 @@
   },
   {
    "value": "6px",
-   "count": 16,
+   "count": 17,
    "example": ".luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act",
    "line": 254
   },
   {
    "value": "12px",
-   "count": 13,
+   "count": 14,
    "example": ".luka-alive .la-eng-menu",
    "line": 597
   },
@@ -2073,7 +2066,7 @@
    "value": "3px",
    "count": 1,
    "example": ".la-scroll-scope.la-scroll-scope *::-webkit-scrollbar-thumb",
-   "line": 2466
+   "line": 2462
   }
  ],
  "shadows": [
@@ -2084,16 +2077,16 @@
    "line": 57
   },
   {
+   "value": "var(--la-card-shadow)",
+   "count": 7,
+   "example": ".luka-alive .la-reply-card",
+   "line": 796
+  },
+  {
    "value": "0 0 0 3px rgba(91, 95, 219, 0.14)",
    "count": 6,
    "example": ".la-usage-pop .la-usage-pop-link:focus-visible",
    "line": 1697
-  },
-  {
-   "value": "var(--la-card-shadow)",
-   "count": 5,
-   "example": ".luka-alive .la-reply-card",
-   "line": 796
   },
   {
    "value": "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18)",
@@ -2106,6 +2099,12 @@
    "count": 4,
    "example": ".luka-alive .la-eng-menu",
    "line": 597
+  },
+  {
+   "value": "inset 0 0 0 2px var(--la-accent)",
+   "count": 4,
+   "example": ".luka-alive .la-wp-grid td.is-active::after",
+   "line": 1551
   },
   {
    "value": "inset 0 -1px 0 var(--la-line)",
@@ -2138,6 +2137,12 @@
    "line": 235
   },
   {
+   "value": "0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)",
+   "count": 2,
+   "example": ".luka-alive .la-fly.is-open",
+   "line": 318
+  },
+  {
    "value": "inset 0 -2px 5px rgba(91, 95, 219, 0.3), 0 2px 6px rgba(91, 95, 219, 0.1)",
    "count": 2,
    "example": ".luka-alive .la-orb.sm",
@@ -2150,16 +2155,10 @@
    "line": 751
   },
   {
-   "value": "inset 0 0 0 2px var(--la-accent)",
-   "count": 2,
-   "example": ".luka-alive .la-wp-grid td.is-active::after",
-   "line": 1551
-  },
-  {
    "value": "0 4px 16px rgba(0, 0, 0, 0.08)",
    "count": 2,
    "example": ".luka-dev",
-   "line": 2487
+   "line": 2483
   },
   {
    "value": "0 24px 64px rgba(20, 16, 40, 0.18), 0 4px 12px rgba(20, 16, 40, 0.08)",
@@ -2178,12 +2177,6 @@
    "count": 1,
    "example": ".luka-alive .la-fly",
    "line": 299
-  },
-  {
-   "value": "0 8px 30px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04)",
-   "count": 1,
-   "example": ".luka-alive .la-fly.is-open",
-   "line": 318
   },
   {
    "value": "inset 0 0 0 1px var(--la-line)",
@@ -2333,91 +2326,97 @@
    "value": "0 0 0 0.5px var(--la-muted)",
    "count": 1,
    "example": ".luka-alive.la-frame .la-split-div.is-on:hover",
-   "line": 2478
+   "line": 2474
   },
   {
    "value": "0 0 0 1px hsl(var(--destructive))",
    "count": 1,
    "example": ".luka-alive.la-frame .la-split-div.is-limit",
-   "line": 2481
+   "line": 2477
   },
   {
    "value": "inset 2px 0 0 hsl(var(--destructive))",
    "count": 1,
    "example": ".luka-alive.la-frame .la-file-pane.is-limit",
-   "line": 2482
+   "line": 2478
   },
   {
    "value": "0 0 0 3px rgba(91, 95, 219, 0.15)",
    "count": 1,
    "example": ".la-act-pop .la-act-pop-input:focus",
-   "line": 2587
+   "line": 2583
   },
   {
    "value": "inset -2px 0 0 hsl(var(--destructive))",
    "count": 1,
    "example": ".luka-alive.la-frame .la-rail.is-limit",
-   "line": 2663
+   "line": 2659
   },
   {
    "value": "-6px 0 16px rgba(28, 99, 166, var(--lp-glow)), 6px 0 16px rgba(122, 49, 216, var(--lp-glow))",
    "count": 1,
    "example": ".luka-pill",
-   "line": 3043
+   "line": 3039
   },
   {
    "value": "0 0 0 8px #e9e9fa",
    "count": 1,
    "example": ".luka-alive .la-msg.is-linked",
-   "line": 3116
+   "line": 3112
   },
   {
    "value": "0 0 0 3px rgba(91, 95, 219, 0.3)",
    "count": 1,
    "example": ".la-menu.la-menu .la-pop-btn:focus-visible",
-   "line": 3145
+   "line": 3141
   },
   {
    "value": "0 12px 32px -8px rgba(24, 27, 31, 0.18), 0 2px 6px rgba(24, 27, 31, 0.06)",
    "count": 1,
    "example": ".la-del-dlg",
-   "line": 3166
+   "line": 3162
   },
   {
    "value": "0 0 0 2px hsl(var(--destructive) / 0.3)",
    "count": 1,
    "example": ".la-del-dlg .la-del-btn.la-del-btn:focus-visible",
-   "line": 3185
+   "line": 3181
   },
   {
    "value": "inset var(--la-focus), var(--la-focus)",
    "count": 1,
    "example": ".luka-alive .la-ws-open:focus-visible::after",
-   "line": 3240
+   "line": 3236
   },
   {
    "value": "inset 0 -2px 5px rgba(91, 95, 219, 0.3)",
    "count": 1,
    "example": ".luka-alive .la-ws-orb",
-   "line": 3261
+   "line": 3257
   },
   {
    "value": "0 0 0 2px var(--la-panel-bg)",
    "count": 1,
    "example": ".luka-alive .la-hdr[data-fit~=\"source\"] .la-hdr-src:is(.is-outdated",
-   "line": 3353
+   "line": 3349
+  },
+  {
+   "value": "inset 0 0 0 2px var(--la-success)",
+   "count": 1,
+   "example": ".luka-alive .la-xl td.is-active",
+   "line": 3501
   }
  ],
  "borders": [
   {
    "value": "1px solid var(--la-line)",
-   "count": 31,
+   "count": 41,
    "example": ".luka-alive .la-rail",
    "line": 60
   },
   {
    "value": "1px solid var(--la-field-line)",
-   "count": 16,
+   "count": 17,
    "example": ".luka-alive .la-search",
    "line": 79
   },
@@ -2425,7 +2424,7 @@
    "value": "1px solid #ececec",
    "count": 8,
    "example": ".la-share-pop .la-share-list.is-results",
-   "line": 2673
+   "line": 2669
   },
   {
    "value": "1px solid #e6e7e9",
@@ -2467,7 +2466,7 @@
    "value": "1px dashed hsl(var(--border))",
    "count": 2,
    "example": ".luka-dev",
-   "line": 2487
+   "line": 2483
   },
   {
    "value": "1px solid rgba(0, 0, 0, 0.08)",
@@ -2497,43 +2496,55 @@
    "value": "1px solid hsl(var(--border))",
    "count": 1,
    "example": ".luka-dev-row button",
-   "line": 2516
+   "line": 2512
   },
   {
    "value": "1px solid rgba(24, 27, 31, 0.14)",
    "count": 1,
    "example": ".la-menu .la-swatch",
-   "line": 2773
+   "line": 2769
   },
   {
    "value": "1px solid rgba(255, 255, 255, 0.2)",
    "count": 1,
    "example": ".luka-pill",
-   "line": 3043
+   "line": 3039
   },
   {
    "value": "1px solid var(--la-border-accent)",
    "count": 1,
    "example": ".luka-alive .la-ws-step",
-   "line": 3253
+   "line": 3249
   },
   {
    "value": "1px solid hsl(var(--destructive) / 0.3)",
    "count": 1,
    "example": ".luka-alive .la-hdr-status",
-   "line": 3319
+   "line": 3315
   },
   {
    "value": "2px solid var(--la-white)",
    "count": 1,
    "example": ".luka-alive .la-hdr-av",
-   "line": 3330
+   "line": 3326
+  },
+  {
+   "value": "1px solid var(--la-text)",
+   "count": 1,
+   "example": ".luka-alive .la-doc-page > p.is-sign",
+   "line": 3475
+  },
+  {
+   "value": "2px solid transparent",
+   "count": 1,
+   "example": ".luka-alive .la-xl-tabs button",
+   "line": 3503
   }
  ],
  "gaps": [
   {
    "value": "8px",
-   "count": 39,
+   "count": 41,
    "example": ".luka-alive .la-rail-top",
    "line": 72
   },
@@ -2545,7 +2556,7 @@
   },
   {
    "value": "4px",
-   "count": 26,
+   "count": 27,
    "example": ".luka-alive .la-acts",
    "line": 252
   },
@@ -2575,7 +2586,7 @@
   },
   {
    "value": "16px",
-   "count": 4,
+   "count": 5,
    "example": ".luka-alive .la-convo",
    "line": 783
   },
@@ -2595,27 +2606,27 @@
    "value": "20px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-details-body",
-   "line": 2668
+   "line": 2664
   },
   {
    "value": "var(--la-hdr-gap)",
    "count": 1,
    "example": ".luka-alive .la-hdr",
-   "line": 3280
+   "line": 3276
   }
  ],
  "padding": [
+  {
+   "value": "0 12px",
+   "count": 15,
+   "example": ".luka-alive .la-show-more",
+   "line": 156
+  },
   {
    "value": "0 10px",
    "count": 14,
    "example": ".luka-alive .la-eng-search",
    "line": 609
-  },
-  {
-   "value": "0 12px",
-   "count": 13,
-   "example": ".luka-alive .la-show-more",
-   "line": 156
   },
   {
    "value": "6px",
@@ -2630,32 +2641,32 @@
    "line": 1112
   },
   {
+   "value": "0 6px",
+   "count": 9,
+   "example": ".luka-alive .la-mini-restore",
+   "line": 1128
+  },
+  {
    "value": "12px",
    "count": 8,
    "example": ".luka-alive .la-empty-note",
    "line": 169
   },
   {
-   "value": "0 6px",
-   "count": 8,
-   "example": ".luka-alive .la-mini-restore",
-   "line": 1128
-  },
-  {
    "value": "0 8px",
-   "count": 4,
+   "count": 5,
    "example": ".luka-alive .la-rename",
    "line": 267
   },
   {
    "value": "0 14px",
-   "count": 4,
+   "count": 5,
    "example": ".luka-alive .luka-prompt-chip",
    "line": 735
   },
   {
    "value": "16px",
-   "count": 4,
+   "count": 5,
    "example": ".luka-alive .la-act-empty",
    "line": 1061
   },
@@ -2756,6 +2767,18 @@
    "line": 1686
   },
   {
+   "value": "6px 8px",
+   "count": 2,
+   "example": ".luka-alive .la-details-file",
+   "line": 1758
+  },
+  {
+   "value": "28px",
+   "count": 2,
+   "example": ".luka-alive .la-steps.is-done",
+   "line": 1769
+  },
+  {
    "value": "8px 10px",
    "count": 2,
    "example": ".la-menu.la-engp .la-engp-toggle",
@@ -2768,22 +2791,28 @@
    "line": 2331
   },
   {
+   "value": "12px 10px",
+   "count": 2,
+   "example": ".luka-alive.la-frame .la-ptop.la-rail-top",
+   "line": 2398
+  },
+  {
    "value": "8px 10px 2px",
    "count": 2,
    "example": ".la-usage-pop .la-usage-pop-foot",
-   "line": 2863
+   "line": 2859
   },
   {
    "value": "4px 10px 6px",
    "count": 2,
    "example": ".la-usage-mini .la-usage-mini-head",
-   "line": 2864
+   "line": 2860
   },
   {
    "value": "2px",
    "count": 2,
    "example": ".luka-alive .la-hdr-av-more",
-   "line": 3332
+   "line": 3328
   },
   {
    "value": "0 6px 0 12px",
@@ -2966,22 +2995,10 @@
    "line": 1730
   },
   {
-   "value": "6px 8px",
-   "count": 1,
-   "example": ".luka-alive .la-details-file",
-   "line": 1758
-  },
-  {
    "value": "2px 0",
    "count": 1,
    "example": ".luka-alive .la-steps",
    "line": 1768
-  },
-  {
-   "value": "28px",
-   "count": 1,
-   "example": ".luka-alive .la-steps.is-done",
-   "line": 1769
   },
   {
    "value": "0 14px 12px",
@@ -3074,12 +3091,6 @@
    "line": 2367
   },
   {
-   "value": "12px 10px",
-   "count": 1,
-   "example": ".luka-alive.la-frame .la-ptop.la-rail-top",
-   "line": 2398
-  },
-  {
    "value": "12px 0 10px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-fly-mid:has(.la-ptop)",
@@ -3089,169 +3100,193 @@
    "value": "3px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-seg2",
-   "line": 2405
+   "line": 2401
   },
   {
    "value": "0 4px 0 10px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-find-field",
-   "line": 2425
+   "line": 2421
   },
   {
    "value": "0 3px 0 10px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-chipf",
-   "line": 2438
+   "line": 2434
   },
   {
    "value": "32px",
    "count": 1,
    "example": ".luka-dev",
-   "line": 2495
+   "line": 2491
   },
   {
    "value": "0 10px 4px",
    "count": 1,
    "example": ".luka-alive .la-more-bar",
-   "line": 2609
+   "line": 2605
   },
   {
    "value": "0 8px 0 10px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-mode-pick",
-   "line": 2622
+   "line": 2618
   },
   {
    "value": "0 8px 0 16px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-details-head",
-   "line": 2667
+   "line": 2663
   },
   {
    "value": "4px 6px",
    "count": 1,
    "example": ".la-share-pop .la-share-row",
-   "line": 2674
+   "line": 2670
   },
   {
    "value": "4px 10px",
    "count": 1,
    "example": ":is(.la-menu",
-   "line": 2719
+   "line": 2715
   },
   {
    "value": "8px 10px 4px",
    "count": 1,
    "example": ":is(.la-menu",
-   "line": 2778
+   "line": 2774
   },
   {
    "value": "4px 10px 10px",
    "count": 1,
    "example": ".la-usage-pop .la-usage-pop-head",
-   "line": 2859
+   "line": 2855
   },
   {
    "value": "10px 10px 4px",
    "count": 1,
    "example": ".la-usage-mini .la-usage-mini-row",
-   "line": 2865
+   "line": 2861
   },
   {
    "value": "4px 10px 8px",
    "count": 1,
    "example": ".la-act-pop .la-act-pop-label",
-   "line": 2868
+   "line": 2864
   },
   {
    "value": "8px 2px 0",
    "count": 1,
    "example": ".la-share-pop .la-share-foot",
-   "line": 2875
+   "line": 2871
   },
   {
    "value": "0 12px 0 18px",
    "count": 1,
    "example": ".la-srch .la-srch-top",
-   "line": 2923
+   "line": 2919
   },
   {
    "value": "12px 16px 4px",
    "count": 1,
    "example": ".la-srch .la-srch-tabs",
-   "line": 2931
+   "line": 2927
   },
   {
    "value": "4px 8px 8px",
    "count": 1,
    "example": ".la-srch .la-srch-list",
-   "line": 2932
+   "line": 2928
   },
   {
    "value": "48px 16px",
    "count": 1,
    "example": ".la-srch .la-srch-empty",
-   "line": 2936
+   "line": 2932
   },
   {
    "value": "10px 16px",
    "count": 1,
    "example": ".la-srch .la-srch-foot",
-   "line": 2941
+   "line": 2937
   },
   {
    "value": "24px 12px 8px",
    "count": 1,
    "example": ".luka-alive.luka-alive.la-frame .la-sec",
-   "line": 2949
+   "line": 2945
   },
   {
    "value": "18px",
    "count": 1,
    "example": ".luka-alive.luka-alive.la-frame .la-sec.is-first",
-   "line": 2956
+   "line": 2952
   },
   {
    "value": "0 8px 8px 12px",
    "count": 1,
    "example": ".luka-alive.la-frame .la-sec-find .la-find-in",
-   "line": 2993
+   "line": 2989
   },
   {
    "value": "0 8px 0 12px",
    "count": 1,
    "example": ".la-srch .la-srch-top",
-   "line": 3005
+   "line": 3001
   },
   {
    "value": "2px 6px 8px",
    "count": 1,
    "example": ".la-share-pop .la-share-title",
-   "line": 3113
+   "line": 3109
   },
   {
    "value": "20px",
    "count": 1,
    "example": ".la-del-dlg",
-   "line": 3166
+   "line": 3162
   },
   {
    "value": "0 6px 0 3px",
    "count": 1,
    "example": ".luka-alive .la-hdr-team",
-   "line": 3327
+   "line": 3323
   },
   {
    "value": "0 5px 0 1px",
    "count": 1,
    "example": ".luka-alive .la-hdr[data-fit~=\"tight\"] .la-hdr-team",
-   "line": 3359
+   "line": 3355
+  },
+  {
+   "value": "56px 60px",
+   "count": 1,
+   "example": ".luka-alive .la-doc-page",
+   "line": 3464
+  },
+  {
+   "value": "32px 28px",
+   "count": 1,
+   "example": ".luka-alive .la-doc-page",
+   "line": 3468
+  },
+  {
+   "value": "4px",
+   "count": 1,
+   "example": ".luka-alive .la-doc-page > p.is-sign",
+   "line": 3475
+  },
+  {
+   "value": "22px",
+   "count": 1,
+   "example": ".luka-alive .la-doc-page > ul",
+   "line": 3477
   }
  ],
  "heights": [
   {
    "value": "32px",
-   "count": 37,
+   "count": 39,
    "example": ".luka-alive .luka-prompt-chip",
    "line": 735
   },
@@ -3275,13 +3310,13 @@
   },
   {
    "value": "40px",
-   "count": 12,
+   "count": 13,
    "example": ".luka-alive .la-show-more",
    "line": 156
   },
   {
    "value": "36px",
-   "count": 9,
+   "count": 10,
    "example": ".luka-alive .la-search",
    "line": 79
   },
@@ -3316,22 +3351,22 @@
    "line": 708
   },
   {
-   "value": "22px",
-   "count": 5,
-   "example": ".luka-alive .la-file-ver",
-   "line": 1410
-  },
-  {
    "value": "26px",
-   "count": 5,
+   "count": 6,
    "example": ".luka-alive .la-ref",
    "line": 1629
   },
   {
    "value": "24px",
-   "count": 4,
+   "count": 5,
    "example": ".luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act",
    "line": 254
+  },
+  {
+   "value": "22px",
+   "count": 5,
+   "example": ".luka-alive .la-file-ver",
+   "line": 1410
   },
   {
    "value": "4px",
@@ -3352,16 +3387,22 @@
    "line": 438
   },
   {
+   "value": "34px",
+   "count": 3,
+   "example": ".luka-alive .la-eng-search",
+   "line": 609
+  },
+  {
    "value": "3px",
    "count": 3,
    "example": ".luka-alive .la-hero-p.p2",
    "line": 1281
   },
   {
-   "value": "34px",
-   "count": 2,
-   "example": ".luka-alive .la-eng-search",
-   "line": 609
+   "value": "56px",
+   "count": 3,
+   "example": ".luka-alive.la-frame .la-file-head",
+   "line": 2060
   },
   {
    "value": "10px",
@@ -3380,12 +3421,6 @@
    "count": 2,
    "example": ".luka-alive .la-file-ro svg.lucide",
    "line": 1611
-  },
-  {
-   "value": "56px",
-   "count": 2,
-   "example": ".luka-alive.la-frame .la-file-head",
-   "line": 2060
   },
   {
    "value": "78px",
@@ -3427,7 +3462,7 @@
    "value": "1px",
    "count": 1,
    "example": ":is(.la-menu",
-   "line": 2776
+   "line": 2772
   }
  ],
  "durations": [
@@ -3448,12 +3483,12 @@
   },
   {
    "value": "120ms",
-   "count": 63,
+   "count": 68,
    "example": ".luka-alive .la-show-more"
   },
   {
    "value": "150ms",
-   "count": 45,
+   "count": 44,
    "example": ".luka-alive .la-search"
   },
   {
@@ -3463,7 +3498,7 @@
   },
   {
    "value": "200ms",
-   "count": 29,
+   "count": 28,
    "example": ".luka-alive .la-seg-thumb"
   },
   {
@@ -3570,7 +3605,7 @@
  "easings": [
   {
    "value": "var(--la-ease)",
-   "count": 95,
+   "count": 99,
    "example": ".luka-alive .la-search"
   },
   {
@@ -3585,18 +3620,18 @@
   },
   {
    "value": "ease-out",
-   "count": 14,
+   "count": 13,
    "example": ".la-tooltip.la-tooltip[data-state=\"delayed-open\"]"
+  },
+  {
+   "value": "linear",
+   "count": 12,
+   "example": ".luka-alive .luka-thread-item.st-p::after"
   },
   {
    "value": "var(--la-fly-open)",
    "count": 12,
    "example": ".luka-alive .la-fly.is-open"
-  },
-  {
-   "value": "linear",
-   "count": 11,
-   "example": ".luka-alive .luka-thread-item.st-p::after"
   },
   {
    "value": "ease",
@@ -3788,87 +3823,81 @@
    "reducedMotionGuarded": true
   },
   {
-   "selector": ".luka-alive.la-frame .la-ptop.is-fly",
-   "value": "la-status-fade 150ms ease-out 200ms both",
-   "line": 2402,
-   "reducedMotionGuarded": true
-  },
-  {
    "selector": ".la-menu.la-menu.la-menu[data-state=\"open\"]",
    "value": "la-menu-in 150ms cubic-bezier(0.2, 0, 0, 1)",
-   "line": 2711,
+   "line": 2707,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-menu.la-menu.la-menu[data-state=\"closed\"]",
    "value": "la-menu-out 150ms cubic-bezier(0.2, 0, 0, 1) forwards",
-   "line": 2712,
+   "line": 2708,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-srch[data-state=\"open\"]",
    "value": "la-srch-in 150ms cubic-bezier(0.2, 0, 0, 1)",
-   "line": 2920,
+   "line": 2916,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-srch[data-state=\"closed\"]",
    "value": "la-srch-out 150ms cubic-bezier(0.2, 0, 0, 1) forwards",
-   "line": 2921,
+   "line": 2917,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".luka-pill .luka-pill-orb",
    "value": "la-pill-breathe 4s ease-in-out infinite",
-   "line": 3068,
+   "line": 3064,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".luka-pill.is-working .luka-pill-orb",
    "value": "la-orb-pulse 1.8s ease-in-out infinite",
-   "line": 3086,
+   "line": 3082,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-del-dlg[data-state=\"open\"]",
    "value": "la-del-in 150ms cubic-bezier(0.2, 0, 0, 1)",
-   "line": 3175,
+   "line": 3171,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-del-dlg[data-state=\"closed\"]",
    "value": "la-del-out 120ms ease-in forwards",
-   "line": 3176,
+   "line": 3172,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".luka-alive .la-ws-orb.is-working",
    "value": "la-status-pulse 1.6s ease-in-out infinite",
-   "line": 3262,
+   "line": 3258,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-twinkle path:nth-of-type(1)",
    "value": "la-spin 4s linear infinite",
-   "line": 3393,
+   "line": 3389,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-twinkle path:nth-of-type(n + 2)",
    "value": "la-mark-twinkle 1.2s ease-in-out infinite",
-   "line": 3394,
+   "line": 3390,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-rotate",
    "value": "la-spin 3s linear infinite",
-   "line": 3396,
+   "line": 3392,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-pulse",
    "value": "la-mark-pulse 1.4s ease-in-out infinite",
-   "line": 3397,
+   "line": 3393,
    "reducedMotionGuarded": true
   }
  ],
@@ -3955,39 +3984,39 @@
   },
   {
    "name": "la-menu-in",
-   "line": 2709
+   "line": 2705
   },
   {
    "name": "la-menu-out",
-   "line": 2710
+   "line": 2706
   },
   {
    "name": "la-srch-in",
-   "line": 2918
+   "line": 2914
   },
   {
    "name": "la-srch-out",
-   "line": 2919
+   "line": 2915
   },
   {
    "name": "la-pill-breathe",
-   "line": 3069
+   "line": 3065
   },
   {
    "name": "la-del-in",
-   "line": 3177
+   "line": 3173
   },
   {
    "name": "la-del-out",
-   "line": 3178
+   "line": 3174
   },
   {
    "name": "la-mark-twinkle",
-   "line": 3399
+   "line": 3395
   },
   {
    "name": "la-mark-pulse",
-   "line": 3400
+   "line": 3396
   }
  ],
  "markKeyframes": {
@@ -4090,99 +4119,104 @@
    {
     "selector": ".luka-alive.luka-alive.luka-alive .la-msg-acts.is-user",
     "rule": "transition: none",
-    "line": 2545
+    "line": 2541
    },
    {
     "selector": ".luka-alive.la-frame .la-mode-pick",
     "rule": "transition: none",
-    "line": 2632
+    "line": 2628
    },
    {
     "selector": ".luka-alive.luka-alive.la-frame .la-new-c",
     "rule": "transition: none",
-    "line": 2642
+    "line": 2638
    },
    {
     "selector": ".la-menu.la-menu.la-menu[data-state]",
     "rule": "animation: none",
-    "line": 2714
+    "line": 2710
    },
    {
     "selector": ":is(.la-menu",
     "rule": "transition: none",
-    "line": 2715
+    "line": 2711
    },
    {
     "selector": ":is(.la-menu",
     "rule": "transition: none",
-    "line": 2842
+    "line": 2838
    },
    {
     "selector": ".luka-alive.la-frame .la-search-row",
     "rule": "transition: none",
-    "line": 2901
+    "line": 2897
    },
    {
     "selector": ".la-srch[data-state]",
     "rule": "animation: none",
-    "line": 2922
+    "line": 2918
    },
    {
     "selector": ".luka-alive.luka-alive.la-frame .la-sec .la-sec-btn svg.lucide",
     "rule": "transition: none",
-    "line": 2979
+    "line": 2975
    },
    {
     "selector": ".luka-alive.la-frame .la-sec .la-filter-btn",
     "rule": "transition: none",
-    "line": 2990
+    "line": 2986
    },
    {
     "selector": ".la-srch .la-srch-field",
     "rule": "transition: none",
-    "line": 3021
+    "line": 3017
    },
    {
     "selector": ".la-srch .la-srch-grp .la-srch-all",
     "rule": "transition: none",
-    "line": 3036
+    "line": 3032
    },
    {
     "selector": ".luka-pill",
     "rule": "animation: none !important; transition: none",
-    "line": 3104
+    "line": 3100
    },
    {
     "selector": ".luka-pill:active",
     "rule": "transform: none",
-    "line": 3105
+    "line": 3101
    },
    {
     "selector": ".luka-alive .la-msg:has(> .la-msg-acts.is-luka)",
     "rule": "transition: none",
-    "line": 3117
+    "line": 3113
    },
    {
     "selector": ".la-menu.la-menu .la-pop-btn",
     "rule": "transition: none",
-    "line": 3146
+    "line": 3142
    },
    {
     "selector": ".la-del-dlg[data-state]",
     "rule": "animation: none",
-    "line": 3186
+    "line": 3182
    },
    {
     "selector": ".luka-alive .la-ws .la-ws-dot",
     "rule": "opacity: 1 !important",
-    "line": 3263
+    "line": 3259
    },
    {
     "selector": ".luka-alive .la-ws .animate-spin",
     "rule": "animation: none",
-    "line": 3263
+    "line": 3259
+   },
+   {
+    "selector": ".luka-alive .la-peek",
+    "rule": "transition: none",
+    "line": 3410
    }
   ],
-  "noPreferenceRules": 17
+  "noPreferenceRules": 16
  }
 }

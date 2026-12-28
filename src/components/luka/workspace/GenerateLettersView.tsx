@@ -13,7 +13,8 @@ import {
 } from "lucide-react";
 import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
+import { OPEN_CARD } from "./documents/documents";
+import { LukaTip, TooltipProvider } from "@/components/luka/LukaTooltip";
 
 interface LetterRow {
  title: string;
@@ -69,40 +70,24 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  const isActive = activePreview === l.title;
  const isSelected = selected.has(l.title);
  return (
- <Tooltip key={l.title}>
- <TooltipTrigger asChild>
  <motion.div
+ key={l.title}
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.35, delay: idx * 0.08, ease: "easeOut" }}
- onClick={() => toggle(l.title)}
- role="button"
- tabIndex={0}
- onKeyDown={(e) => {
- if (e.key === "Enter" || e.key === " ") {
- e.preventDefault();
- toggle(l.title);
- }
- }}
- aria-pressed={isSelected}
- className="flex items-center gap-4 px-4 py-3 rounded-[12px] cursor-pointer transition-all"
- style={{
- background: isSelected
- ? "var(--la-accent-soft)"
- : isActive
- ? "var(--la-accent-soft)"
- : "var(--la-white)",
- border: isSelected
- ? "1.5px solid var(--la-border-accent)"
- : isActive
- ? "1px solid var(--la-accent)"
- : "1px solid var(--la-line)",
- boxShadow: isActive
- ? "var(--la-focus)"
- : "none",
+ onClick={() => onPreview?.(l.title)}
+ className="la-doc-card flex items-center gap-4 px-4 py-3 rounded-[12px] cursor-pointer transition-all"
+ style={isActive ? OPEN_CARD : {
+ background: isSelected ? "var(--la-accent-soft)" : "var(--la-white)",
+ border: isSelected ? "1px solid var(--la-border-accent)" : "1px solid var(--la-line)",
  }}
  >
- <div
+ <LukaTip label={isSelected ? "Click to deselect" : "Click to select"}>
+ <button
+ type="button"
+ aria-pressed={isSelected}
+ aria-label={`Select ${l.title}`}
+ onClick={(e) => { e.stopPropagation(); toggle(l.title); }}
  className="shrink-0 w-10 h-10 rounded-[8px] flex items-center justify-center relative"
  style={{
  background: "var(--la-tint-10)",
@@ -117,14 +102,15 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  <Check size={10} strokeWidth={3} />
  </span>
  )}
- </div>
+ </button>
+ </LukaTip>
 
  <div className="flex-1 min-w-0">
  <p
  className="text-[14px] font-medium truncate flex items-center gap-2"
  style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
- <span className="truncate">{l.title}</span>
+ <button type="button" className="la-doc-card-open truncate text-left" aria-current={isActive || undefined}>{l.title}</button>
  {isSelected && (
  <span
  className="text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
@@ -143,7 +129,7 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  </div>
 
  <div
- className="shrink-0 flex items-center gap-1.5"
+ className="relative shrink-0 flex items-center gap-1.5"
  onClick={(e) => e.stopPropagation()}
  >
  <button
@@ -174,11 +160,6 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  </button>
  </div>
  </motion.div>
- </TooltipTrigger>
- <TooltipContent side="top" className="text-xs">
- {isSelected ? "Click to deselect" : "Click to select"}
- </TooltipContent>
- </Tooltip>
  );
  })}
  </div>

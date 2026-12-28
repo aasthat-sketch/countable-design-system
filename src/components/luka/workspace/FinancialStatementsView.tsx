@@ -12,6 +12,8 @@ import {
 } from "lucide-react";
 import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
+import { OPEN_CARD } from "./documents/documents";
+import { FS_SECTIONS } from "./FinancialStatementPreview";
 
 
 
@@ -24,16 +26,6 @@ const ThunderDocIcon = ({ size = 16, color = "var(--la-accent)" }: { size?: numb
  <path d="M12 11l-2 4h3l-2 4" />
  </svg>
 );
-
-const SECTIONS = [
- "Cover Page",
- "Table of Contents",
- "Balance Sheet",
- "Statement of Income and Loss",
- "Statement of Cashflows",
- "Notes to Financial Information",
- "Schedules",
-];
 
 interface Props {
  activePreview?: string | null;
@@ -63,17 +55,15 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  </p>
 
  <div className="mt-4 flex flex-col gap-2.5">
- {SECTIONS.map((label, idx) => (
+ {FS_SECTIONS.map((label, idx) => (
  <motion.div
  key={label}
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.35, delay: idx * 0.05, ease: "easeOut" }}
- className="flex items-center justify-between px-4 py-3 rounded-[12px] transition-all hover:border-[var(--la-border-accent)] hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--la-accent)_8%,transparent)]"
- style={{
- background: "var(--la-white)",
- border: "1px solid var(--la-line)",
- }}
+ onClick={() => onPreview?.(label)}
+ className="la-doc-card flex items-center justify-between px-4 py-3 rounded-[12px] transition-all hover:border-[var(--la-border-accent)] hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--la-accent)_8%,transparent)]"
+ style={activePreview === label ? OPEN_CARD : { background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
  <div className="flex items-center gap-3 min-w-0">
  <div
@@ -82,16 +72,19 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  >
  <ThunderDocIcon size={16} color="var(--la-icon)" />
  </div>
- <span
- className="text-[14px] font-medium truncate"
+ <button
+ type="button"
+ aria-current={activePreview === label || undefined}
+ className="la-doc-card-open text-left text-[14px] font-medium truncate"
  style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {label}
- </span>
+ </button>
  </div>
  <button
  type="button"
- onClick={() => onPreview?.(label)}
+ onClick={(e) => { e.stopPropagation(); onPreview?.(label); }}
+ aria-label={`Preview ${label}`}
  title={`Preview ${label}`}
  className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
@@ -112,7 +105,7 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.45, delay: 0.45, ease: "easeOut" }}
- className="mt-4 flex items-center gap-4 px-4 py-3.5 rounded-[12px]"
+ className="la-ws-prompt mt-4 flex items-center gap-4 px-4 py-3.5 rounded-[12px]"
  style={{
  background: "var(--la-panel-bg)",
  border: "1px solid var(--la-border-accent)",

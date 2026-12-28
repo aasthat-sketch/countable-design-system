@@ -35,15 +35,30 @@ function ModeSwitch({ mode, onMode, stacked }: ModeProps & { stacked?: boolean }
   );
 }
 
+interface PanelFilter {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  inputRef: Ref<HTMLInputElement>;
+}
+
+/** The search field that filters the panel's list in place. */
+export const LukaPanelSearch = ({ label, value, onChange, inputRef }: PanelFilter) => (
+  <label className="la-search la-ws-search">
+    <Search size={16} strokeWidth={1.5} aria-hidden="true" />
+    <input ref={inputRef} type="text" aria-label={label} placeholder="Search" value={value} onChange={(e) => onChange(e.target.value)} />
+  </label>
+);
+
 interface LukaPanelTopProps extends ModeProps {
-  /** "rail" = the open panel; "fly" = the collapsed rail opened over the page; "strip" = the collapsed rail */
-  where: "rail" | "fly" | "strip";
+  /** "rail" = the open panel; "strip" = the collapsed rail */
+  where: "rail" | "strip";
   onNew: () => void;
   searchKey: string;
-  /** Threads opens the search dialog; the collapsed rail also uses it for Workspaces, to open the panel on its search field */
+  /** The open panel: Threads opens the search dialog. The collapsed rail: opens the panel beside it on its search field */
   onSearch: (opener: HTMLElement) => void;
   /** Workspaces filters its list in place */
-  filter?: { value: string; onChange: (value: string) => void; inputRef: Ref<HTMLInputElement> };
+  filter?: PanelFilter;
   /** Review-only alternative to the icon switch */
   switchOverride?: ReactNode;
 }
@@ -66,18 +81,18 @@ export function LukaPanelTop({ where, mode, onMode, onNew, searchKey, onSearch, 
         </Tooltip>
         <Tooltip>
           <TooltipTrigger asChild>
-            <button type="button" className="la-fly-row la-strip-only" aria-label="Search" aria-keyshortcuts={filter ? undefined : "Meta+K Control+K"} onClick={(e) => onSearch(e.currentTarget)}>
+            <button type="button" className="la-fly-row la-strip-only" aria-label="Search" onClick={(e) => onSearch(e.currentTarget)}>
               <span className="la-fly-ico"><Search size={18} strokeWidth={1.5} /></span>
             </button>
           </TooltipTrigger>
-          <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Search{!filter && <> <span className="la-tip-kbd">{searchKey}</span></>}</p></TooltipContent>
+          <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>Search</p></TooltipContent>
         </Tooltip>
       </>
     );
   }
 
   return (
-    <div className={cn("la-ptop", where === "rail" ? "la-rail-top" : "is-fly")}>
+    <div className={"la-ptop la-rail-top"}>
       <div className="la-ptop-row">
         {switchOverride ?? <ModeSwitch mode={mode} onMode={onMode} />}
         <Tooltip>
@@ -90,10 +105,7 @@ export function LukaPanelTop({ where, mode, onMode, onNew, searchKey, onSearch, 
         </Tooltip>
       </div>
       {filter ? (
-        <label className="la-search la-ws-search">
-          <Search size={16} strokeWidth={1.5} aria-hidden="true" />
-          <input ref={filter.inputRef} type="text" aria-label="Search workspaces" placeholder="Search" value={filter.value} onChange={(e) => filter.onChange(e.target.value)} />
-        </label>
+        <LukaPanelSearch {...filter} />
       ) : (
         <button type="button" className="la-search-row" aria-label="Search" aria-keyshortcuts="Meta+K Control+K" onClick={(e) => onSearch(e.currentTarget)}>
           <Search size={18} strokeWidth={1.5} aria-hidden="true" />
