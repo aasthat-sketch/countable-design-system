@@ -25,6 +25,7 @@ import {
 import WorkspaceView from "@/components/luka/workspace/WorkspaceView";
 import { WorkspaceEmptyState } from "@/components/luka/workspace/WorkspaceCycle";
 import { WorkspacePanelList } from "@/components/luka/workspace/WorkspaceSidebar";
+import { RowActions } from "@/components/luka/RowActions";
 import { LukaDeleteDialog } from "@/components/luka/LukaDeleteDialog";
 import { LukaPanelTop } from "@/components/luka/LukaPanelTop";
 import { LukaHeader, LukaHeaderStatus } from "@/components/luka/header/LukaHeader";
@@ -90,7 +91,6 @@ import {
  Flag,
  Share,
  Link2,
- Trash2,
  Bookmark,
  BookmarkCheck,
  Lock,
@@ -1306,30 +1306,7 @@ const ThreadRow = ({ thread, icon, isPinned, isActive, onOpen, onPinToggle, onRe
  // Double-click the name to rename it inline
  <span className="truncate flex-1 text-left" onDoubleClick={(e) => { e.stopPropagation(); startEdit(); }}>{thread.name}</span>
  )}
- {!editing && (
- <span className="la-acts">
- <LukaTip label={isPinned ? "Unpin" : "Pin"}>
- <button
- type="button"
- className="la-act"
- aria-label={isPinned ? "Unpin" : "Pin"}
- onClick={(e) => { e.stopPropagation(); onPinToggle(); }}
- >
- <Pin size={16} strokeWidth={1.5} />
- </button>
- </LukaTip>
- <LukaTip label="Delete">
- <button
- type="button"
- className="la-act is-delete"
- aria-label="Delete"
- onClick={(e) => { e.stopPropagation(); onDelete(e.currentTarget.closest<HTMLElement>(".luka-thread-item")); }}
- >
- <Trash2 size={16} strokeWidth={1.5} />
- </button>
- </LukaTip>
- </span>
- )}
+ {!editing && <RowActions isPinned={isPinned} onPinToggle={onPinToggle} onDelete={onDelete} />}
  </div>
  );
 };
@@ -6245,7 +6222,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {/* Delete workspace: the same dialog */}
  <LukaDeleteDialog
  open={!!workspaceDelTarget}
- title="Delete workspace?"
+ title="Delete workspace"
  container={LUKA_EXTRAS ? undefined : settingsHost}
  onCancel={() => setWorkspaceDelTarget(null)}
  onDelete={() => {
@@ -6254,10 +6231,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  workspaces.remove(code);
  if (code === workspaceEngagement?.code) setWorkspaceEngagement(null);
  setWorkspaceDelTarget(null);
+ toast("Workspace deleted", { duration: 2000 });
  }}
- onReturnFocus={() => { if (delRowRef.current?.isConnected) delRowRef.current.focus(); }}
+ onReturnFocus={() => {
+ const row = delRowRef.current;
+ if (row?.isConnected) row.focus();
+ else railSearchRef.current?.focus();
+ }}
  >
- This removes {workspaceDelTarget?.code} from your workspaces. The engagement itself isn't deleted, so you can add it again later.
+ Are you sure you want to delete the workspace “{workspaceDelTarget?.name} · {workspaceDelTarget?.code}”?<br />This can't be undone. The client and engagement aren't deleted.
  </LukaDeleteDialog>
  <LukaSettingsOverlay
  variant={LUKA_EXTRAS ? "panel" : "dialog"}

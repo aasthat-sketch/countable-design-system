@@ -3241,9 +3241,12 @@
 .luka-alive .la-ws-open > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .luka-alive .la-ws-name { font-size: 15px; line-height: 20px; }
 .luka-alive .la-ws-code { font-size: 12px; font-weight: 400; line-height: 16px; color: var(--la-text-2); }
-.luka-alive .la-ws-row:has([data-state="open"]) { background: var(--la-tint-5); }
-.luka-alive .la-ws-row:has([data-state="open"]) .la-acts { display: flex; }
-.luka-alive.luka-alive.luka-alive .la-ws-row .la-act[data-state="open"] { background: var(--la-white); color: var(--la-text); }
+/* Pin and Delete sit where they do in Threads. In a panel too narrow for them beside the engagement ID, they move up beside the name */
+.luka-alive .la-ws-row { container-type: inline-size; }
+@container (max-width: 191px) {
+  .luka-alive.luka-alive .la-ws-row > .la-acts { position: absolute; top: 2px; right: 12px; }
+  .luka-alive .la-ws-row:is(:hover, :focus-within) .la-ws-name { margin-right: 60px; }
+}
 
 /* Empty state */
 .luka-alive .la-ws-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--la-card-radius); background: var(--la-accent); color: var(--la-white); }
