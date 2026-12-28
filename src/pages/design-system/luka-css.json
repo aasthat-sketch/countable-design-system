@@ -144,39 +144,39 @@
    "code": "const RAIL_W_MIN = 200;"
   },
   "railCollapsed": {
-   "line": 4532,
+   "line": 4543,
    "code": "animate={{ width: railCollapsed ? 64 : railShown }}"
   },
   "dockMin": {
-   "line": 2705,
+   "line": 2715,
    "code": "const LUKA_DOCK_MIN_W = 640;"
   },
   "dockWidth": {
-   "line": 2707,
+   "line": 2717,
    "code": ": !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))"
   },
   "expanded": {
-   "line": 2706,
+   "line": 2716,
    "code": "const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail"
   },
   "popW": {
-   "line": 2609,
+   "line": 2619,
    "code": "const pw = Math.min(1440, Math.round(window.screen.availWidth * 0.85));"
   },
   "popH": {
-   "line": 2610,
+   "line": 2620,
    "code": "const ph = Math.round(window.screen.availHeight * 0.9);"
   },
   "splitChatMin": {
-   "line": 3228,
+   "line": 3238,
    "code": "const minPct = (360 / main.width) * 100; // chat keeps 360px"
   },
   "splitPanelMin": {
-   "line": 3229,
+   "line": 3239,
    "code": "const maxPct = 100 - (321 / main.width) * 100; // panel keeps 320px beside the 1px handle"
   },
   "minimised": {
-   "line": 4484,
+   "line": 4495,
    "code": "animate={{ opacity: isMinimized ? 0 : 1 }}"
   },
   "openDefault": {
@@ -1976,13 +1976,13 @@
    "name": "--la-hdr-gap",
    "value": "4px",
    "scope": ".luka-alive .la-hdr[data-narrow]",
-   "line": 3337
+   "line": 3340
   },
   {
    "name": "--la-hdr-gap",
    "value": "2px",
    "scope": ".luka-alive .la-hdr[data-fit~=\"compact\"]",
-   "line": 3360
+   "line": 3362
   }
  ],
  "radius": [
@@ -2000,13 +2000,13 @@
   },
   {
    "value": "50%",
-   "count": 19,
+   "count": 20,
    "example": ".luka-alive .la-aurora span",
    "line": 679
   },
   {
    "value": "6px",
-   "count": 15,
+   "count": 16,
    "example": ".luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act",
    "line": 254
   },
@@ -2086,7 +2086,7 @@
  "shadows": [
   {
    "value": "var(--la-focus)",
-   "count": 38,
+   "count": 39,
    "example": ".luka-alive :focus-visible",
    "line": 57
   },
@@ -2412,7 +2412,7 @@
    "value": "0 0 0 2px var(--la-panel-bg)",
    "count": 1,
    "example": ".luka-alive .la-hdr[data-fit~=\"source\"] .la-hdr-src:is(.is-outdated",
-   "line": 3348
+   "line": 3350
   }
  ],
  "borders": [
@@ -2528,13 +2528,13 @@
    "value": "1px solid hsl(var(--destructive) / 0.3)",
    "count": 1,
    "example": ".luka-alive .la-hdr-status",
-   "line": 3313
+   "line": 3316
   },
   {
    "value": "2px solid var(--la-white)",
    "count": 1,
    "example": ".luka-alive .la-hdr-av",
-   "line": 3324
+   "line": 3327
   }
  ],
  "gaps": [
@@ -2790,7 +2790,7 @@
    "value": "2px",
    "count": 2,
    "example": ".luka-alive .la-hdr-av-more",
-   "line": 3326
+   "line": 3329
   },
   {
    "value": "0 6px 0 12px",
@@ -3039,6 +3039,12 @@
    "line": 2093
   },
   {
+   "value": "26px",
+   "count": 1,
+   "example": ".la-menu.la-engp .la-engp-line",
+   "line": 2142
+  },
+  {
    "value": "8px 10px 10px",
    "count": 1,
    "example": ".luka-alive .la-rail-foot:has(> .la-foot-icons)",
@@ -3240,13 +3246,13 @@
    "value": "0 6px 0 3px",
    "count": 1,
    "example": ".luka-alive .la-hdr-team",
-   "line": 3321
+   "line": 3324
   },
   {
    "value": "0 5px 0 1px",
    "count": 1,
    "example": ".luka-alive .la-hdr[data-fit~=\"tight\"] .la-hdr-team",
-   "line": 3354
+   "line": 3356
   }
  ],
  "heights": [
@@ -3264,7 +3270,7 @@
   },
   {
    "value": "16px",
-   "count": 24,
+   "count": 23,
    "example": ".luka-alive .la-ri",
    "line": 212
   },
@@ -3299,6 +3305,12 @@
    "line": 108
   },
   {
+   "value": "6px",
+   "count": 7,
+   "example": ".luka-alive .la-dirty-dot",
+   "line": 1613
+  },
+  {
    "value": "30px",
    "count": 6,
    "example": ".luka-alive .la-icon-btn",
@@ -3309,12 +3321,6 @@
    "count": 6,
    "example": ".luka-alive .la-orb",
    "line": 708
-  },
-  {
-   "value": "6px",
-   "count": 6,
-   "example": ".luka-alive .la-dirty-dot",
-   "line": 1613
   },
   {
    "value": "22px",
@@ -3329,6 +3335,12 @@
    "line": 1629
   },
   {
+   "value": "24px",
+   "count": 4,
+   "example": ".luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act",
+   "line": 254
+  },
+  {
    "value": "4px",
    "count": 4,
    "example": ".luka-alive .la-hero-p",
@@ -3339,12 +3351,6 @@
    "count": 3,
    "example": ".luka-alive .la-ri-dot",
    "line": 213
-  },
-  {
-   "value": "24px",
-   "count": 3,
-   "example": ".luka-alive.luka-alive.luka-alive .luka-thread-item .la-acts .la-act",
-   "line": 254
   },
   {
    "value": "65px",
@@ -3454,7 +3460,7 @@
   },
   {
    "value": "150ms",
-   "count": 44,
+   "count": 45,
    "example": ".luka-alive .la-search"
   },
   {
@@ -3571,7 +3577,7 @@
  "easings": [
   {
    "value": "var(--la-ease)",
-   "count": 94,
+   "count": 95,
    "example": ".luka-alive .la-search"
   },
   {
@@ -3851,25 +3857,25 @@
   {
    "selector": ".la-mark.is-twinkle path:nth-of-type(1)",
    "value": "la-spin 4s linear infinite",
-   "line": 3388,
+   "line": 3390,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-twinkle path:nth-of-type(n + 2)",
    "value": "la-mark-twinkle 1.2s ease-in-out infinite",
-   "line": 3389,
+   "line": 3391,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-rotate",
    "value": "la-spin 3s linear infinite",
-   "line": 3391,
+   "line": 3393,
    "reducedMotionGuarded": true
   },
   {
    "selector": ".la-mark.is-pulse",
    "value": "la-mark-pulse 1.4s ease-in-out infinite",
-   "line": 3392,
+   "line": 3394,
    "reducedMotionGuarded": true
   }
  ],
@@ -3984,11 +3990,11 @@
   },
   {
    "name": "la-mark-twinkle",
-   "line": 3394
+   "line": 3396
   },
   {
    "name": "la-mark-pulse",
-   "line": 3395
+   "line": 3397
   }
  ],
  "markKeyframes": {
@@ -4062,6 +4068,11 @@
     "selector": ".luka-alive .la-doc-tab",
     "rule": "transition: none",
     "line": 2124
+   },
+   {
+    "selector": ".la-menu.la-engp .la-menu-chev",
+    "rule": "transition: none",
+    "line": 2144
    },
    {
     "selector": ".luka-alive.luka-alive .la-foot-icons button.la-foot-btn",

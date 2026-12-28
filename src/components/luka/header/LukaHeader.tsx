@@ -1,6 +1,6 @@
 import { forwardRef, useLayoutEffect, useRef } from "react";
 import type { ReactNode, Ref } from "react";
-import { FileText, Inbox, Link2, Minus, PanelLeft, SquareArrowOutUpRight, X } from "lucide-react";
+import { FileSpreadsheet, FileText, Inbox, Link2, Minus, PanelLeft, SquareArrowOutUpRight, X } from "lucide-react";
 import quickbooksIcon from "@/assets/quickbooks-icon.svg";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
@@ -17,8 +17,8 @@ export interface LukaHeaderEngagement {
   id: string;
   /** Type and year end */
   detail?: string;
-  /** null = CSV */
-  source?: ClientSourceIntegration;
+  /** null = no data source yet */
+  source?: ClientSourceIntegration | "csv";
   /** Set when the connection needs attention */
   sourceIssue?: "outdated" | "broken" | null;
 }
@@ -30,7 +30,7 @@ interface ChipAction {
 }
 
 interface LukaHeaderProps {
-  /** Workspaces shows chips (client, ID), the integration, team and credits. Threads shows plain text: client, type and year end, source */
+  /** Workspaces shows chips (client, ID), the integration, team and credits. Threads shows plain text (client, type and year end) and the source's icon */
   mode: LukaMode;
   panelOpen: boolean;
   onClosePanel: () => void;
@@ -40,6 +40,8 @@ interface LukaHeaderProps {
   /** Clicking a selected chip; leave out for chips that only show the engagement */
   onClient?: ChipAction;
   onEngagement?: ChipAction;
+  /** Clicking the source's icon while it needs reauthorizing */
+  onReauthorize?: () => void;
   /** The open picker, and the wrapper its outside clicks are checked against */
   picker?: ReactNode;
   pickerRef?: Ref<HTMLDivElement>;
@@ -99,17 +101,17 @@ function Chip({ className, icon, text, name, tip, action }: ChipProps) {
   );
 }
 
-/** The data source in words, e.g. "Xero · Connected". Its logo stands in on narrow widths; CSV has nothing to connect. */
-function SourceText({ source, issue }: { source: ClientSourceIntegration; issue?: "outdated" | "broken" | null }) {
-  const icon = (source === "xero" || source === "quickbooks") && PROVIDER[source].icon;
-  const label = source ? `${sourceLabel(source)} · ${issue ? ISSUE[issue] : "Connected"}` : sourceLabel(source);
+/** The data source as one 16px icon; the tooltip has the words. When Xero needs reauthorizing, clicking it asks for that. */
+function SourceIcon({ source, needsReauth, onReauthorize }: { source: NonNullable<LukaHeaderEngagement["source"]>; needsReauth?: boolean; onReauthorize?: () => void }) {
+  const provider = source === "xero" || source === "quickbooks" ? PROVIDER[source] : null;
+  const label = source === "csv" ? "CSV upload" : `${sourceLabel(source)} · ${needsReauth ? ISSUE.outdated : "Connected"}`;
+  const icon = provider ? <img src={provider.icon} alt="" width={16} height={16} /> : <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" />;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className={cn("la-hdr-src is-text", icon && "has-icon", issue && `is-${issue}`)} role="img" aria-label={`Data source: ${label}`} tabIndex={0}>
-          {icon && <img className="la-hdr-src-icon" src={icon} alt="" />}
-          <span className="la-hdr-src-txt">{label}</span>
-        </span>
+        {needsReauth && onReauthorize
+          ? <button type="button" className="la-hdr-source needs-reauth" aria-label={label} onClick={onReauthorize}>{icon}</button>
+          : <span className="la-hdr-source" role="img" aria-label={label} tabIndex={0}>{icon}</span>}
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
     </Tooltip>
@@ -150,7 +152,7 @@ const Credits = () => {
 };
 
 /** Luka's header: one row, shared by Threads and Workspaces. */
-export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, onClient, onEngagement, picker, pickerRef, status, controls }: LukaHeaderProps) {
+export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, onClient, onEngagement, onReauthorize, picker, pickerRef, status, controls }: LukaHeaderProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
 
@@ -213,7 +215,7 @@ export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, 
         {picker}
       </div>
       {badge && <SourceBadge source={badge} issue={details?.sourceIssue} />}
-      {engagement && !details && <SourceText source={engagement.source ?? null} issue={engagement.sourceIssue} />}
+      {engagement?.source && !details && <SourceIcon source={engagement.source} needsReauth={!!engagement.sourceIssue} onReauthorize={onReauthorize} />}
       <span className="la-hdr-space" />
       {status}
       {details?.id && <LukaTeamButton clientName={details.client} />}

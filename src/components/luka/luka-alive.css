@@ -2131,17 +2131,17 @@
 /* ---------- Engagement picker, under the header chips (frame build) ---------- */
 /* While the picker is open the bar sits above the chat area (its menu drops over it) */
 .luka-alive.la-frame .la-bar:has(.la-engp) { z-index: 11; } /* and above the side panel (10) */
-/* Width and left edge are measured (EngagementPicker.tsx): 480px, or Luka's width less 48px */
+/* Width and left edge are measured (EngagementPicker.tsx): 360px, or Luka's width less 48px */
 .la-menu.la-menu.la-menu.la-engp { position: absolute; top: calc(100% + 6px); display: flex; flex-direction: column; max-width: none; max-height: min(420px, calc(100vh - 128px)); }
 .la-menu.la-engp > * { flex: none; }
 .la-menu.la-engp > .la-engp-scroll { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
-.la-menu.la-engp .la-menu-row.is-two { min-height: 52px; scroll-margin: 4px; }
-.la-menu.la-engp .la-menu-sub { font-size: 13px; line-height: 18px; }
-.la-menu.la-engp .la-engp-id { color: var(--la-muted); }
-.la-menu.la-engp .la-engp-end { display: flex; flex-direction: column; align-items: flex-end; flex: none; font-size: 12px; line-height: 18px; color: var(--la-muted); }
-.la-menu.la-engp .la-engp-end > :first-child { line-height: 20px; }
-.la-menu.la-engp .la-engp-end > img { width: 16px; height: 16px; margin: 1px 0; }
-.la-menu.la-engp .la-engp-warn { font-weight: 500; color: var(--la-warning-text); }
+.la-menu.la-engp .la-menu-row { scroll-margin: 4px; }
+.la-menu.la-engp .la-menu-chev { transition: transform 0.15s var(--la-ease); }
+.la-menu.la-engp [aria-expanded="true"] > .la-menu-chev { transform: rotate(90deg); }
+/* A client's engagements: indented 16px under its name */
+.la-menu.la-engp .la-engp-line { min-height: 32px; padding-left: 26px; color: var(--la-text-2); }
+.la-menu.la-engp .la-engp-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; }
+@media (prefers-reduced-motion: reduce) { .la-menu.la-engp .la-menu-chev { transition: none; } }
 .la-menu.la-engp .la-engp-empty { padding: 14px 10px; color: var(--la-text-2); }
 .la-menu.la-engp .la-engp-toggle { display: block; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 500; line-height: 16px; color: var(--la-muted); }
 .la-menu.la-engp .la-engp-toggle:hover { color: var(--la-text); }
@@ -3298,7 +3298,7 @@
 .luka-alive .la-hdr-src-icon.is-xero { width: 40px; margin: 0 -7px; }
 .luka-alive .la-hdr-src-txt { font-size: 12px; font-weight: 500; color: var(--la-warning-text); }
 .luka-alive .la-hdr-src.is-broken .la-hdr-src-txt { color: hsl(var(--destructive)); }
-/* Threads: plain text in place of the chips and the badge */
+/* Threads: plain text in place of the chips */
 .luka-alive .la-hdr-chip.is-plain { padding: 0 6px; border-color: transparent; background: transparent; }
 .luka-alive button.la-hdr-chip.is-plain:is(:hover, [aria-expanded="true"]) { border-color: transparent; background: var(--la-hover-bg); }
 .luka-alive .la-hdr-chip.is-plain .la-hdr-chip-txt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -3306,9 +3306,12 @@
 .luka-alive .la-hdr[data-fit~="tight"] .la-hdr-chip.is-eng { flex: 0 1 auto; min-width: 48px; }
 .luka-alive .la-hdr-chip.is-eng { color: var(--la-text-2); }
 .luka-alive .la-hdr-sep { margin: 0 calc(-1 * var(--la-hdr-gap)); font-size: 12px; color: var(--la-muted); }
-.luka-alive .la-hdr-src.is-text .la-hdr-src-txt { white-space: nowrap; }
-.luka-alive .la-hdr-src.is-text:not(.is-outdated, .is-broken) .la-hdr-src-txt { font-weight: 400; color: var(--la-text-2); }
-.luka-alive .la-hdr-src.is-text .la-hdr-src-icon.la-hdr-src-icon { width: 16px; height: 16px; margin: 0; }
+/* The data source: the provider's own logo, untouched. The dot sits on its corner while Xero needs reauthorizing. */
+.luka-alive .la-hdr-source { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--la-muted); }
+.luka-alive .la-hdr-source > :is(img, svg) { display: block; width: 16px; height: 16px; }
+.luka-alive button.la-hdr-source:hover { background: var(--la-hover-bg); }
+.luka-alive .la-hdr-source.needs-reauth::after { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--la-warning); }
+.luka-alive .la-hdr-source:focus-visible { outline: none; box-shadow: var(--la-focus); }
 /* File Locked */
 .luka-alive .la-hdr-status {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 500; white-space: nowrap;
@@ -3343,7 +3346,6 @@
 .luka-alive .la-hdr[data-fit~="team"] .la-hdr-av-more { display: inline; }
 .luka-alive .la-hdr[data-fit~="credits"] .la-hdr-credits > :is(svg, .la-hdr-meter) { display: none; }
 .luka-alive .la-hdr[data-fit~="source"] :is(.la-hdr-src-logo, .la-hdr-src-txt, .la-hdr-status > span) { display: none; }
-.luka-alive .la-hdr[data-fit~="source"] .la-hdr-src.is-text:not(.has-icon) .la-hdr-src-txt { display: inline; }
 .luka-alive .la-hdr[data-fit~="source"] .la-hdr-src-icon { display: block; }
 .luka-alive .la-hdr[data-fit~="source"] .la-hdr-src:is(.is-outdated, .is-broken)::after {
   content: ""; position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--la-warning); box-shadow: 0 0 0 2px var(--la-panel-bg);

@@ -29,7 +29,7 @@ import { LukaDeleteDialog } from "@/components/luka/LukaDeleteDialog";
 import { LukaPanelTop } from "@/components/luka/LukaPanelTop";
 import { LukaHeader, LukaHeaderStatus } from "@/components/luka/header/LukaHeader";
 import { EngagementPicker } from "@/components/luka/header/EngagementPicker";
-import { engagementSource, loadPickerEngagements, markEngagementUsed } from "@/components/luka/header/pickerEngagements";
+import { engagementSource, loadPickerEngagements, markClientUsed } from "@/components/luka/header/pickerEngagements";
 import { useWorkspaces, type WorkspaceEngagement } from "@/components/luka/workspace/useWorkspaces";
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
 import EngagementWorkspaceShell from "@/components/luka/workspace/EngagementWorkspaceShell";
@@ -2056,6 +2056,16 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setXeroGate({ whileSelected: settledEngagement?.id, ...then, clientName: eng.client });
  return true;
  };
+ /** From the header's source icon: brings the card up, or back into view when it is already there */
+ const askToReauthorize = () => {
+ if (!selectedEngagement) return;
+ if (xeroGate?.clientName === selectedEngagement.client) {
+ xeroCardRef.current?.focus({ preventScroll: true });
+ xeroCardRef.current?.scrollIntoView({ block: "nearest" });
+ return;
+ }
+ setXeroGate({ clientName: selectedEngagement.client, whileSelected: selectedEngagement.id, onApproved: () => focusSoon(() => inputRef.current) });
+ };
  const focusSoon = (el: () => HTMLElement | null) => window.setTimeout(() => el()?.focus(), 0);
  /** Takes the card away unanswered, along with the engagement choice that brought it up. */
  const leaveXeroGate = () => {
@@ -2080,7 +2090,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const chooseEngagement = (eng: NonNullable<typeof selectedEngagement>) => {
  const previous = settledEngagement;
  setSelectedEngagement(eng);
- markEngagementUsed(eng.id);
+ markClientUsed(eng.client);
  const stopped = stopForXero(eng, {
  chosen: { previous },
  whileSelected: eng.id,
@@ -4345,7 +4355,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
  const renderConnection = () => {
  const source = selectedEngagement && engagementSource(selectedEngagement.client).source;
- if (!source) return null;
+ if (source !== "xero" && source !== "quickbooks") return null;
  return <img src={source === "xero" ? xeroLogo : quickbooksLogo} alt={source === "xero" ? "Xero" : "QuickBooks"} className="h-[20px] w-auto object-contain shrink-0" />;
  };
  const renderHeader = () => {
@@ -4363,6 +4373,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  choose={isWorkspace ? { onClick: () => setShowAddEngagementModal(true), open: showAddEngagementModal } : pick.client}
  onClient={isWorkspace ? undefined : pick.client}
  onEngagement={isWorkspace ? undefined : pick.engagement}
+ onReauthorize={askToReauthorize}
  picker={isWorkspace ? undefined : pick.menu}
  pickerRef={engagementTrayRef}
  status={isWorkspace
