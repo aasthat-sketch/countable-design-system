@@ -11,7 +11,7 @@ interface XeroReauthContentProps {
   clientName: string;
   /** The client's connection was reauthorized, in the popup or in another tab. The parent takes this away. */
   onReauthorized: () => void;
-  /** Another way to go, such as "Skip and view". Reauthorizing is required, so most places have none. */
+  /** Another way to go, such as "Back to engagements". Reauthorizing is required, so most places have none. */
   secondary?: { label: string; onClick: () => void };
   /** Ids for the parent's aria-labelledby and aria-describedby. */
   titleId?: string;

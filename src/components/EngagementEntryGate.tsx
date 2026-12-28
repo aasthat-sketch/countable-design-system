@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
 import { EntryGateOpenContext } from "@/hooks/useEntryGateOpen";
 import { findEngagement } from "@/lib/engagementClient";
-import { getXeroConnectionState, isXeroReauthSkipped, skipXeroReauth } from "@/lib/xeroPermissions";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import { useEngagements } from "@/store/EngagementsContext";
 
 const engagementIdOf = (location: Location | undefined) =>
@@ -16,7 +16,6 @@ const historyIndex = () => (window.history.state as { idx?: number } | null)?.id
 interface Entry {
   engagementId: string;
   clientName: string;
-  status: string;
   target: Location;
 }
 
@@ -39,12 +38,10 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
   const engagementId = engagementIdOf(location);
   const engagement = engagementId ? findEngagement(engagementId, engagements) : null;
   const clientName = engagement?.client;
-  const status = engagement?.status;
   const blocked =
     !!engagementId && !!clientName &&
     engagementId !== engagementIdOf(lastPage.current?.location) &&
-    getXeroConnectionState(clientName) === "outdated" &&
-    !isXeroReauthSkipped(engagementId);
+    getXeroConnectionState(clientName) === "outdated";
 
   useEffect(() => {
     if (!blocked || !engagementId || !clientName) {
@@ -57,7 +54,7 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
     if (stopped.current === location) return;
     stopped.current = location;
     returning.current = true;
-    setEntry({ engagementId, clientName, status: status ?? "", target: location });
+    setEntry({ engagementId, clientName, target: location });
     setAsking(true);
 
     const from = lastPage.current;
@@ -70,7 +67,7 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
     const steps = from.index !== undefined && index !== undefined ? from.index - index : 0;
     if (steps) navigate(steps);
     else navigate(from.location, { replace: true, state: from.location.state });
-  }, [blocked, location, engagementId, clientName, status, navigate]);
+  }, [blocked, location, engagementId, clientName, navigate]);
 
   const enter = useCallback(() => {
     setAsking(false);
@@ -91,13 +88,8 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
       <XeroReauthDialog
         open={asking}
         clientName={entry?.clientName ?? ""}
-        engagementStatus={entry?.status ?? ""}
         onReauthorized={handleReauthorized}
         onClose={() => setAsking(false)}
-        onSkip={() => {
-          if (entry) skipXeroReauth(entry.engagementId);
-          enter();
-        }}
       />
     </EntryGateOpenContext.Provider>
   );

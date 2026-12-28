@@ -32,24 +32,6 @@ export function writeJsonToLocalStorage<T>(key: string, value: T): void {
  }
 }
 
-export function readJsonFromSessionStorage<T>(key: string, fallback: T): T {
- try {
- const raw = sessionStorage.getItem(key);
- return raw ? safeJsonParse<T>(raw, fallback) : fallback;
- } catch {
- // sessionStorage might be blocked; fail safe.
- return fallback;
- }
-}
-
-export function writeJsonToSessionStorage<T>(key: string, value: T): void {
- try {
- sessionStorage.setItem(key, JSON.stringify(value));
- } catch {
- // Ignore write failures (quota exceeded / blocked storage)
- }
-}
-
 export function removeLocalStorageKey(key: string): void {
  try {
  localStorage.removeItem(key);

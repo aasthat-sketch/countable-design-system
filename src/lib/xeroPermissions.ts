@@ -1,10 +1,8 @@
 import { getClientSourceIntegration, isClientSourceBroken } from "@/lib/clientSource";
 import {
   readJsonFromLocalStorage,
-  readJsonFromSessionStorage,
   removeLocalStorageKey,
   writeJsonToLocalStorage,
-  writeJsonToSessionStorage,
 } from "@/lib/safeJson";
 
 /**
@@ -14,8 +12,6 @@ import {
  */
 
 const STORAGE_KEY = "xero-permissions-updated";
-/** Engagements opened with "Skip and view" in this browser session. */
-const SKIPPED_KEY = "xero-reauth-skipped";
 const RESET_PARAM = "xero-reset";
 
 /** none = not connected to Xero; outdated = connected without the new permissions; broken = has to be authorized again. */
@@ -34,12 +30,11 @@ const normalize = (name: string) => (name || "").trim().toLowerCase();
 
 let resetDone = false;
 
-/** Demo reset: ?xero-reset clears the list and the skips once per page load, so later approvals stick. */
+/** Demo reset: ?xero-reset clears the list once per page load, so later approvals stick. */
 function resetIfRequested() {
   if (resetDone || !new URLSearchParams(window.location.search).has(RESET_PARAM)) return;
   resetDone = true;
   removeLocalStorageKey(STORAGE_KEY);
-  writeJsonToSessionStorage(SKIPPED_KEY, []);
 }
 
 // Also run on load, before a route redirect can drop the query string.
@@ -91,18 +86,6 @@ export function markXeroPermissionsUpdated(...clientNames: string[]) {
   const updatedAt = new Date().toISOString();
   writeJsonToLocalStorage(STORAGE_KEY, { ...readUpdatedClients(), ...Object.fromEntries(names.map(name => [name, updatedAt])) });
   window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
-}
-
-function readSkipped(): string[] {
-  const stored = readJsonFromSessionStorage<unknown>(SKIPPED_KEY, []);
-  return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string") : [];
-}
-
-/** True when the user chose to view this engagement without reauthorizing, in this browser session. */
-export const isXeroReauthSkipped = (engagementId: string) => readSkipped().includes(engagementId);
-
-export function skipXeroReauth(engagementId: string) {
-  if (!isXeroReauthSkipped(engagementId)) writeJsonToSessionStorage(SKIPPED_KEY, [...readSkipped(), engagementId]);
 }
 
 // Another window (e.g. the connection popup) changed the list: tell this window's listeners too.
