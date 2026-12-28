@@ -82,8 +82,7 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  exit={{ opacity: 0 }}
  transition={{ duration: 0.2 }}
  onClick={onClose}
- className="fixed inset-0 z-[120]"
- style={{ background: "hsl(222 35% 14% / 0.45)", backdropFilter: "blur(4px)" }}
+ className="fixed inset-0 z-[120] bg-black/40"
  />
  <div className="fixed inset-0 z-[121] flex items-center justify-center p-6 pointer-events-none">
  <motion.div
@@ -102,20 +101,20 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  e.preventDefault();
  backToList();
  }}
- className="pointer-events-auto relative w-full max-w-2xl rounded-2xl bg-white flex flex-col overflow-hidden outline-none"
+ className="pointer-events-auto la-ws-modal relative w-full max-w-2xl rounded-[12px] bg-white flex flex-col overflow-hidden outline-none"
  style={{
- border: "1px solid hsl(220 20% 92%)",
- boxShadow: "0 30px 60px -20px hsl(222 50% 20% / 0.35), 0 12px 24px -12px hsl(222 30% 30% / 0.18)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "var(--la-menu-shadow)",
  maxHeight: "min(86vh, 820px)",
  }}
  >
  <button
  type="button"
  onClick={onClose}
- className="absolute top-5 right-5 z-10 w-8 h-8 rounded-md flex items-center justify-center hover:bg-[hsl(220_20%_94%)] transition-colors"
+ className="absolute top-5 right-5 z-10 w-8 h-8 rounded-[8px] flex items-center justify-center hover:bg-[var(--la-hover-bg)] transition-colors"
  aria-label="Close"
  >
- <X size={20} className="text-muted-foreground" />
+ <X size={20} className="text-[var(--la-text-2)]" />
  </button>
  {reauth ? (
  <div className="mx-auto w-full max-w-[480px] overflow-y-auto px-8 pb-8 pt-10">
@@ -135,15 +134,15 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  {/* Header */}
  <div className="px-7 pt-7 pb-5">
  <div
- className="w-12 h-12 rounded-full flex items-center justify-center mb-4"
- style={{ background: "hsl(207 71% 81%)" }}
+ className="w-12 h-12 rounded-[12px] flex items-center justify-center mb-4"
+ style={{ background: "var(--la-tint-10)" }}
  >
- <Building2 size={22} style={{ color: "hsl(220 80% 35%)" }} />
+ <Building2 size={22} style={{ color: "var(--la-icon)" }} />
  </div>
- <h2 id={titleId} className="text-xl font-bold leading-tight" style={{ color: "hsl(222 35% 16%)" }}>
+ <h2 id={titleId} className="text-xl font-medium leading-tight" style={{ color: "var(--la-text)" }}>
  Add Engagement to Workspace
  </h2>
- <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "hsl(222 15% 52%)" }}>
+ <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "var(--la-text-2)" }}>
  Select from the below source connected engagements to add to your workspace for automation
  </p>
  </div>
@@ -151,17 +150,16 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  {/* Search */}
  <div className="px-7 pb-4">
  <div
- className="relative flex items-center rounded-xl"
- style={{ border: "1.5px solid hsl(220 35% 28%)", background: "hsl(0 0% 100%)" }}
+ className="la-ws-modal-search relative flex items-center rounded-[8px]"
  >
- <Search size={18} className="absolute left-4 text-muted-foreground" />
+ <Search size={18} className="absolute left-4 text-[var(--la-text-2)]" />
  <input
  type="text"
  value={search}
  onChange={(e) => setSearch(e.target.value)}
  placeholder="Search Clients"
  className="w-full bg-transparent pl-12 pr-4 py-3 text-sm outline-none"
- style={{ color: "hsl(222 30% 18%)" }}
+ style={{ color: "var(--la-text)" }}
  />
  </div>
  </div>
@@ -174,29 +172,29 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  return (
  <div
  key={eng.code}
- className="group relative flex items-center gap-4 px-4 py-3.5 rounded-xl cursor-pointer bg-white"
- style={{ border: "1px solid hsl(220 25% 90%)" }}
+ className="group relative flex items-center gap-4 px-4 py-3.5 rounded-[12px] cursor-pointer bg-white transition-colors hover:bg-[var(--la-tint-5)]"
+ style={{ border: "1px solid var(--la-line)" }}
  onClick={() => choose(eng)}
  >
  <div
- className={cn("w-10 h-10 rounded-lg flex items-center justify-center shrink-0", outdated && "opacity-50")}
- style={{ border: "1.5px solid hsl(213 75% 19%)", background: "hsl(0 0% 100%)" }}
+ className={cn("w-10 h-10 rounded-[8px] flex items-center justify-center shrink-0", outdated && "opacity-50")}
+ style={{ background: "var(--la-tint-10)" }}
  >
- <Building2 size={18} style={{ color: "hsl(213 75% 19%)" }} />
+ <Building2 size={18} style={{ color: "var(--la-icon)" }} />
  </div>
 
  <div className={cn("flex-1 min-w-0", outdated && "opacity-50")}>
- <div className="text-base font-bold truncate" style={{ color: "hsl(222 35% 16%)" }}>
+ <div className="text-base font-medium truncate" style={{ color: "var(--la-text)" }}>
  {eng.name}
  </div>
- <div className="text-sm mt-0.5" style={{ color: "hsl(222 15% 52%)" }}>
+ <div className="text-sm mt-0.5" style={{ color: "var(--la-text-2)" }}>
  {eng.code}
  </div>
  </div>
 
  {outdated && (
- <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[12px] font-medium leading-4 text-amber-900">
- <AlertTriangle className="h-3.5 w-3.5 text-amber-600" aria-hidden="true" />
+ <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--la-warning-line)] bg-[var(--la-warning-soft)] px-2.5 py-1 text-[12px] font-medium leading-4 text-[var(--la-warning-text)]">
+ <AlertTriangle className="h-3.5 w-3.5 text-[var(--la-warning-text)]" aria-hidden="true" />
  Needs reauthorization
  </span>
  )}
@@ -210,9 +208,9 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  e.stopPropagation();
  choose(eng);
  }}
- className="w-8 h-8 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all duration-200 hover:brightness-110 shrink-0"
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center text-white opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-200 hover:brightness-95 shrink-0"
  style={{
- background: "linear-gradient(135deg, #6C2FF2 0%, #1C68A6 100%)",
+ background: "var(--la-accent)",
  }}
  aria-label={`Add ${eng.name}`}
  >
@@ -223,7 +221,7 @@ const AddEngagementModal = ({ open, onClose, onSelect }: AddEngagementModalProps
  })}
 
  {filtered.length === 0 && (
- <div className="text-center py-8 text-sm text-muted-foreground">
+ <div className="text-center py-8 text-sm text-[var(--la-text-2)]">
  No engagements match "{search}"
  </div>
  )}

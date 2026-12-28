@@ -1,3 +1,4 @@
+import { scrollBehavior } from "./lukaMotion";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -17,10 +18,10 @@ import {
  AlertTriangle,
  FileCheck2,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 const STORAGE_KEY = "completion-archive-state-v1";
 
 type BenchStatus = "pending" | "completed";
@@ -102,7 +103,7 @@ const CompletionArchiveView = () => {
  // Auto-scroll to bottom whenever phase changes
  useEffect(() => {
  const t = window.setTimeout(() => {
- bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+ bottomRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "end" });
  }, 120);
  return () => window.clearTimeout(t);
  }, [phase, archiveStepIdx]);
@@ -168,16 +169,16 @@ const CompletionArchiveView = () => {
  <div className="flex-1 w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={44} animated={phase === "completing" || phase === "archiving"} />
+ <LukaMark />
  </div>
 
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  The inspection checklist and final sign-offs are wrapped up — this file is{" "}
- <strong style={{ color: "hsl(222 35% 14%)" }}>ready to be completed</strong>. Once
+ <strong style={{ color: "var(--la-text)" }}>ready to be completed</strong>. Once
  you hit <em>Complete Now</em>, I'll lock the working papers and auto-archive the full
  engagement package into the document repository.
  </p>
@@ -189,14 +190,14 @@ const CompletionArchiveView = () => {
  transition={{ delay: 0.1, duration: 0.4 }}
  className="mt-4 flex items-center gap-2 px-3.5 py-2.5 rounded-[12px]"
  style={{
- background: "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px dashed hsl(265 40% 85%)",
+ background: "var(--la-panel-bg)",
+ border: "1px dashed var(--la-border-accent)",
  }}
  >
- <Sparkles size={14} strokeWidth={2} style={{ color: "hsl(265 70% 55%)" }} />
+ <Sparkles size={14} strokeWidth={1.5} style={{ color: "var(--la-accent)" }} />
  <span
- className="text-[13px] italic"
- style={{ color: "hsl(222 25% 28%)", fontFamily: FONT }}
+ className="text-[13px]"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  You can re-open the file later if needed — any changes made after reopening will
  overwrite the previously archived version.
@@ -208,32 +209,32 @@ const CompletionArchiveView = () => {
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: 0.15, duration: 0.4 }}
- className="mt-3 rounded-[16px] overflow-hidden"
+ className="mt-3 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <div
  className="flex items-center justify-between px-4 py-3"
- style={{ background: "hsl(220 40% 98%)" }}
+ style={{ background: "var(--la-panel-bg)" }}
  >
  <div className="flex items-center gap-2.5 min-w-0">
- <PackageCheck size={15} strokeWidth={2.2} style={{ color: "hsl(222 35% 18%)" }} />
+ <PackageCheck size={15} strokeWidth={1.5} style={{ color: "var(--la-text)" }} />
  <span
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Completion
  </span>
  <span
- className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold"
+ className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium"
  style={{
- background: canComplete ? "hsl(145 60% 95%)" : "hsl(38 100% 95%)",
- color: canComplete ? "hsl(145 70% 35%)" : "hsl(28 85% 45%)",
+ background: canComplete ? "var(--la-success-soft)" : "var(--la-warning-soft)",
+ color: canComplete ? "var(--la-success-text)" : "var(--la-warning-text)",
  border: canComplete
- ? "1px solid hsl(145 50% 85%)"
- : "1px solid hsl(38 90% 78%)",
+ ? "1px solid var(--la-success-line)"
+ : "1px solid var(--la-warning-line)",
  }}
  >
  {completedCount}/{BENCHMARKS.length} benchmarks met
@@ -241,11 +242,11 @@ const CompletionArchiveView = () => {
  </div>
  <button
  type="button"
- className="w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{ color: "hsl(222 25% 35%)" }}
+ className="w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ color: "var(--la-text-2)" }}
  title="Refresh benchmark status"
  >
- <RefreshCw size={13} strokeWidth={2.2} />
+ <RefreshCw size={13} strokeWidth={1.5} />
  </button>
  </div>
 
@@ -255,42 +256,42 @@ const CompletionArchiveView = () => {
  <li
  key={i}
  className="flex items-start gap-3 px-4 py-3"
- style={{ borderTop: "1px solid hsl(220 20% 94%)" }}
+ style={{ borderTop: "1px solid var(--la-line)" }}
  >
  <div className="shrink-0 mt-0.5">
  {b.status === "completed" ? (
- <CheckCircle2 size={16} strokeWidth={2} style={{ color: "hsl(145 63% 45%)" }} />
+ <CheckCircle2 size={16} strokeWidth={1.5} style={{ color: "var(--la-success)" }} />
  ) : (
- <Clock size={16} strokeWidth={2} style={{ color: "hsl(28 85% 50%)" }} />
+ <Clock size={16} strokeWidth={1.5} style={{ color: "var(--la-warning)" }} />
  )}
  </div>
  <div className="flex-1 min-w-0">
  <p
  className="text-[13.5px] leading-snug"
- style={{ color: "hsl(222 30% 22%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {b.title}
  </p>
  <p
  className="mt-0.5 text-[12px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {b.hint}
  </p>
  </div>
  <span
- className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wide"
+ className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium uppercase"
  style={
  b.status === "completed"
  ? {
- background: "hsl(145 60% 95%)",
- color: "hsl(145 70% 35%)",
- border: "1px solid hsl(145 50% 85%)",
+ background: "var(--la-success-soft)",
+ color: "var(--la-success-text)",
+ border: "1px solid var(--la-success-line)",
  }
  : {
- background: "hsl(38 100% 95%)",
- color: "hsl(28 85% 45%)",
- border: "1px solid hsl(38 90% 78%)",
+ background: "var(--la-warning-soft)",
+ color: "var(--la-warning-text)",
+ border: "1px solid var(--la-warning-line)",
  }
  }
  >
@@ -304,14 +305,14 @@ const CompletionArchiveView = () => {
  <div
  className="grid grid-cols-12 gap-3 px-4 py-3.5 items-center"
  style={{
- borderTop: "1px solid hsl(220 20% 94%)",
- background: "hsl(220 40% 99%)",
+ borderTop: "1px solid var(--la-line)",
+ background: "var(--la-panel-bg)",
  }}
  >
  <div className="col-span-12 md:col-span-3">
  <p
- className="text-[11px] font-semibold uppercase tracking-[0.04em] mb-1.5"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] font-medium uppercase mb-1.5"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Days to Complete
  </p>
@@ -321,8 +322,8 @@ const CompletionArchiveView = () => {
  disabled={phase !== "ready"}
  className="w-full px-3 py-2 rounded-[8px] text-[13px] bg-white disabled:opacity-60"
  style={{
- border: "1px solid hsl(220 20% 88%)",
- color: "hsl(222 30% 22%)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text)",
  fontFamily: FONT,
  }}
  >
@@ -334,8 +335,8 @@ const CompletionArchiveView = () => {
 
  <div className="col-span-12 md:col-span-6">
  <p
- className="text-[11px] font-semibold uppercase tracking-[0.04em] mb-1.5"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] font-medium uppercase mb-1.5"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Completion Details
  </p>
@@ -347,7 +348,7 @@ const CompletionArchiveView = () => {
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  className="text-[13px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Awaiting your action — no completion on file yet.
  </motion.p>
@@ -358,9 +359,9 @@ const CompletionArchiveView = () => {
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  className="flex items-center gap-2 text-[13px]"
- style={{ color: "hsl(222 30% 22%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
- <Lock size={13} strokeWidth={2.2} style={{ color: "hsl(145 63% 42%)" }} />
+ <Lock size={13} strokeWidth={1.5} style={{ color: "var(--la-success)" }} />
  <span>
  File completed{completedAt ? ` · ${fmtTime(completedAt)}` : "…"}
  </span>
@@ -382,19 +383,19 @@ const CompletionArchiveView = () => {
  type="button"
  disabled={!canComplete}
  onClick={startCompletion}
- className="px-4 py-2 rounded-[12px] text-[13px] font-semibold inline-flex items-center gap-2 disabled:cursor-not-allowed"
+ className="px-4 py-2 rounded-[12px] text-[13px] font-medium inline-flex items-center gap-2 disabled:cursor-not-allowed"
  style={{
  background: canComplete
- ? "linear-gradient(135deg, hsl(220 90% 55%) 0%, hsl(265 70% 55%) 100%)"
- : "hsl(220 20% 88%)",
- color: canComplete ? "white" : "hsl(222 15% 55%)",
+ ? "var(--la-accent)"
+ : "var(--la-pill)",
+ color: canComplete ? "white" : "var(--la-text-2)",
  boxShadow: canComplete
- ? "0 6px 16px -8px hsl(220 90% 55% / 0.55)"
+ ? "var(--la-pri-shadow)"
  : "none",
  fontFamily: FONT,
  }}
  >
- <PackageCheck size={14} strokeWidth={2.4} />
+ <PackageCheck size={14} strokeWidth={1.5} />
  Complete Now
  </motion.button>
  ) : phase === "completing" ? (
@@ -404,13 +405,13 @@ const CompletionArchiveView = () => {
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  className="inline-flex items-center gap-2 px-3 py-2 text-[13px]"
- style={{ color: "hsl(222 30% 22%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  <motion.span
  animate={{ rotate: 360 }}
  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
  className="w-3.5 h-3.5 rounded-full border-2 border-t-transparent"
- style={{ borderColor: "hsl(265 70% 55%)", borderTopColor: "transparent" }}
+ style={{ borderColor: "var(--la-accent)", borderTopColor: "transparent" }}
  />
  Completing file…
  </motion.div>
@@ -421,15 +422,15 @@ const CompletionArchiveView = () => {
  animate={{ opacity: 1 }}
  type="button"
  onClick={reset}
- className="px-3 py-2 rounded-[12px] text-[13px] font-semibold inline-flex items-center gap-2"
+ className="px-3 py-2 rounded-[12px] text-[13px] font-medium inline-flex items-center gap-2"
  style={{
  background: "white",
- border: "1px solid hsl(220 20% 88%)",
- color: "hsl(222 30% 22%)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text)",
  fontFamily: FONT,
  }}
  >
- <RefreshCw size={13} strokeWidth={2.2} />
+ <RefreshCw size={13} strokeWidth={1.5} />
  Reopen File
  </motion.button>
  )}
@@ -446,26 +447,26 @@ const CompletionArchiveView = () => {
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0 }}
  transition={{ duration: 0.4 }}
- className="mt-4 flex items-start gap-4 p-5 rounded-[16px]"
+ className="mt-4 flex items-start gap-4 p-5 rounded-[12px]"
  style={{
  background:
- "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px solid hsl(265 40% 92%)",
+ "var(--la-panel-bg)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
  <div className="shrink-0 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={44} animated={phase !== "archived"} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Luka
  </p>
  <p
  className="mt-1.5 text-[13.5px] leading-relaxed"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {phase === "completing" &&
  "Locking the working papers and freezing the sign-off trail. One moment…"}
@@ -486,43 +487,43 @@ const CompletionArchiveView = () => {
  exit={{ opacity: 0, height: 0 }}
  className="mt-4 p-4 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <div className="flex items-center justify-between mb-3">
  <div className="flex items-center gap-2">
  <FolderArchive
  size={14}
- strokeWidth={2.2}
- style={{ color: "hsl(222 35% 18%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-text)" }}
  />
  <span
- className="text-[12.5px] font-semibold uppercase tracking-[0.04em]"
- style={{ color: "hsl(222 20% 40%)", fontFamily: FONT }}
+ className="text-[12.5px] font-medium uppercase"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Auto-archive
  </span>
  </div>
  <span
- className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold"
+ className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium"
  style={
  phase === "archived"
  ? {
- background: "hsl(145 60% 95%)",
- color: "hsl(145 70% 35%)",
- border: "1px solid hsl(145 50% 85%)",
+ background: "var(--la-success-soft)",
+ color: "var(--la-success-text)",
+ border: "1px solid var(--la-success-line)",
  }
  : {
- background: "hsl(265 60% 95%)",
- color: "hsl(265 70% 45%)",
- border: "1px solid hsl(265 40% 88%)",
+ background: "var(--la-accent-soft)",
+ color: "var(--la-accent-text)",
+ border: "1px solid var(--la-border-accent)",
  }
  }
  >
  {phase === "archived" ? (
  <>
- <CheckCircle2 size={11} strokeWidth={2.4} /> Completed
+ <CheckCircle2 size={11} strokeWidth={1.5} /> Completed
  </>
  ) : (
  <>In progress</>
@@ -531,14 +532,14 @@ const CompletionArchiveView = () => {
  </div>
 
  {/* Progress bar */}
- <div className="w-full h-[3px] bg-[hsl(220_20%_94%)] rounded-full overflow-hidden mb-3">
+ <div className="w-full h-[3px] bg-[var(--la-pill)] rounded-full overflow-hidden mb-3">
  <motion.div
  className="h-full"
  style={{
  background:
  phase === "archived"
- ? "hsl(145 63% 42%)"
- : "linear-gradient(90deg, hsl(220 90% 55%), hsl(265 70% 55%))",
+ ? "var(--la-success)"
+ : "var(--la-accent)",
  }}
  initial={{ width: 0 }}
  animate={{
@@ -569,8 +570,8 @@ const CompletionArchiveView = () => {
  {isDone ? (
  <CheckCircle2
  size={14}
- strokeWidth={2.2}
- style={{ color: "hsl(145 63% 45%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-success)" }}
  />
  ) : isActive ? (
  <motion.span
@@ -578,7 +579,7 @@ const CompletionArchiveView = () => {
  transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
  className="inline-block w-3.5 h-3.5 rounded-full border-2 border-t-transparent"
  style={{
- borderColor: "hsl(265 70% 55%)",
+ borderColor: "var(--la-accent)",
  borderTopColor: "transparent",
  }}
  />
@@ -586,8 +587,8 @@ const CompletionArchiveView = () => {
  <span
  className="inline-block w-3 h-3 rounded-full"
  style={{
- background: "hsl(220 20% 92%)",
- border: "1px solid hsl(220 20% 84%)",
+ background: "var(--la-pill)",
+ border: "1px solid var(--la-field-line)",
  }}
  />
  )}
@@ -596,8 +597,8 @@ const CompletionArchiveView = () => {
  className="text-[13px] leading-snug"
  style={{
  color: isQueued
- ? "hsl(222 15% 55%)"
- : "hsl(222 30% 22%)",
+ ? "var(--la-text-2)"
+ : "var(--la-text)",
  fontFamily: FONT,
  }}
  >
@@ -613,9 +614,9 @@ const CompletionArchiveView = () => {
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  className="mt-4 flex items-center gap-2 text-[12.5px]"
- style={{ color: "hsl(145 70% 30%)", fontFamily: FONT }}
+ style={{ color: "var(--la-success-text)", fontFamily: FONT }}
  >
- <ShieldCheck size={13} strokeWidth={2.2} />
+ <ShieldCheck size={13} strokeWidth={1.5} />
  <span>
  Archived {fmtTime(archivedAt)} · stored in document repository ›
  System-generated folder
@@ -635,28 +636,28 @@ const CompletionArchiveView = () => {
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: 0.25, duration: 0.4 }}
- className="mt-4 rounded-[16px] overflow-hidden"
+ className="mt-4 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <div
  className="flex items-center justify-between px-4 py-3"
- style={{ background: "hsl(220 40% 98%)" }}
+ style={{ background: "var(--la-panel-bg)" }}
  >
  <div className="flex items-center gap-2.5">
- <Archive size={15} strokeWidth={2.2} style={{ color: "hsl(222 35% 18%)" }} />
+ <Archive size={15} strokeWidth={1.5} style={{ color: "var(--la-text)" }} />
  <span
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Archive
  </span>
  </div>
  <span
  className="text-[11.5px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Auto-archives based on the days you set below
  </span>
@@ -664,12 +665,12 @@ const CompletionArchiveView = () => {
 
  <div
  className="grid grid-cols-12 gap-3 px-4 py-3.5 items-center"
- style={{ background: "hsl(220 40% 99%)" }}
+ style={{ background: "var(--la-panel-bg)" }}
  >
  <div className="col-span-12 md:col-span-3">
  <p
- className="text-[11px] font-semibold uppercase tracking-[0.04em] mb-1.5"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] font-medium uppercase mb-1.5"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Days to Archive
  </p>
@@ -679,8 +680,8 @@ const CompletionArchiveView = () => {
  disabled={phase === "archiving"}
  className="w-full px-3 py-2 rounded-[8px] text-[13px] bg-white disabled:opacity-60"
  style={{
- border: "1px solid hsl(220 20% 88%)",
- color: "hsl(222 30% 22%)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text)",
  fontFamily: FONT,
  }}
  >
@@ -692,8 +693,8 @@ const CompletionArchiveView = () => {
 
  <div className="col-span-12 md:col-span-6">
  <p
- className="text-[11px] font-semibold uppercase tracking-[0.04em] mb-1.5"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] font-medium uppercase mb-1.5"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Archive Details
  </p>
@@ -705,7 +706,7 @@ const CompletionArchiveView = () => {
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  className="text-[13px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Archive starts automatically once the file is completed.
  </motion.p>
@@ -715,12 +716,12 @@ const CompletionArchiveView = () => {
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  className="flex items-center gap-2 text-[13px]"
- style={{ color: "hsl(222 30% 22%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  <FolderArchive
  size={13}
- strokeWidth={2.2}
- style={{ color: "hsl(145 63% 42%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-success)" }}
  />
  <span>
  {phase === "archived"
@@ -736,15 +737,15 @@ const CompletionArchiveView = () => {
  <button
  type="button"
  disabled={phase !== "completed" && phase !== "ready"}
- className="px-4 py-2 rounded-[12px] text-[13px] font-semibold inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
+ className="px-4 py-2 rounded-[12px] text-[13px] font-medium inline-flex items-center gap-2 disabled:cursor-not-allowed disabled:opacity-60"
  style={{
  background: "white",
- border: "1px solid hsl(220 20% 88%)",
- color: "hsl(222 30% 22%)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text)",
  fontFamily: FONT,
  }}
  >
- <Archive size={13} strokeWidth={2.2} />
+ <Archive size={13} strokeWidth={1.5} />
  {phase === "archived" ? "Archived" : "Archive Now"}
  </button>
  </div>
@@ -771,14 +772,14 @@ const CompletionArchiveView = () => {
  animate={{ opacity: 1, y: 0, scale: 1 }}
  exit={{ opacity: 0, y: 6 }}
  transition={{ type: "spring", stiffness: 240, damping: 26 }}
- className="mt-4 rounded-[16px] overflow-hidden"
+ className="mt-4 rounded-[12px] overflow-hidden"
  style={{
  background: passed
- ? "linear-gradient(180deg, hsl(145 60% 97%) 0%, hsl(0 0% 100%) 55%)"
- : "linear-gradient(180deg, hsl(0 90% 97%) 0%, hsl(0 0% 100%) 55%)",
+ ? "var(--la-panel-bg)"
+ : "var(--la-panel-bg)",
  border: passed
- ? "1px solid hsl(145 50% 85%)"
- : "1px solid hsl(0 70% 85%)",
+ ? "1px solid var(--la-success-line)"
+ : "1px solid hsl(var(--destructive) / 0.3)",
  }}
  >
  {/* Header strip */}
@@ -787,52 +788,52 @@ const CompletionArchiveView = () => {
  {passed ? (
  <ShieldCheck
  size={17}
- strokeWidth={2.2}
- style={{ color: "hsl(145 70% 35%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-success-text)" }}
  />
  ) : (
  <AlertTriangle
  size={17}
- strokeWidth={2.2}
- style={{ color: "hsl(0 75% 45%)" }}
+ strokeWidth={1.5}
+ style={{ color: "hsl(var(--destructive))" }}
  />
  )}
  <span
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Completion Summary
  </span>
  <span
- className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold uppercase tracking-wide"
+ className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium uppercase"
  style={
  passed
  ? {
- background: "hsl(145 60% 95%)",
- color: "hsl(145 70% 32%)",
- border: "1px solid hsl(145 50% 82%)",
+ background: "var(--la-success-soft)",
+ color: "var(--la-success-text)",
+ border: "1px solid var(--la-success-line)",
  }
  : {
- background: "hsl(0 90% 96%)",
- color: "hsl(0 75% 42%)",
- border: "1px solid hsl(0 70% 85%)",
+ background: "hsl(var(--destructive) / 0.1)",
+ color: "hsl(var(--destructive))",
+ border: "1px solid hsl(var(--destructive) / 0.3)",
  }
  }
  >
  {passed ? (
  <>
- <CheckCircle2 size={11} strokeWidth={2.4} /> Passed
+ <CheckCircle2 size={11} strokeWidth={1.5} /> Passed
  </>
  ) : (
  <>
- <AlertTriangle size={11} strokeWidth={2.4} /> Failed
+ <AlertTriangle size={11} strokeWidth={1.5} /> Failed
  </>
  )}
  </span>
  </div>
  <span
  className="text-[11.5px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Engagement sealed & archived
  </span>
@@ -841,51 +842,51 @@ const CompletionArchiveView = () => {
  {/* Stat grid */}
  <div
  className="grid grid-cols-2 md:grid-cols-4 gap-px"
- style={{ background: "hsl(220 20% 92%)" }}
+ style={{ background: "var(--la-pill)" }}
  >
  {[
  {
  icon: PackageCheck,
  label: "File completed",
  value: fmtTime(completedAt) || "—",
- tint: "hsl(220 90% 55%)",
+ tint: "var(--la-accent)",
  },
  {
  icon: FolderArchive,
  label: "Auto-archived",
  value: fmtTime(archivedAt) || "—",
- tint: "hsl(265 70% 55%)",
+ tint: "var(--la-accent)",
  },
  {
  icon: Clock,
  label: "Archive duration",
  value: durationLabel,
- tint: "hsl(28 85% 50%)",
+ tint: "var(--la-warning)",
  },
  {
  icon: FileCheck2,
  label: "Benchmarks",
  value: `${BENCHMARKS.filter((b) => b.status === "completed").length}/${BENCHMARKS.length}`,
- tint: "hsl(145 70% 35%)",
+ tint: "var(--la-success-text)",
  },
  ].map((s, i) => (
  <div
  key={i}
  className="px-4 py-3"
- style={{ background: "hsl(0 0% 100%)" }}
+ style={{ background: "var(--la-white)" }}
  >
  <div className="flex items-center gap-1.5 mb-1.5">
- <s.icon size={12} strokeWidth={2.4} style={{ color: s.tint }} />
+ <s.icon size={12} strokeWidth={1.5} style={{ color: s.tint }} />
  <p
- className="text-[11px] font-semibold uppercase tracking-[0.04em]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] font-medium uppercase"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {s.label}
  </p>
  </div>
  <p
- className="text-[13.5px] font-semibold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[13.5px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {s.value}
  </p>
@@ -896,28 +897,28 @@ const CompletionArchiveView = () => {
  {/* Errors section */}
  <div
  className="px-4 py-3.5"
- style={{ borderTop: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderTop: "1px solid var(--la-line)" }}
  >
  <div className="flex items-center justify-between mb-2">
  <span
- className="text-[12.5px] font-semibold uppercase tracking-[0.04em]"
- style={{ color: "hsl(222 20% 40%)", fontFamily: FONT }}
+ className="text-[12.5px] font-medium uppercase"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Errors & warnings
  </span>
  <span
- className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold"
+ className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium"
  style={
  errors.length === 0
  ? {
- background: "hsl(145 60% 95%)",
- color: "hsl(145 70% 35%)",
- border: "1px solid hsl(145 50% 85%)",
+ background: "var(--la-success-soft)",
+ color: "var(--la-success-text)",
+ border: "1px solid var(--la-success-line)",
  }
  : {
- background: "hsl(0 90% 96%)",
- color: "hsl(0 75% 42%)",
- border: "1px solid hsl(0 70% 85%)",
+ background: "hsl(var(--destructive) / 0.1)",
+ color: "hsl(var(--destructive))",
+ border: "1px solid hsl(var(--destructive) / 0.3)",
  }
  }
  >
@@ -927,20 +928,20 @@ const CompletionArchiveView = () => {
 
  {errors.length === 0 ? (
  <div
- className="flex items-center gap-2 px-3 py-2.5 rounded-[10px]"
+ className="flex items-center gap-2 px-3 py-2.5 rounded-[8px]"
  style={{
- background: "hsl(145 60% 97%)",
- border: "1px dashed hsl(145 50% 80%)",
+ background: "var(--la-success-soft)",
+ border: "1px dashed var(--la-success-line)",
  }}
  >
  <CheckCircle2
  size={14}
- strokeWidth={2.2}
- style={{ color: "hsl(145 70% 35%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-success-text)" }}
  />
  <p
  className="text-[13px]"
- style={{ color: "hsl(145 60% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-success-text)", fontFamily: FONT }}
  >
  No errors detected — the package was sealed and stored cleanly.
  </p>
@@ -950,28 +951,28 @@ const CompletionArchiveView = () => {
  {errors.map((e, i) => (
  <li
  key={i}
- className="flex items-start gap-2.5 px-3 py-2.5 rounded-[10px]"
+ className="flex items-start gap-2.5 px-3 py-2.5 rounded-[8px]"
  style={{
- background: "hsl(0 90% 97%)",
- border: "1px solid hsl(0 70% 88%)",
+ background: "hsl(var(--destructive) / 0.1)",
+ border: "1px solid hsl(var(--destructive) / 0.3)",
  }}
  >
  <AlertTriangle
  size={14}
- strokeWidth={2.2}
- style={{ color: "hsl(0 75% 45%)" }}
+ strokeWidth={1.5}
+ style={{ color: "hsl(var(--destructive))" }}
  className="mt-0.5 shrink-0"
  />
  <div className="min-w-0">
  <p
- className="text-[13px] font-semibold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[13px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {e.label}
  </p>
  <p
  className="text-[12.5px] mt-0.5"
- style={{ color: "hsl(222 15% 45%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {e.detail}
  </p>
@@ -983,7 +984,7 @@ const CompletionArchiveView = () => {
 
  <p
  className="mt-3 text-[11.5px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Stored in document repository › System-generated folder · re-open the file
  to make changes (will overwrite the archived version).
@@ -996,28 +997,23 @@ const CompletionArchiveView = () => {
 
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[Copy, Download, Archive, Share2, RefreshCw].map((Icon, idx) => (
  <button
  key={idx}
  type="button"
  onClick={Icon === RefreshCw ? reset : undefined}
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 30%)",
- }}
+ className="la-ws-act"
  title={Icon === RefreshCw ? "Reset demo" : ""}
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  </div>
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  <ArrowRight size={11} className="inline -mt-0.5 mr-1" />
  {phase === "archived"

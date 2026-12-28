@@ -1,3 +1,4 @@
+import { scrollBehavior } from "./lukaMotion";
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -12,10 +13,10 @@ import {
  Share2,
  RefreshCw,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 const STORAGE_KEY = "inspection-checklist-checked-v1";
 
 type ItemStatus = "passed" | "review" | "queued";
@@ -113,7 +114,7 @@ const FLAT_ITEMS = SECTIONS.flatMap((s) => s.items);
 const TOTAL_ITEMS = FLAT_ITEMS.length;
 
 const statusDot = (s: ItemStatus) =>
- s === "passed" ? "hsl(165 75% 42%)" : s === "review" ? "hsl(28 95% 55%)" : "hsl(220 15% 75%)";
+ s === "passed" ? "var(--la-success)" : s === "review" ? "var(--la-warning)" : "var(--la-muted)";
 
 function loadChecked(): boolean[] {
  try {
@@ -144,7 +145,7 @@ const InspectionChecklistView = () => {
 
  useEffect(() => {
  const t = window.setTimeout(() => {
- bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+ bottomRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "end" });
  }, 80);
  return () => window.clearTimeout(t);
  }, []);
@@ -173,15 +174,15 @@ const InspectionChecklistView = () => {
  <div className="flex-1 w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  I've generated your{" "}
- <strong style={{ color: "hsl(222 35% 14%)" }}>
+ <strong style={{ color: "var(--la-text)" }}>
  CSRS 4200 Inspection compilation completion checklist
  </strong>{" "}
  based on the latest CPA Canada standards and your past engagements. Each item is
@@ -195,14 +196,14 @@ const InspectionChecklistView = () => {
  transition={{ delay: 0.1, duration: 0.4 }}
  className="mt-4 flex items-center gap-2 px-3.5 py-2.5 rounded-[12px]"
  style={{
- background: "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px dashed hsl(265 40% 85%)",
+ background: "var(--la-panel-bg)",
+ border: "1px dashed var(--la-border-accent)",
  }}
  >
- <Sparkles size={14} strokeWidth={2} style={{ color: "hsl(265 70% 55%)" }} />
+ <Sparkles size={14} strokeWidth={1.5} style={{ color: "var(--la-accent)" }} />
  <span
- className="text-[13px] italic"
- style={{ color: "hsl(222 25% 28%)", fontFamily: FONT }}
+ className="text-[13px]"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  If anything changes afterwards, I'll flag it for re-review so your file stays
  defensible at issuance.
@@ -214,15 +215,15 @@ const InspectionChecklistView = () => {
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: 0.15, duration: 0.4 }}
- className="mt-3 p-4 rounded-[16px]"
+ className="mt-3 p-4 rounded-[12px]"
  style={{
- background: "linear-gradient(180deg, hsl(38 100% 97%) 0%, hsl(0 0% 100%) 60%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-panel-bg)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <p
  className="text-[12.5px] font-medium mb-3"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  File Status
  </p>
@@ -235,19 +236,19 @@ const InspectionChecklistView = () => {
  key={m.label}
  className="px-4 py-3 rounded-[12px]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <p
- className="text-[22px] font-bold leading-none"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[22px] font-medium leading-none"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {m.value}
  </p>
  <p
  className="mt-1.5 text-[12px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {m.label}
  </p>
@@ -261,43 +262,43 @@ const InspectionChecklistView = () => {
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: 0.2, duration: 0.4 }}
- className="mt-3 rounded-[16px] overflow-hidden"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 92%)" }}
+ className="mt-3 rounded-[12px] overflow-hidden"
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
  <button
  type="button"
  onClick={() => setExpanded((e) => !e)}
- className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[hsl(220_30%_98%)]"
- style={{ background: "hsl(220 40% 98%)" }}
+ className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ background: "var(--la-panel-bg)" }}
  >
  <div className="flex items-center gap-2.5 min-w-0">
  <span
- className="text-[14px] font-bold shrink-0"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium shrink-0"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Inspection Checklist
  </span>
  <span
- className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold shrink-0"
+ className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium shrink-0"
  style={{
- background: "hsl(265 60% 95%)",
- color: "hsl(265 70% 45%)",
- border: "1px solid hsl(265 40% 88%)",
+ background: "var(--la-accent-soft)",
+ color: "var(--la-accent-text)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
  {checkedCount}/{TOTAL_ITEMS}
  </span>
  </div>
  <motion.div animate={{ rotate: expanded ? 0 : -90 }} transition={{ duration: 0.25 }}>
- <ChevronDown size={16} style={{ color: "hsl(222 25% 35%)" }} strokeWidth={2.2} />
+ <ChevronDown size={16} style={{ color: "var(--la-text-2)" }} strokeWidth={1.5} />
  </motion.div>
  </button>
 
  {/* Subtle overall progress bar */}
- <div className="w-full h-[3px] bg-[hsl(220_20%_94%)] overflow-hidden">
+ <div className="w-full h-[3px] bg-[var(--la-pill)] overflow-hidden">
  <motion.div
  className="h-full"
- style={{ background: "hsl(145 63% 42%)" }}
+ style={{ background: "var(--la-success)" }}
  initial={{ width: 0 }}
  animate={{ width: `${progress * 100}%` }}
  transition={{ duration: 0.6, ease: "easeOut" }}
@@ -325,40 +326,40 @@ const InspectionChecklistView = () => {
  <div
  key={secIdx}
  style={{
- borderTop: secIdx === 0 ? "none" : "1px solid hsl(220 20% 94%)",
+ borderTop: secIdx === 0 ? "none" : "1px solid var(--la-line)",
  }}
  >
  {/* Section header with badge */}
- <div className="flex items-center justify-between px-4 py-2.5 bg-[hsl(220_40%_99%)]">
+ <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--la-panel-bg)]">
  <span
- className="text-[12.5px] font-semibold uppercase tracking-[0.04em]"
- style={{ color: "hsl(222 20% 40%)", fontFamily: FONT }}
+ className="text-[12.5px] font-medium uppercase"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {section.label}
  </span>
  <span
- className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold"
+ className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium"
  style={
  secComplete
  ? {
- background: "hsl(145 60% 95%)",
- color: "hsl(145 70% 35%)",
- border: "1px solid hsl(145 50% 85%)",
+ background: "var(--la-success-soft)",
+ color: "var(--la-success-text)",
+ border: "1px solid var(--la-success-line)",
  }
  : secPartial
  ? {
- background: "hsl(38 100% 95%)",
- color: "hsl(28 85% 45%)",
- border: "1px solid hsl(38 90% 78%)",
+ background: "var(--la-warning-soft)",
+ color: "var(--la-warning-text)",
+ border: "1px solid var(--la-warning-line)",
  }
  : {
- background: "hsl(220 20% 96%)",
- color: "hsl(222 15% 55%)",
- border: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-rail-bg)",
+ color: "var(--la-text-2)",
+ border: "1px solid var(--la-line)",
  }
  }
  >
- {secComplete && <CheckCircle2 size={11} strokeWidth={2.4} />}
+ {secComplete && <CheckCircle2 size={11} strokeWidth={1.5} />}
  {secChecked}/{secTotal}
  </span>
  </div>
@@ -371,9 +372,9 @@ const InspectionChecklistView = () => {
  return (
  <li
  key={itemIdx}
- className="flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[hsl(220_30%_98%)]"
+ className="flex items-start gap-3 px-4 py-3 cursor-pointer transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- borderTop: "1px solid hsl(220 20% 94%)",
+ borderTop: "1px solid var(--la-line)",
  }}
  onClick={() => toggleItem(globalIdx)}
  >
@@ -383,9 +384,9 @@ const InspectionChecklistView = () => {
  className="w-[18px] h-[18px] rounded-[5px] flex items-center justify-center transition-colors"
  style={{
  border: isChecked
- ? "1.5px solid hsl(145 63% 42%)"
- : "1.5px solid hsl(220 20% 80%)",
- background: isChecked ? "hsl(145 63% 42%)" : "transparent",
+ ? "1.5px solid var(--la-success)"
+ : "1.5px solid var(--la-field-line)",
+ background: isChecked ? "var(--la-success)" : "transparent",
  }}
  >
  {isChecked && (
@@ -414,8 +415,8 @@ const InspectionChecklistView = () => {
  className="text-[13.5px] leading-snug"
  style={{
  color: it.status === "queued" && !isChecked
- ? "hsl(222 15% 55%)"
- : "hsl(222 30% 22%)",
+ ? "var(--la-text-2)"
+ : "var(--la-text)",
  fontFamily: FONT,
  textDecoration: isChecked ? "line-through" : "none",
  opacity: isChecked ? 0.55 : 1,
@@ -428,7 +429,7 @@ const InspectionChecklistView = () => {
  <p
  className="mt-1 text-[12.5px]"
  style={{
- color: "hsl(222 15% 50%)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
  opacity: isChecked ? 0.5 : 1,
  transition: "opacity 0.2s ease",
@@ -444,26 +445,26 @@ const InspectionChecklistView = () => {
  {it.status === "passed" && !isChecked && (
  <CheckCircle2
  size={16}
- strokeWidth={2}
- style={{ color: "hsl(145 63% 45%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-success)" }}
  />
  )}
  {it.status === "review" && !isChecked && (
  <span
- className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
+ className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
  style={{
- background: "hsl(38 100% 95%)",
- color: "hsl(28 85% 45%)",
- border: "1px solid hsl(38 90% 78%)",
+ background: "var(--la-warning-soft)",
+ color: "var(--la-warning-text)",
+ border: "1px solid var(--la-warning-line)",
  }}
  >
- <AlertCircle size={11} strokeWidth={2.4} />1 Needs Review
+ <AlertCircle size={11} strokeWidth={1.5} />1 Needs Review
  </span>
  )}
  {it.status === "queued" && !isChecked && (
  <span
- className="text-[11px] italic"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ className="text-[11px]"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  queued
  </span>
@@ -487,38 +488,38 @@ const InspectionChecklistView = () => {
  initial={{ opacity: 0, y: 10 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ delay: 0.3, duration: 0.45 }}
- className="mt-3 flex items-start gap-4 p-5 rounded-[16px]"
+ className="mt-3 flex items-start gap-4 p-5 rounded-[12px]"
  style={{
- background: "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px solid hsl(265 40% 92%)",
+ background: "var(--la-panel-bg)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
  <div className="shrink-0 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Luka
  </p>
  <p
  className="mt-2 text-[13.5px] leading-relaxed"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  I finished the CSRS 4200 inspection sweep. There are 2 items that require your
  review before this file can be marked as inspection-ready. Please check the top
  checklist with{" "}
  <span
- className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-semibold align-middle"
+ className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12px] font-medium align-middle"
  style={{
- background: "hsl(220 30% 96%)",
- border: "1px solid hsl(220 25% 90%)",
- color: "hsl(222 35% 18%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text)",
  }}
  >
- <span className="w-2 h-2 rounded-full" style={{ background: "hsl(28 95% 55%)" }} />
+ <span className="w-2 h-2 rounded-full" style={{ background: "var(--la-warning)" }} />
  flagged Items
  </span>{" "}
  to address them and proceed to completion.
@@ -528,15 +529,15 @@ const InspectionChecklistView = () => {
  <div
  className="mt-4 p-3.5 rounded-[12px]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <p
  className="text-[12.5px] leading-relaxed"
- style={{ color: "hsl(222 25% 30%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
- <strong style={{ color: "hsl(222 35% 14%)" }}>Disclaimer</strong> — Luka assists
+ <strong style={{ color: "var(--la-text)" }}>Disclaimer</strong> — Luka assists
  with inspection-readiness based on file evidence and CSRS 4200 / CSQM 1
  guidance. It does <strong>not</strong> replace professional judgment, CPA
  provincial body requirements, or your firm's quality management system. The
@@ -546,33 +547,28 @@ const InspectionChecklistView = () => {
 
  <div
  className="mt-4 flex items-center gap-2 text-[12.5px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
- <ArrowRight size={13} strokeWidth={2} />
+ <ArrowRight size={13} strokeWidth={1.5} />
  <span>Awaiting your review — I'll stand by.</span>
  </div>
  </div>
  </motion.div>
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[Copy, Download, Archive, Share2, RefreshCw].map((Icon, idx) => (
  <button
  key={idx}
  type="button"
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 30%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  </div>
 
- <p className="mt-3 text-[11px]" style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}>
+ <p className="mt-3 text-[11px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
  9:02 AM
  </p>
  <div ref={bottomRef} aria-hidden style={{ height: 1 }} />

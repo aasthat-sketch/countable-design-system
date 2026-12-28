@@ -14,13 +14,13 @@ import {
  Lock,
  type LucideIcon,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 import { AutomationStateChip } from "@/components/demo/AutomationStateChip";
 import { useParams } from "react-router-dom";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
-const MONO = "'Share Tech Mono', 'DM Sans', monospace";
+const FONT = "inherit";
+const MONO = "inherit";
 
 type Role = "preparer" | "reviewer";
 
@@ -29,7 +29,7 @@ interface Persona {
  name: string;
  role: string;
  initials: string;
- color: string; // hsl
+ color: string; // CSS colour
 }
 
 const PERSONAS: Record<Role, Persona> = {
@@ -38,14 +38,14 @@ const PERSONAS: Record<Role, Persona> = {
  name: "Ayesha Naaz",
  role: "Preparer",
  initials: "AN",
- color: "145 55% 42%",
+ color: "var(--la-success-text)",
  },
  reviewer: {
  id: "reviewer",
  name: "Falah Naeem",
  role: "1st Reviewer",
  initials: "FN",
- color: "265 75% 55%",
+ color: "var(--la-accent-text)",
  },
 };
 
@@ -158,12 +158,13 @@ const formatTimestamp = (d: Date) =>
 
 const Avatar = ({ persona, size = 24 }: { persona: Persona; size?: number }) => (
  <div
- className="rounded-full flex items-center justify-center text-[10px] font-semibold shrink-0"
+ className="rounded-full flex items-center justify-center text-[11px] font-medium shrink-0"
  style={{
  width: size,
  height: size,
- background: `hsl(${persona.color})`,
- color: "hsl(0 0% 100%)",
+ background: "var(--la-pill)",
+ border: "1px solid var(--la-field-line)",
+ color: "var(--la-text)",
  fontFamily: FONT,
  }}
  aria-label={persona.name}
@@ -185,23 +186,23 @@ const SignoffPill = ({
  initial={{ opacity: 0, scale: 0.9 }}
  animate={{ opacity: 1, scale: 1 }}
  transition={{ type: "spring", stiffness: 360, damping: 24 }}
- className="group inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-[10px]"
+ className="group inline-flex items-center gap-2 pl-1 pr-2 py-1 rounded-[8px]"
  style={{
- background: `hsl(${persona.color} / 0.08)`,
- border: `1px solid hsl(${persona.color} / 0.25)`,
+ background: `color-mix(in srgb, ${persona.color} 8%, transparent)`,
+ border: `1px solid color-mix(in srgb, ${persona.color} 25%, transparent)`,
  }}
  >
  <Avatar persona={persona} size={20} />
  <div className="flex flex-col leading-tight">
  <span
- className="text-[11.5px] font-semibold"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[11.5px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {persona.name}
  </span>
  <span
- className="text-[10px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: MONO }}
+ className="text-[11px]"
+ style={{ color: "var(--la-text-2)", fontFamily: MONO }}
  >
  {formatTimestamp(signoff.at)}
  </span>
@@ -211,10 +212,10 @@ const SignoffPill = ({
  onClick={onUndo}
  title="Undo signoff"
  aria-label="Undo signoff"
- className="ml-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity rounded-[6px] p-1 hover:bg-[hsl(0_0%_100%)] focus-visible:outline-none focus-visible:ring-2"
- style={{ color: "hsl(222 25% 35%)" }}
+ className="ml-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity rounded-[6px] p-1 hover:bg-[var(--la-white)] focus-visible:outline-none"
+ style={{ color: "var(--la-text-2)" }}
  >
- <Undo2 size={11} strokeWidth={2.2} />
+ <Undo2 size={11} strokeWidth={1.5} />
  </button>
  </motion.div>
 );
@@ -229,21 +230,21 @@ const SignButton = ({
  <button
  type="button"
  onClick={onClick}
- className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[10px] text-[11.5px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2"
+ className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[8px] text-[11.5px] font-medium transition-all focus-visible:outline-none"
  style={{
- background: "hsl(0 0% 100%)",
- border: `1px dashed hsl(${persona.color} / 0.45)`,
- color: `hsl(${persona.color})`,
+ background: "var(--la-white)",
+ border: `1px dashed color-mix(in srgb, ${persona.color} 45%, transparent)`,
+ color: `${persona.color}`,
  fontFamily: FONT,
  }}
  onMouseEnter={(e) => {
- e.currentTarget.style.background = `hsl(${persona.color} / 0.06)`;
+ e.currentTarget.style.background = `color-mix(in srgb, ${persona.color} 6%, transparent)`;
  }}
  onMouseLeave={(e) => {
- e.currentTarget.style.background = "hsl(0 0% 100%)";
+ e.currentTarget.style.background = "var(--la-white)";
  }}
  >
- <Circle size={11} strokeWidth={2.4} />
+ <Circle size={11} strokeWidth={1.5} />
  Sign as {persona.role}
  </button>
 );
@@ -398,20 +399,20 @@ const FinalSignoffsView = () => {
  <div className="min-h-full flex flex-col">
  <div className="flex-1 w-full max-w-full md:max-w-[96%] lg:max-w-[1100px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  {isDemoEngagement && (
-  <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-lg bg-[#EAF4EE] border border-[#2E7D52]/20">
+  <div className="mb-4 flex items-center gap-2 px-3 py-2 rounded-[8px] bg-[var(--la-success-soft)] border border-[var(--la-success-line)]">
    <AutomationStateChip state="approved" />
-   <span className="text-xs text-[#2E7D52] font-medium">Planning and risk assessment sections pre-approved by Luka · pending partner review</span>
+   <span className="text-xs text-[var(--la-success-text)] font-medium">Planning and risk assessment sections pre-approved by Luka · pending partner review</span>
   </div>
  )}
  {/* Luka greeting */}
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Let's wrap this engagement. I've prepared every section for your final review —
  sign off as you go and I'll stamp your name, date and time on each item.
@@ -422,12 +423,12 @@ const FinalSignoffsView = () => {
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.35, ease: "easeOut" }}
- className="mt-5 rounded-[16px] overflow-hidden"
+ className="mt-5 rounded-[12px] overflow-hidden"
  style={{
  background:
- "linear-gradient(180deg, hsl(265 80% 99%) 0%, hsl(0 0% 100%) 100%)",
- border: "1px solid hsl(220 30% 92%)",
- boxShadow: "0 6px 24px -12px hsl(265 60% 40% / 0.18)",
+ "var(--la-panel-bg)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "none",
  }}
  >
  <div className="px-5 py-4 flex items-center justify-between flex-wrap gap-4">
@@ -436,32 +437,32 @@ const FinalSignoffsView = () => {
  className="w-9 h-9 rounded-[12px] flex items-center justify-center shrink-0"
  style={{
  background:
- "linear-gradient(135deg, hsl(265 75% 55%), hsl(220 90% 55%))",
- color: "hsl(0 0% 100%)",
+ "var(--la-accent)",
+ color: "var(--la-white)",
  }}
  >
- <Sparkles size={16} strokeWidth={2.2} />
+ <Sparkles size={16} strokeWidth={1.5} />
  </div>
  <div className="min-w-0">
  <p
- className="text-[14px] font-semibold"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Signoffs Master Sheet
  </p>
  <p
  className="text-[12px] flex items-center gap-2 flex-wrap"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  <span>{totals.totalItems} items across {SECTIONS.length} sections</span>
- <span style={{ color: "hsl(220 10% 70%)" }}>·</span>
+ <span style={{ color: "var(--la-muted)" }}>·</span>
  <span
  className="inline-flex items-center gap-1"
  style={{
  color:
  saveStatus === "saving"
- ? "hsl(38 92% 45%)"
- : "hsl(145 63% 38%)",
+ ? "var(--la-warning-text)"
+ : "var(--la-success-text)",
  fontFamily: FONT,
  }}
  >
@@ -472,8 +473,8 @@ const FinalSignoffsView = () => {
  height: 6,
  background:
  saveStatus === "saving"
- ? "hsl(38 92% 50%)"
- : "hsl(145 63% 42%)",
+ ? "var(--la-warning)"
+ : "var(--la-success)",
  }}
  />
  {saveStatus === "saving"
@@ -484,8 +485,8 @@ const FinalSignoffsView = () => {
  </span>
  {hasResumedRef.current && (
  <>
- <span style={{ color: "hsl(220 10% 70%)" }}>·</span>
- <span style={{ color: "hsl(222 60% 45%)" }}>Resumed where you left off</span>
+ <span style={{ color: "var(--la-muted)" }}>·</span>
+ <span style={{ color: "var(--la-accent)" }}>Resumed where you left off</span>
  </>
  )}
  </p>
@@ -498,28 +499,28 @@ const FinalSignoffsView = () => {
  <div className="flex-1">
  <div className="flex items-center justify-between mb-1">
  <span
- className="text-[11px] font-semibold"
- style={{ color: "hsl(222 25% 30%)", fontFamily: FONT }}
+ className="text-[11px] font-medium"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Engagement Progress
  </span>
  <span
- className="text-[11px] font-semibold"
- style={{ color: "hsl(222 25% 30%)", fontFamily: FONT }}
+ className="text-[11px] font-medium"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {totals.fullySigned}/{totals.totalItems}
  </span>
  </div>
  <div
  className="w-full h-2 rounded-full overflow-hidden"
- style={{ background: "hsl(220 20% 92%)" }}
+ style={{ background: "var(--la-pill)" }}
  aria-hidden
  >
  <motion.div
  className="h-full rounded-full"
  style={{
  background:
- "linear-gradient(90deg, hsl(145 63% 42%), hsl(145 55% 50%))",
+ "var(--la-success)",
  }}
  initial={false}
  animate={{
@@ -546,39 +547,39 @@ const FinalSignoffsView = () => {
  key={roleId}
  type="button"
  onClick={() => setActiveRole(roleId)}
- className="flex items-center gap-2.5 px-3 py-2 rounded-[12px] transition-all focus-visible:outline-none focus-visible:ring-2"
+ className="flex items-center gap-2.5 px-3 py-2 rounded-[12px] transition-all focus-visible:outline-none"
  style={{
  background: isActive
- ? `hsl(${p.color} / 0.08)`
- : "hsl(0 0% 100%)",
+ ? `color-mix(in srgb, ${p.color} 8%, transparent)`
+ : "var(--la-white)",
  border: isActive
- ? `1px solid hsl(${p.color} / 0.4)`
- : "1px solid hsl(220 20% 90%)",
+ ? `1px solid color-mix(in srgb, ${p.color} 40%, transparent)`
+ : "1px solid var(--la-line)",
  }}
  >
  <Avatar persona={p} size={28} />
  <div className="text-left">
  <p
- className="text-[12.5px] font-semibold leading-tight"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[12.5px] font-medium leading-tight"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {p.name}
  </p>
  <p
- className="text-[10.5px] leading-tight"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] leading-tight"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {p.role} · {done}/{totals.totalItems} · {pct}%
  </p>
  </div>
  <div
  className="ml-1 w-16 h-1.5 rounded-full overflow-hidden"
- style={{ background: "hsl(220 20% 92%)" }}
+ style={{ background: "var(--la-pill)" }}
  aria-hidden
  >
  <motion.div
  className="h-full"
- style={{ background: `hsl(${p.color})` }}
+ style={{ background: `${p.color}` }}
  initial={false}
  animate={{ width: `${pct}%` }}
  transition={{ type: "spring", stiffness: 220, damping: 28 }}
@@ -591,15 +592,15 @@ const FinalSignoffsView = () => {
  <button
  type="button"
  onClick={() => signAll(activeRole)}
- className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[12px] text-[12.5px] font-semibold transition-all focus-visible:outline-none focus-visible:ring-2"
+ className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[12px] text-[12.5px] font-medium transition-all focus-visible:outline-none"
  style={{
- background: `linear-gradient(135deg, hsl(${PERSONAS[activeRole].color}), hsl(${PERSONAS[activeRole].color} / 0.85))`,
- color: "hsl(0 0% 100%)",
- boxShadow: `0 4px 14px -4px hsl(${PERSONAS[activeRole].color} / 0.5)`,
+ background: "var(--la-accent)",
+ color: "var(--la-white)",
+ boxShadow: "var(--la-pri-shadow)",
  fontFamily: FONT,
  }}
  >
- <CheckCircle2 size={14} strokeWidth={2.4} />
+ <CheckCircle2 size={14} strokeWidth={1.5} />
  Sign off all as {PERSONAS[activeRole].role}
  </button>
  </div>
@@ -620,11 +621,11 @@ const FinalSignoffsView = () => {
  initial={{ opacity: 0, y: 4 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, delay: sIdx * 0.03 }}
- className="rounded-[14px] overflow-hidden"
+ className="rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 90%)",
- boxShadow: "0 1px 2px hsl(222 30% 20% / 0.03)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "none",
  }}
  >
  <button
@@ -635,69 +636,69 @@ const FinalSignoffsView = () => {
  [section.key]: !isOpen,
  }))
  }
- className="w-full flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[hsl(220_25%_98%)] focus-visible:outline-none focus-visible:ring-2"
+ className="w-full flex items-center gap-3 px-4 py-3 transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
  aria-expanded={isOpen}
  >
  <div
- className="w-8 h-8 rounded-[10px] flex items-center justify-center shrink-0"
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
  style={{
  background: fullySigned
- ? "hsl(145 60% 95%)"
- : "hsl(265 60% 96%)",
+ ? "var(--la-success-soft)"
+ : "var(--la-tint-10)",
  color: fullySigned
- ? "hsl(145 63% 38%)"
- : "hsl(265 75% 50%)",
+ ? "var(--la-success)"
+ : "var(--la-icon)",
  }}
  >
  {fullySigned ? (
- <Lock size={14} strokeWidth={2.2} />
+ <Lock size={14} strokeWidth={1.5} />
  ) : (
- <Icon size={14} strokeWidth={2.2} />
+ <Icon size={14} strokeWidth={1.5} />
  )}
  </div>
 
  <div className="flex-1 min-w-0 text-left">
  <div className="flex items-center gap-2.5">
  <p
- className="text-[13.5px] font-semibold"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[13.5px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {section.title}
  </p>
  {/* Per-section completion badge */}
  <span
- className="inline-flex items-center gap-1 text-[10.5px] font-semibold px-2 py-0.5 rounded-[6px]"
+ className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-[6px]"
  style={{
  background:
  status.fully === status.total
- ? "hsl(145 60% 95%)"
+ ? "var(--la-success-soft)"
  : status.fully > 0
- ? "hsl(40 90% 95%)"
- : "hsl(220 20% 95%)",
+ ? "var(--la-warning-soft)"
+ : "var(--la-rail-bg)",
  color:
  status.fully === status.total
- ? "hsl(145 63% 35%)"
+ ? "var(--la-success-text)"
  : status.fully > 0
- ? "hsl(35 80% 40%)"
- : "hsl(222 15% 55%)",
+ ? "var(--la-warning-text)"
+ : "var(--la-text-2)",
  border:
  status.fully === status.total
- ? "1px solid hsl(145 50% 88%)"
+ ? "1px solid var(--la-success-line)"
  : status.fully > 0
- ? "1px solid hsl(40 70% 85%)"
- : "1px solid hsl(220 20% 90%)",
+ ? "1px solid var(--la-warning-line)"
+ : "1px solid var(--la-line)",
  fontFamily: FONT,
  }}
  >
  {status.fully === status.total ? (
- <CheckCircle2 size={10} strokeWidth={2.5} />
+ <CheckCircle2 size={10} strokeWidth={1.5} />
  ) : null}
  {status.fully}/{status.total} complete
  </span>
  </div>
  <p
  className="text-[11.5px] mt-0.5"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Preparer {status.prep}/{status.total} · Reviewer {status.rev}/
  {status.total}
@@ -729,15 +730,15 @@ const FinalSignoffsView = () => {
  : signSection(section, r);
  }
  }}
- className="text-[11px] font-semibold px-2.5 py-1 rounded-[8px] cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2"
+ className="text-[11px] font-medium px-2.5 py-1 rounded-[8px] cursor-pointer transition-all focus-visible:outline-none"
  style={{
  background: allDone
- ? "hsl(0 70% 96%)"
- : `hsl(${p.color} / 0.1)`,
- color: allDone ? "hsl(0 70% 45%)" : `hsl(${p.color})`,
+ ? "hsl(var(--destructive) / 0.1)"
+ : `color-mix(in srgb, ${p.color} 10%, transparent)`,
+ color: allDone ? "hsl(var(--destructive))" : `${p.color}`,
  border: allDone
- ? "1px solid hsl(0 70% 88%)"
- : `1px solid hsl(${p.color} / 0.25)`,
+ ? "1px solid hsl(var(--destructive) / 0.3)"
+ : `1px solid color-mix(in srgb, ${p.color} 25%, transparent)`,
  fontFamily: FONT,
  }}
  >
@@ -750,9 +751,9 @@ const FinalSignoffsView = () => {
  animate={{ rotate: isOpen ? 180 : 0 }}
  transition={{ duration: 0.2 }}
  className="ml-1"
- style={{ color: "hsl(222 15% 45%)" }}
+ style={{ color: "var(--la-text-2)" }}
  >
- <ChevronDown size={16} strokeWidth={2} />
+ <ChevronDown size={16} strokeWidth={1.5} />
  </motion.div>
  </div>
  </button>
@@ -768,8 +769,8 @@ const FinalSignoffsView = () => {
  >
  <div
  style={{
- borderTop: "1px solid hsl(220 20% 93%)",
- background: "hsl(220 25% 99%)",
+ borderTop: "1px solid var(--la-line)",
+ background: "var(--la-panel-bg)",
  }}
  >
  {section.items.map((item, iIdx) => {
@@ -782,7 +783,7 @@ const FinalSignoffsView = () => {
  borderBottom:
  iIdx === section.items.length - 1
  ? "none"
- : "1px solid hsl(220 20% 93%)",
+ : "1px solid var(--la-line)",
  }}
  >
  <div className="flex-1 min-w-[200px] flex items-center gap-2">
@@ -791,16 +792,16 @@ const FinalSignoffsView = () => {
  style={{
  background:
  cell?.preparer && cell?.reviewer
- ? "hsl(145 63% 45%)"
+ ? "var(--la-success)"
  : cell?.preparer || cell?.reviewer
- ? "hsl(40 90% 55%)"
- : "hsl(220 15% 80%)",
+ ? "var(--la-warning)"
+ : "var(--la-muted)",
  }}
  />
  <span
  className="text-[13px]"
  style={{
- color: "hsl(222 25% 25%)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
  }}
  >
@@ -850,7 +851,7 @@ const FinalSignoffsView = () => {
 
  <p
  className="mt-5 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:08 AM
  </p>

@@ -12,10 +12,10 @@ import {
  Share2,
  RefreshCw,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 interface Row {
  accNo: string;
@@ -64,12 +64,12 @@ const FieldInput = ({
  <input
  value={value}
  onChange={(e) => onChange(e.target.value)}
- className="px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-[hsl(209_71%_45%)]/30 transition-all"
+ className="px-3 py-1.5 text-[13px] outline-none focus:ring-2 focus:ring-[var(--la-accent)]/30 transition-all"
  style={{
  fontFamily: FONT,
- color: "hsl(222 30% 20%)",
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 88%)",
+ color: "var(--la-text)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  borderRadius: "8px",
  textAlign: align,
  width: width ?? "100%",
@@ -102,8 +102,8 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  return (
  <div className="mt-3">
  <p
- className="text-[13.5px] italic font-semibold mb-2"
- style={{ color: "hsl(222 30% 22%)", fontFamily: FONT }}
+ className="text-[13.5px] font-medium mb-2"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {block.title}
  </p>
@@ -111,22 +111,22 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.45, delay: blockIdx * 0.08, ease: "easeOut" }}
- className="rounded-[16px] overflow-hidden"
+ className="rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(220 30% 98.5%)",
- border: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-panel-bg)",
+ border: "1px solid var(--la-line)",
  }}
  >
  {/* Header bar with Post Entry */}
- <div className="flex items-center justify-end px-4 py-3" style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}>
+ <div className="flex items-center justify-end px-4 py-3" style={{ borderBottom: "1px solid var(--la-line)" }}>
  <button
  type="button"
- className="px-4 py-2 rounded-[12px] text-[13px] font-semibold transition-all hover:brightness-110 active:scale-95"
+ className="px-4 py-2 rounded-[12px] text-[13px] font-medium transition-all hover:brightness-110 active:scale-95"
  style={{
- background: "hsl(209 71% 38%)",
- color: "hsl(0 0% 100%)",
+ background: "var(--la-accent)",
+ color: "var(--la-white)",
  fontFamily: FONT,
- boxShadow: "0 2px 8px hsl(209 71% 38% / 0.25)",
+ boxShadow: "var(--la-pri-shadow)",
  }}
  >
  Post Entry
@@ -135,14 +135,14 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
 
  {/* Column headers */}
  <div
- className="grid items-center px-4 py-2.5 text-[12.5px] font-semibold"
+ className="grid items-center px-4 py-2.5 text-[12.5px] font-medium"
  style={{
  gridTemplateColumns: "1fr 1.6fr 1.4fr 1fr 1fr 72px",
  gap: "12px",
- color: "hsl(222 25% 25%)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
- background: "hsl(220 30% 96%)",
- borderBottom: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-rail-bg)",
+ borderBottom: "1px solid var(--la-line)",
  }}
  >
  <span>Acc No</span>
@@ -168,7 +168,7 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  <Calendar
  size={13}
  className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
- style={{ color: "hsl(222 15% 50%)" }}
+ style={{ color: "var(--la-text-2)" }}
  />
  </div>
  <FieldInput
@@ -190,24 +190,24 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  type="button"
  onClick={() => removeRow(idx)}
  title="Delete row"
- className="w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(0_70%_95%)] hover:text-[hsl(0_70%_50%)]"
- style={{ color: "hsl(222 15% 55%)" }}
+ className="w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(var(--destructive)/0.1)] hover:text-[hsl(var(--destructive))]"
+ style={{ color: "var(--la-text-2)" }}
  >
- <Trash2 size={13} strokeWidth={2} />
+ <Trash2 size={13} strokeWidth={1.5} />
  </button>
  {idx === block.rows.length - 1 ? (
  <button
  type="button"
  onClick={addRow}
  title="Add row"
- className="w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(265_40%_94%)] hover:text-[hsl(265_70%_50%)]"
+ className="w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-accent-soft)] hover:text-[var(--la-accent)]"
  style={{
- color: "hsl(222 25% 35%)",
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
+ color: "var(--la-text-2)",
+ border: "1px solid var(--la-line)",
+ background: "var(--la-white)",
  }}
  >
- <Plus size={13} strokeWidth={2.4} />
+ <Plus size={13} strokeWidth={1.5} />
  </button>
  ) : (
  <span className="w-7 h-7" />
@@ -218,14 +218,14 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  </div>
 
  {/* Totals */}
- <div style={{ borderTop: "1px solid hsl(220 20% 92%)" }}>
+ <div style={{ borderTop: "1px solid var(--la-line)" }}>
  <div
  className="grid items-center px-4 py-2.5 text-[13px]"
  style={{ gridTemplateColumns: "1fr 1.6fr 1.4fr 1fr 1fr 72px", gap: "12px", fontFamily: FONT }}
  >
- <span /><span /><span className="text-right font-semibold" style={{ color: "hsl(222 30% 20%)" }}>Total</span>
- <span className="text-right font-mono" style={{ color: "hsl(222 30% 20%)" }}>{fmt(totalDebit)}</span>
- <span className="text-right font-mono" style={{ color: "hsl(222 30% 20%)" }}>{fmt(totalCredit)}</span>
+ <span /><span /><span className="text-right font-medium" style={{ color: "var(--la-text)" }}>Total</span>
+ <span className="text-right font-mono" style={{ color: "var(--la-text)" }}>{fmt(totalDebit)}</span>
+ <span className="text-right font-mono" style={{ color: "var(--la-text)" }}>{fmt(totalCredit)}</span>
  <span />
  </div>
  <div
@@ -234,14 +234,14 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  gridTemplateColumns: "1fr 1.6fr 1.4fr 1fr 1fr 72px",
  gap: "12px",
  fontFamily: FONT,
- borderTop: "1px solid hsl(220 20% 94%)",
+ borderTop: "1px solid var(--la-line)",
  }}
  >
- <span /><span /><span className="text-right font-semibold" style={{ color: "hsl(222 30% 20%)" }}>Difference</span>
+ <span /><span /><span className="text-right font-medium" style={{ color: "var(--la-text)" }}>Difference</span>
  <span />
  <span
- className="text-right font-mono font-semibold"
- style={{ color: diff === 0 ? "hsl(145 63% 42%)" : "hsl(348 83% 47%)" }}
+ className="text-right font-mono font-medium"
+ style={{ color: diff === 0 ? "var(--la-success)" : "hsl(var(--destructive))" }}
  >
  {fmt(diff)}
  </span>
@@ -252,14 +252,14 @@ const EntryCard = ({ block, blockIdx, onChange }: { block: EntryBlock; blockIdx:
  {/* Notes footer */}
  <button
  type="button"
- className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[hsl(220_30%_96%)]"
- style={{ borderTop: "1px solid hsl(220 20% 92%)" }}
+ className="w-full flex items-center justify-between px-4 py-3 transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ borderTop: "1px solid var(--la-line)" }}
  >
- <span className="flex items-center gap-2 text-[13px]" style={{ color: "hsl(222 25% 28%)", fontFamily: FONT }}>
- <FileText size={14} strokeWidth={2} style={{ color: "hsl(222 15% 50%)" }} />
+ <span className="flex items-center gap-2 text-[13px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
+ <FileText size={14} strokeWidth={1.5} style={{ color: "var(--la-text-2)" }} />
  Notes
  </span>
- <ChevronRight size={14} strokeWidth={2} style={{ color: "hsl(222 15% 50%)" }} />
+ <ChevronRight size={14} strokeWidth={1.5} style={{ color: "var(--la-text-2)" }} />
  </button>
  </motion.div>
  </div>
@@ -274,12 +274,12 @@ const ProposedAdjEntriesView = () => {
  <div className="flex-1 w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  After analyzing the trial balance and general ledger accounts — I have proposed
  the below adjusting entries
@@ -297,24 +297,19 @@ const ProposedAdjEntriesView = () => {
  ))}
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[Copy, Download, Archive, Share2, RefreshCw].map((Icon, idx) => (
  <button
  key={idx}
  type="button"
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 30%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  </div>
 
- <p className="mt-3 text-[11px]" style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}>
+ <p className="mt-3 text-[11px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
  9:02 AM
  </p>
  </div>

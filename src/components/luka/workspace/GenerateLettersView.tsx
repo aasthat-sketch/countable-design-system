@@ -11,7 +11,7 @@ import {
  RefreshCw,
  Check,
 } from "lucide-react";
-import lukaIdle from "@/assets/luka-idle.gif";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 
@@ -27,7 +27,7 @@ const LETTERS: LetterRow[] = [
  { title: "Independence Disclosure Letter", subtitle: "To communicate lack of independence if applicable" },
 ];
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 interface Props {
  activePreview?: string | null;
@@ -53,12 +53,12 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  <div className="flex-1 w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <img src={lukaIdle} alt="Luka" className="w-8 h-8 object-contain" />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Based on the data available — I'll locate and replicate templates for this engagement
  and prepare them for you. Preview or select to save, download and share.
@@ -88,32 +88,31 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  className="flex items-center gap-4 px-4 py-3 rounded-[12px] cursor-pointer transition-all"
  style={{
  background: isSelected
- ? "hsl(207 60% 97%)"
+ ? "var(--la-accent-soft)"
  : isActive
- ? "hsl(220 95% 98%)"
- : "hsl(0 0% 100%)",
+ ? "var(--la-accent-soft)"
+ : "var(--la-white)",
  border: isSelected
- ? "1.5px solid hsl(207 50% 85%)"
+ ? "1.5px solid var(--la-border-accent)"
  : isActive
- ? "1px solid hsl(220 95% 50%)"
- : "1px solid hsl(220 20% 90%)",
+ ? "1px solid var(--la-accent)"
+ : "1px solid var(--la-line)",
  boxShadow: isActive
- ? "0 0 0 3px hsl(220 95% 50% / 0.12), 0 1px 2px hsl(222 30% 20% / 0.04)"
- : "0 1px 2px hsl(222 30% 20% / 0.03)",
+ ? "var(--la-focus)"
+ : "none",
  }}
  >
  <div
- className="shrink-0 w-10 h-10 rounded-[10px] flex items-center justify-center relative"
+ className="shrink-0 w-10 h-10 rounded-[8px] flex items-center justify-center relative"
  style={{
- background: "hsl(265 60% 96%)",
- border: "1px solid hsl(265 50% 88%)",
+ background: "var(--la-tint-10)",
  }}
  >
- <FileText size={16} style={{ color: "hsl(265 75% 55%)" }} strokeWidth={2.2} />
+ <FileText size={16} style={{ color: "var(--la-icon)" }} strokeWidth={1.5} />
  {isSelected && (
  <span
  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center"
- style={{ background: "hsl(207 71% 38%)", color: "white" }}
+ style={{ background: "var(--la-accent)", color: "var(--la-white)" }}
  >
  <Check size={10} strokeWidth={3} />
  </span>
@@ -122,14 +121,14 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
 
  <div className="flex-1 min-w-0">
  <p
- className="text-[14px] font-bold truncate flex items-center gap-2"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium truncate flex items-center gap-2"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  <span className="truncate">{l.title}</span>
  {isSelected && (
  <span
- className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
- style={{ background: "hsl(207 50% 93%)", color: "hsl(207 71% 38%)" }}
+ className="text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+ style={{ background: "var(--la-accent-soft)", color: "var(--la-accent-text)" }}
  >
  Selected
  </span>
@@ -137,7 +136,7 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  </p>
  <p
  className="mt-0.5 text-[12.5px] truncate"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {l.subtitle}
  </p>
@@ -150,28 +149,28 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  <button
  type="button"
  title="Regenerate"
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(220 20% 97%)",
- color: "hsl(222 25% 30%)",
+ border: "1px solid var(--la-line)",
+ background: "var(--la-rail-bg)",
+ color: "var(--la-text-2)",
  }}
  >
- <RotateCcw size={13} strokeWidth={2.2} />
+ <RotateCcw size={13} strokeWidth={1.5} />
  </button>
  <button
  type="button"
  title="Preview"
  aria-label={`Preview ${l.title}`}
  onClick={() => onPreview?.(l.title)}
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(207_71%_38%)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
  style={{
- border: isActive ? "1px solid hsl(207 71% 38%)" : "1px solid hsl(220 20% 88%)",
- background: isActive ? "hsl(207 71% 38%)" : "hsl(220 20% 97%)",
- color: isActive ? "hsl(0 0% 100%)" : "hsl(207 71% 38%)",
+ border: isActive ? "1px solid var(--la-accent)" : "1px solid var(--la-line)",
+ background: isActive ? "var(--la-accent)" : "var(--la-rail-bg)",
+ color: isActive ? "var(--la-white)" : "var(--la-accent)",
  }}
  >
- <Eye size={14} strokeWidth={2.2} />
+ <Eye size={14} strokeWidth={1.5} />
  </button>
  </div>
  </motion.div>
@@ -185,7 +184,7 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  </div>
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[
  { icon: Copy, label: "Copy", active: true },
  { icon: Archive, label: "Save", active: hasSelection },
@@ -198,20 +197,15 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
  type="button"
  title={label}
  disabled={!active}
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] disabled:cursor-not-allowed"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: active ? "hsl(222 25% 30%)" : "hsl(220 15% 75%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  {hasSelection && (
  <span
  className="ml-2 text-[12px]"
- style={{ color: "hsl(222 20% 40%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {selected.size} selected
  </span>
@@ -220,7 +214,7 @@ const GenerateLettersView = ({ activePreview = null, onPreview }: Props = {}) =>
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:02 AM
  </p>

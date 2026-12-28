@@ -30,10 +30,10 @@ const LUKA_DOCS: DocItem[] = [
 ];
 
 const KIND_COLOR: Record<FileKind, string> = {
- PDF: "hsl(0 75% 55%)",
- XLSX: "hsl(145 60% 38%)",
- DOCX: "hsl(215 80% 50%)",
- JPEG: "hsl(265 70% 58%)",
+ PDF: "hsl(var(--destructive))",
+ XLSX: "var(--la-success)",
+ DOCX: "var(--la-accent)",
+ JPEG: "var(--la-accent)",
 };
 
 const KIND_ICON: Record<FileKind, React.ElementType> = {
@@ -43,7 +43,7 @@ const KIND_ICON: Record<FileKind, React.ElementType> = {
  JPEG: Image,
 };
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?: boolean; onDelete?: () => void }) => {
  const [menuOpen, setMenuOpen] = useState(false);
@@ -61,7 +61,7 @@ const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?
  return (
  <div
  ref={ref}
- className="relative flex items-center gap-2 px-3 py-1.5 rounded-[8px] hover:bg-[hsl(220_20%_94%)] transition-colors group"
+ className="relative flex items-center gap-2 px-3 py-1.5 rounded-[8px] hover:bg-[var(--la-hover-bg)] transition-colors group"
  >
  {(() => {
  const Icon = KIND_ICON[doc.kind];
@@ -75,7 +75,7 @@ const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?
  })()}
  <span
  className="flex-1 truncate text-[12.5px]"
- style={{ color: "hsl(222 25% 28%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  title={doc.name}
  >
  {doc.name}
@@ -84,10 +84,10 @@ const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?
  type="button"
  onClick={() => setMenuOpen((v) => !v)}
  className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded"
- style={{ color: "hsl(222 25% 35%)" }}
+ style={{ color: "var(--la-text-2)" }}
  aria-label="More actions"
  >
- <MoreVertical size={13} strokeWidth={2.2} />
+ <MoreVertical size={13} strokeWidth={1.5} />
  </button>
 
  <AnimatePresence>
@@ -97,30 +97,30 @@ const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?
  animate={{ opacity: 1, y: 0, scale: 1 }}
  exit={{ opacity: 0, y: -4, scale: 0.96 }}
  transition={{ duration: 0.14 }}
- className="absolute right-2 top-full mt-1 z-30 min-w-[180px] py-1 rounded-[10px]"
+ className="absolute right-2 top-full mt-1 z-30 min-w-[180px] py-1 rounded-[8px]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 88%)",
- boxShadow: "0 8px 24px hsl(222 30% 20% / 0.12)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "var(--la-menu-shadow)",
  fontFamily: FONT,
  }}
  >
  <button
  type="button"
  onClick={() => setMenuOpen(false)}
- className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[hsl(220_20%_96%)]"
- style={{ color: "hsl(222 25% 25%)" }}
+ className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[var(--la-hover-bg)]"
+ style={{ color: "var(--la-text-2)" }}
  >
- <Download size={13} strokeWidth={2.2} />
+ <Download size={13} strokeWidth={1.5} />
  Download
  </button>
  <button
  type="button"
  onClick={() => setMenuOpen(false)}
- className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[hsl(220_20%_96%)]"
- style={{ color: "hsl(222 25% 25%)" }}
+ className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[var(--la-hover-bg)]"
+ style={{ color: "var(--la-text-2)" }}
  >
- <Save size={13} strokeWidth={2.2} />
+ <Save size={13} strokeWidth={1.5} />
  Save to engagement
  </button>
  {canDelete && (
@@ -130,10 +130,10 @@ const DocRow = ({ doc, canDelete = false, onDelete }: { doc: DocItem; canDelete?
  setMenuOpen(false);
  onDelete?.();
  }}
- className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[hsl(0_75%_96%)]"
- style={{ color: "hsl(0 70% 45%)" }}
+ className="w-full flex items-center gap-2 px-3 py-1.5 text-[12.5px] hover:bg-[hsl(var(--destructive)/0.1)]"
+ style={{ color: "hsl(var(--destructive))" }}
  >
- <Trash2 size={13} strokeWidth={2.2} />
+ <Trash2 size={13} strokeWidth={1.5} />
  Delete
  </button>
  )}
@@ -164,16 +164,16 @@ const Section = ({
  type="button"
  onClick={() => setOpen((o) => !o)}
  className="w-full flex items-center justify-between px-3 py-2"
- style={{ borderTop: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderTop: "1px solid var(--la-line)" }}
  >
  <span
- className="text-[11px] font-bold tracking-wider"
- style={{ color: "hsl(222 30% 22%)", fontFamily: FONT }}
+ className="text-[11px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {title.toUpperCase()}
  </span>
  <motion.span animate={{ rotate: open ? 0 : -90 }} transition={{ duration: 0.2 }}>
- <ChevronDown size={13} style={{ color: "hsl(222 15% 55%)" }} />
+ <ChevronDown size={13} style={{ color: "var(--la-text-2)" }} />
  </motion.span>
  </button>
  {open && (

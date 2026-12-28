@@ -10,15 +10,15 @@ import {
  Share2,
  RefreshCw,
 } from "lucide-react";
-import lukaIdle from "@/assets/luka-idle.gif";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
 
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
-const ThunderDocIcon = ({ size = 16, color = "hsl(200 90% 50%)" }: { size?: number; color?: string }) => (
- <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+const ThunderDocIcon = ({ size = 16, color = "var(--la-accent)" }: { size?: number; color?: string }) => (
+ <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
  <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
  <path d="M14 3v5h5" />
  <path d="M12 11l-2 4h3l-2 4" />
@@ -50,12 +50,12 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  <div className="flex items-start gap-4">
 
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <img src={lukaIdle} alt="Luka" className="w-8 h-8 object-contain" />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  I have generated the Financial Statement template as per the data analyzed and
  applied the default settings fetched. Review the setting to regenerate the
@@ -69,25 +69,22 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.35, delay: idx * 0.05, ease: "easeOut" }}
- className="flex items-center justify-between px-4 py-3 rounded-[14px] transition-all hover:border-[hsl(265_40%_85%)] hover:shadow-[0_2px_10px_hsl(265_40%_60%/0.08)]"
+ className="flex items-center justify-between px-4 py-3 rounded-[12px] transition-all hover:border-[var(--la-border-accent)] hover:shadow-[0_2px_10px_color-mix(in_srgb,var(--la-accent)_8%,transparent)]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <div className="flex items-center gap-3 min-w-0">
  <div
- className="shrink-0 w-9 h-9 rounded-[10px] flex items-center justify-center"
- style={{
- background: "hsl(200 100% 97%)",
- border: "1px solid hsl(200 90% 88%)",
- }}
+ className="shrink-0 w-9 h-9 rounded-[8px] flex items-center justify-center"
+ style={{ background: "var(--la-tint-10)" }}
  >
- <ThunderDocIcon size={16} color="hsl(200 90% 50%)" />
+ <ThunderDocIcon size={16} color="var(--la-icon)" />
  </div>
  <span
- className="text-[14px] font-semibold truncate"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[14px] font-medium truncate"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {label}
  </span>
@@ -96,14 +93,14 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  type="button"
  onClick={() => onPreview?.(label)}
  title={`Preview ${label}`}
- className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
+ className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: activePreview === label ? "1px solid hsl(207 71% 38%)" : "1px solid hsl(220 20% 88%)",
- background: activePreview === label ? "hsl(207 71% 38%)" : "hsl(220 30% 98%)",
- color: activePreview === label ? "hsl(0 0% 100%)" : "hsl(207 71% 38%)",
+ border: activePreview === label ? "1px solid var(--la-accent)" : "1px solid var(--la-line)",
+ background: activePreview === label ? "var(--la-accent)" : "var(--la-panel-bg)",
+ color: activePreview === label ? "var(--la-white)" : "var(--la-accent)",
  }}
  >
- <Eye size={14} strokeWidth={2} />
+ <Eye size={14} strokeWidth={1.5} />
  </button>
 
  </motion.div>
@@ -115,79 +112,74 @@ const FinancialStatementsView = ({ activePreview = null, onPreview }: Props = {}
  initial={{ opacity: 0, y: 8 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.45, delay: 0.45, ease: "easeOut" }}
- className="mt-4 flex items-center gap-4 px-4 py-3.5 rounded-[14px]"
+ className="mt-4 flex items-center gap-4 px-4 py-3.5 rounded-[12px]"
  style={{
- background: "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px solid hsl(265 40% 92%)",
+ background: "var(--la-panel-bg)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
  <div
  className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
  style={{
- background: "hsl(265 50% 94%)",
- border: "1px solid hsl(265 40% 88%)",
+ background: "var(--la-accent-soft)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
- <Sparkles size={16} strokeWidth={2} style={{ color: "hsl(265 70% 50%)" }} />
+ <Sparkles size={16} strokeWidth={1.5} style={{ color: "var(--la-accent)" }} />
  </div>
  <p
  className="flex-1 text-[13.5px] leading-relaxed"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Don't like what I have generated?{" "}
- <strong style={{ color: "hsl(222 35% 14%)" }}>Choose from Templates</strong> or{" "}
- <strong style={{ color: "hsl(222 35% 14%)" }}>Upload your own</strong> and I'll
+ <strong style={{ color: "var(--la-text)" }}>Choose from Templates</strong> or{" "}
+ <strong style={{ color: "var(--la-text)" }}>Upload your own</strong> and I'll
  regenerate for you
  </p>
  <div className="flex items-center gap-2 shrink-0">
  <button
  type="button"
- className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold transition-colors hover:bg-[hsl(265_50%_94%)]"
+ className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] font-medium transition-colors hover:bg-[var(--la-accent-soft)]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(265 40% 88%)",
- color: "hsl(265 70% 45%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-border-accent)",
+ color: "var(--la-accent)",
  fontFamily: FONT,
  }}
  >
- <FileTextIcon size={13} strokeWidth={2.2} />
+ <FileTextIcon size={13} strokeWidth={1.5} />
  Choose from Templates
  </button>
  <button
  type="button"
- className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold transition-colors hover:bg-[hsl(265_50%_94%)]"
+ className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] font-medium transition-colors hover:bg-[var(--la-accent-soft)]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(265 40% 88%)",
- color: "hsl(265 70% 45%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-border-accent)",
+ color: "var(--la-accent)",
  fontFamily: FONT,
  }}
  >
- <UploadCloud size={13} strokeWidth={2.2} />
+ <UploadCloud size={13} strokeWidth={1.5} />
  Upload your own
  </button>
  </div>
  </motion.div>
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[Copy, Download, Archive, Share2, RefreshCw].map((Icon, idx) => (
  <button
  key={idx}
  type="button"
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 30%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  </div>
 
- <p className="mt-3 text-[11px]" style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}>
+ <p className="mt-3 text-[11px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
  9:02 AM
  </p>
  </div>

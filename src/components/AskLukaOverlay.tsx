@@ -23,7 +23,8 @@ import {
 } from "@/components/luka/LukaTooltip";
 import WorkspaceView from "@/components/luka/workspace/WorkspaceView";
 import { WorkspaceEmptyState } from "@/components/luka/workspace/WorkspaceCycle";
-import { WorkspaceSidebar } from "@/components/luka/workspace/WorkspaceSidebar";
+import { WorkspacePanelList, WorkspacePanelTop } from "@/components/luka/workspace/WorkspaceSidebar";
+import { LukaDeleteDialog } from "@/components/luka/LukaDeleteDialog";
 import { useWorkspaces, type WorkspaceEngagement } from "@/components/luka/workspace/useWorkspaces";
 import AddEngagementModal from "@/components/luka/workspace/AddEngagementModal";
 import EngagementWorkspaceShell from "@/components/luka/workspace/EngagementWorkspaceShell";
@@ -50,6 +51,7 @@ import {
  ArrowUp,
  Briefcase,
  Building2,
+ CirclePlus,
  Layers,
  Search,
  ListFilter,
@@ -141,8 +143,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getLukaUsage, usageLevelOf, fmtCount, plural, LUKA_BILLING_ROUTE } from "@/components/luka/lukaUsage";
 import { useNavigate } from "react-router-dom";
-import { Dialog, DialogPortal, DialogOverlay } from "@/components/ui/dialog";
-import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { LukaComposer } from "@/components/luka/composer/LukaComposer";
 import { LukaMenu, LukaMenuTrigger, LukaMenuContent, LukaMenuItem, LukaMenuSub, LukaMenuSubTrigger, LukaMenuSubContent, LukaMenuSeparator, LukaMenuLabel, LukaPopoverContent, LukaMenuRowBody, lukaMenuMotion } from "@/components/luka/LukaMenu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -1813,7 +1813,10 @@ export function AskLukaOverlay({
  useEffect(() => subscribeLukaDev((d) => setModeSwitch(d.mode)), []);
  const [shareOn, setShareOn] = useState(() => getLukaDev().share !== "off");
  useEffect(() => subscribeLukaDev((d) => setShareOn(d.share !== "off")), []);
- const [workspaceSidebarCollapsed, setWorkspaceSidebarCollapsed] = useState(false);
+ // Workspaces' left panel: its search text and scroll position outlive collapsing and switching to Threads
+ const [workspaceSearch, setWorkspaceSearch] = useState("");
+ const workspaceScroll = useRef(0);
+ const [workspaceDelTarget, setWorkspaceDelTarget] = useState<WorkspaceEngagement | null>(null);
  // Workspaces: the listed ones and the open one (null = none open yet)
  const workspaces = useWorkspaces();
  const { add: listWorkspace } = workspaces;
@@ -3501,10 +3504,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  // In Focus the preview takes the middle area; the rail drops to its icon strip
  // (the pinned/collapsed preference itself is kept for when Focus ends).
- const railCollapsed = threadsSidebarCollapsed || (previewActive && previewView === "focus");
+ // Workspaces shares the panel and its collapsed/open state, but not the Threads file preview.
+ const railCollapsed = threadsSidebarCollapsed || (!isWorkspace && previewActive && previewView === "focus");
  // Recents shows as many rows as fit above Show more (rows are one height; at least one row)
  const reelRef = useRef<HTMLDivElement>(null);
  useLayoutEffect(() => {
+ if (isWorkspace) return;
  const measure = () => {
  const list = railCollapsed ? flyListRef.current : reelRef.current;
  if (!list) return;
@@ -3522,6 +3527,13 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (list) ro.observe(list);
  return () => ro.disconnect();
  });
+
+ // Workspaces: the open panel and the collapsed strip are separate lists, so carry the scroll position over
+ useLayoutEffect(() => {
+ const list = railCollapsed ? flyListRef.current : reelRef.current;
+ if (isWorkspace && list) list.scrollTop = workspaceScroll.current;
+ }, [isWorkspace, railCollapsed]);
+ const onWorkspaceScroll = isWorkspace ? (e: React.UIEvent<HTMLDivElement>) => { workspaceScroll.current = e.currentTarget.scrollTop; } : undefined;
 
  const clearRailTimers = () => {
  if (railLeaveTimer.current) clearTimeout(railLeaveTimer.current);
@@ -3624,8 +3636,8 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  setThreadsSidebarCollapsed(false);
  writeRailPinned(true);
  // Pinning the full rail from Focus steps back to Split so the rail has room
- setPreviewView((v) => (v === "focus" ? "split" : v));
- }, []);
+ if (!isWorkspace) setPreviewView((v) => (v === "focus" ? "split" : v));
+ }, [isWorkspace]);
 
  const unpinRail = useCallback(() => {
  clearRailTimers();
@@ -3702,7 +3714,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const flyListRef = useRef<HTMLDivElement>(null);
  const jumpToSection = (sec: "pinned" | "recents") => {
  const wasOpen = railPeek;
- if (!LUKA_EXTRAS && secClosed[sec]) toggleSec(sec);
+ if (!LUKA_EXTRAS && !isWorkspace && secClosed[sec]) toggleSec(sec);
  openRailPeek();
  // Scroll once the rail has finished opening, so the list has its final height
  setTimeout(() => {
@@ -3910,14 +3922,14 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  const renderFootIcons = (strip: boolean) => {
  const tipSide = strip ? "right" : "top";
  return (
- <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label="Settings and usage">
+ <div className={cn("la-foot-icons", strip && "is-strip")} role="group" aria-label={isWorkspace ? "Settings" : "Settings and usage"}>
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-foot-btn has-label" aria-label="Settings" onClick={(e) => openSettings(undefined, e.currentTarget)}><Settings size={16} strokeWidth={1.5} /><span className="la-foot-txt" aria-hidden="true">Settings</span></button>
  </TooltipTrigger>
  <TooltipContent side={tipSide} sideOffset={6} className="la-tooltip"><p>Settings</p></TooltipContent>
  </Tooltip>
- {renderUsageGaugeB("la-foot-btn la-usage-b has-label", tipSide)}
+ {!isWorkspace && renderUsageGaugeB("la-foot-btn la-usage-b has-label", tipSide)}
  </div>
  );
  };
@@ -4049,7 +4061,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) chooseEngagement(e); return; }
  setSelectedEngagement({ client: it.title, id: "", yearEnd: "", status: "Client" });
  };
- const newWorkspace = () => { leaveXeroGate(); switchTab("workspace"); setWorkspaceEngagement(null); setShowAddEngagementModal(true); };
+ const newWorkspace = () => { leaveXeroGate(); setRailPeek(false); switchTab("workspace"); setWorkspaceEngagement(null); setShowAddEngagementModal(true); };
  const runSearchAction = (a: LukaSearchAction) => {
  if (a.id === "new-thread") { switchTab("threads"); handleNewThread(); return; }
  newWorkspace();
@@ -4239,6 +4251,32 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-ptop-row">{modeSwitch === "b" ? renderModePick() : renderModeSeg()}{renderNewThreadBtn()}</div>
  {renderSearchRow()}
  </div>
+ );
+
+ // Workspaces in the same panel: its own top (Search, New Workspace) and list (Pinned, Recents)
+ const renderWorkspaceTop = (where: "rail" | "fly") => (
+ <WorkspacePanelTop where={where} search={workspaceSearch} onSearch={setWorkspaceSearch} searchRef={railSearchRef} onNewWorkspace={newWorkspace} />
+ );
+ const renderWorkspaceList = () => (
+ <WorkspacePanelList
+ pinned={workspaces.pinned}
+ recents={workspaces.recents}
+ activeCode={workspaceEngagement?.code}
+ search={workspaceSearch}
+ onOpen={(workspace) => { setRailPeek(false); visitWorkspace(workspace); }}
+ onTogglePin={workspaces.togglePin}
+ onDelete={(workspace, row) => { delRowRef.current = row; setWorkspaceDelTarget(workspace); }}
+ />
+ );
+ const renderStripIcon = (label: string, icon: React.ReactNode, onClick: () => void, extra?: string) => (
+ <Tooltip>
+ <TooltipTrigger asChild>
+ <button type="button" className={cn("la-fly-row la-strip-only", extra)} aria-label={label} onClick={onClick}>
+ <span className="la-fly-ico">{icon}</span>
+ </button>
+ </TooltipTrigger>
+ <TooltipContent side="right" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
+ </Tooltip>
  );
 
  const renderModeSwitch = (where: "rail" | "strip") => (
@@ -4627,7 +4665,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
 
  const renderRailBody = () => (
  <div className="flex flex-col h-full" style={{ width: railW - 1 }}>
- {!LUKA_EXTRAS && renderPanelTop("rail")}
+ {!LUKA_EXTRAS && (isWorkspace ? renderWorkspaceTop("rail") : renderPanelTop("rail"))}
  <div className="la-rail-top" hidden={!LUKA_EXTRAS}>
  {LUKA_EXTRAS && renderModeSwitch("rail")}
  {/* LUKA_EXTRAS: thread search */}
@@ -4657,10 +4695,10 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  ) : null}
  </div>
 
- <div className={cn("la-reel", !showAllRecents && "is-fit")} ref={reelRef}>
- {renderThreadList()}
+ <div key={activeTab} className={cn("la-reel", !isWorkspace && !showAllRecents && "is-fit")} ref={reelRef} onScroll={onWorkspaceScroll}>
+ {isWorkspace ? renderWorkspaceList() : renderThreadList()}
  </div>
- {renderShowMore()}
+ {!isWorkspace && renderShowMore()}
 
  <div className="la-rail-foot">
  {/* LUKA_EXTRAS: usage row and popover */}
@@ -4739,27 +4777,12 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  style={{ top: chrome.top + LUKA_GAP, right: LUKA_GAP, bottom: LUKA_GAP, maxWidth: `calc(100vw - ${chrome.left + LUKA_GAP * 2}px)`, pointerEvents: isMinimized ? "none" : undefined, ["--la-rail-w" as string]: `${railW}px` }}
  aria-hidden={isMinimized || undefined}
  >
- {isWorkspace && !workspaceSidebarCollapsed && (
- <WorkspaceSidebar
- pinned={workspaces.pinned}
- recents={workspaces.recents}
- activeCode={workspaceEngagement?.code}
- onOpen={(workspace) => visitWorkspace(workspace)}
- onNewWorkspace={newWorkspace}
- onTogglePin={workspaces.togglePin}
- onDelete={(code) => {
- workspaces.remove(code);
- if (code === workspaceEngagement?.code) setWorkspaceEngagement(null);
- }}
- onSettings={() => openSettings()}
- />
- )}
- {/* LHS rail — only show in threads mode */}
- {!isWorkspace && !isPostAutomation && (
+ {/* Left panel: one component for Threads and Workspaces */}
+ {!isPostAutomation && (
  <motion.aside
  ref={railRef}
  className={cn("la-rail", railCollapsed && "is-collapsed", railLimit && "is-limit")}
- aria-label="Thread history"
+ aria-label={isWorkspace ? "Workspaces" : "Thread history"}
  onPointerEnter={onRailPointerEnter}
  onPointerLeave={onRailPointerLeave}
  // Focus inside the strip opens it, except the footer icons and anything portalled out of it (the usage panel)
@@ -4803,7 +4826,11 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className="la-fly-mid">
  {LUKA_EXTRAS && renderModeSwitch("strip")}
  {/* Frame: collapsed shows the active mode's icon and New thread; hover-expanded shows the full panel top */}
- {!LUKA_EXTRAS && (railPeek ? renderPanelTop("fly") : (<>
+ {isWorkspace && (railPeek ? renderWorkspaceTop("fly") : (<>
+ {renderStripIcon("Search", <Search size={18} strokeWidth={1.5} />, focusRailSearch)}
+ {renderStripIcon("New Workspace", <CirclePlus size={18} strokeWidth={1.5} />, newWorkspace, "is-new")}
+ </>))}
+ {!LUKA_EXTRAS && !isWorkspace && (railPeek ? renderPanelTop("fly") : (<>
  {renderModeOne()}
  <Tooltip>
  <TooltipTrigger asChild>
@@ -4849,17 +4876,17 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  {/* Strip-only jumps: they fold away as the rail opens, so the open rail goes search → Pinned → Recents */}
  <div className="la-fly-jump">
  <button type="button" className="la-fly-row" aria-label="Pinned" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("pinned")}>
- <span className="la-fly-ico"><Pin size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-ico">{isWorkspace ? <MessagesSquare size={16} strokeWidth={1.5} /> : <Pin size={16} strokeWidth={1.5} />}</span>
  </button>
  <button type="button" className="la-fly-row" aria-label="Recents" tabIndex={railPeek ? -1 : 0} onClick={() => jumpToSection("recents")}>
- <span className="la-fly-ico"><Clock size={16} strokeWidth={1.5} /></span>
+ <span className="la-fly-ico">{isWorkspace ? <Building2 size={16} strokeWidth={1.5} /> : <Clock size={16} strokeWidth={1.5} />}</span>
  </button>
  </div>
  </div>
- <div className={cn("la-fly-list la-fly-fade", !showAllRecents && "is-fit")} ref={flyListRef}>
- <div className="la-fly-list-in">{renderThreadList()}</div>
+ <div key={activeTab} className={cn("la-fly-list la-fly-fade", !isWorkspace && !showAllRecents && "is-fit")} ref={flyListRef} onScroll={onWorkspaceScroll}>
+ <div className="la-fly-list-in">{isWorkspace ? renderWorkspaceList() : renderThreadList()}</div>
  </div>
- {railPeek && <div className="la-fly-more">{renderShowMore()}</div>}
+ {railPeek && !isWorkspace && <div className="la-fly-more">{renderShowMore()}</div>}
  <div className="la-fly-foot">
  {/* Collapsed strip: B keeps its gauge icon; A's meter needs the full menu width */}
  {!LUKA_EXTRAS && renderFootIcons(true)}
@@ -4961,7 +4988,7 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  <div className={cn("la-bar", isWorkspace && "is-ws")}>
  {/* Left: menu toggle */}
  <div className="la-bar-l">
- {activeTab === "threads" && !threadsSidebarCollapsed ? (
+ {!threadsSidebarCollapsed ? (
  <Tooltip>
  <TooltipTrigger asChild>
  <button type="button" className="la-icon-btn la-panel-btn is-on" aria-label="Close sidebar" aria-pressed={true} onClick={unpinRail}>
@@ -4969,15 +4996,6 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  </button>
  </TooltipTrigger>
  <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>Close sidebar</p></TooltipContent>
- </Tooltip>
- ) : isWorkspace ? (
- <Tooltip>
- <TooltipTrigger asChild>
- <button type="button" className="la-icon-btn" aria-label={workspaceSidebarCollapsed ? "Open sidebar" : "Close sidebar"} aria-expanded={!workspaceSidebarCollapsed} onClick={() => setWorkspaceSidebarCollapsed((c) => !c)}>
- <AlignRight size={16} strokeWidth={2} />
- </button>
- </TooltipTrigger>
- <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{workspaceSidebarCollapsed ? "Open sidebar" : "Close sidebar"}</p></TooltipContent>
  </Tooltip>
  ) : null}
  {/* Frame: Client › Engagement, then the accounting connection. Nothing else (the window controls float on the right) */}
@@ -6625,30 +6643,37 @@ table.wp td{height:32px;padding:0 10px;border:1px solid #ececec;white-space:nowr
  />
  )}
  {/* Delete thread: centred in Luka with the Settings backdrop; focus starts on Cancel and returns to the row */}
- <Dialog open={!!delTarget} onOpenChange={(o) => { if (!o) setDelTarget(null); }}>
- <DialogPortal container={LUKA_EXTRAS ? undefined : settingsHost ?? undefined}>
- <DialogOverlay className={cn("bg-black/40", !LUKA_EXTRAS && settingsHost && "absolute")} />
- <DialogPrimitive.Content
- className={cn("la-del-dlg", !LUKA_EXTRAS && settingsHost && "is-scoped")}
- onOpenAutoFocus={(e) => { e.preventDefault(); (e.currentTarget as HTMLElement).querySelector<HTMLButtonElement>("[data-del-cancel]")?.focus(); }}
- onCloseAutoFocus={(e) => {
+ <LukaDeleteDialog
+ open={!!delTarget}
+ title="Delete thread"
+ container={LUKA_EXTRAS ? undefined : settingsHost}
+ onCancel={() => setDelTarget(null)}
+ onDelete={() => { if (delTarget) deleteThread(delTarget.id); }}
+ onReturnFocus={() => {
  const row = delRowRef.current;
- e.preventDefault();
  if (row && row.isConnected) row.focus();
  else inputRef.current?.focus();
  }}
  >
- <DialogPrimitive.Title className="la-del-title">Delete thread</DialogPrimitive.Title>
- <DialogPrimitive.Description className="la-del-body">
  Are you sure you want to delete “{delTarget?.name}”?<br />This can't be undone.
- </DialogPrimitive.Description>
- <div className="la-del-acts">
- <Button type="button" variant="secondary" size="sm" data-del-cancel onClick={() => setDelTarget(null)}>Cancel</Button>
- <Button type="button" variant="ghost" size="sm" className="la-del-btn" onClick={() => delTarget && deleteThread(delTarget.id)}>Delete</Button>
- </div>
- </DialogPrimitive.Content>
- </DialogPortal>
- </Dialog>
+ </LukaDeleteDialog>
+ {/* Delete workspace: the same dialog */}
+ <LukaDeleteDialog
+ open={!!workspaceDelTarget}
+ title="Delete workspace?"
+ container={LUKA_EXTRAS ? undefined : settingsHost}
+ onCancel={() => setWorkspaceDelTarget(null)}
+ onDelete={() => {
+ const code = workspaceDelTarget?.code;
+ if (!code) return;
+ workspaces.remove(code);
+ if (code === workspaceEngagement?.code) setWorkspaceEngagement(null);
+ setWorkspaceDelTarget(null);
+ }}
+ onReturnFocus={() => { if (delRowRef.current?.isConnected) delRowRef.current.focus(); }}
+ >
+ This removes {workspaceDelTarget?.code} from your workspaces. The engagement itself isn't deleted, so you can add it again later.
+ </LukaDeleteDialog>
  <LukaSettingsOverlay
  variant={LUKA_EXTRAS ? "panel" : "dialog"}
  returnFocusRef={settingsOpenerRef}

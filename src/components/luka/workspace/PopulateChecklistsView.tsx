@@ -1,3 +1,4 @@
+import { scrollBehavior } from "./lukaMotion";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -17,7 +18,7 @@ import {
  CheckCircle2,
  Check,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "./LukaMark";
 import BottomPrompter from "./BottomPrompter";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/luka/LukaTooltip";
 
@@ -35,7 +36,7 @@ const CHECKLISTS: ChecklistRow[] = [
  { title: "Planning", completed: 6, total: 6, status: "Pending" },
 ];
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 const RECOMMENDED_COLUMNS: string[][] = [
  ["Client acceptance and continuance", "Knowledge of clients business"],
@@ -63,21 +64,21 @@ const statusStyles = (status: ChecklistRow["status"]) => {
  switch (status) {
  case "Pending":
  return {
- background: "hsl(38 100% 96%)",
- color: "hsl(28 85% 45%)",
- border: "1px solid hsl(38 90% 80%)",
+ background: "var(--la-warning-soft)",
+ color: "var(--la-warning-text)",
+ border: "1px solid var(--la-warning-line)",
  };
  case "Accepted":
  return {
- background: "hsl(145 60% 95%)",
- color: "hsl(145 63% 32%)",
- border: "1px solid hsl(145 50% 78%)",
+ background: "var(--la-success-soft)",
+ color: "var(--la-success-text)",
+ border: "1px solid var(--la-success-line)",
  };
  case "Review":
  return {
- background: "hsl(265 60% 96%)",
- color: "hsl(265 60% 45%)",
- border: "1px solid hsl(265 50% 85%)",
+ background: "var(--la-accent-soft)",
+ color: "var(--la-accent-text)",
+ border: "1px solid var(--la-border-accent)",
  };
  }
 };
@@ -110,18 +111,18 @@ const UploadBlock = () => {
  <div>
  <p
  className="text-[15px] leading-relaxed mb-4"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Drag and drop your checklists from last year below, whether from your computer or a repository. I'll scan them to automatically fill in this year's responses. You can also add additional files for better accuracy.
  </p>
 
  <div
- className="rounded-[14px] p-5"
- style={{ background: "hsl(220 25% 97%)", border: "1px solid hsl(220 20% 88%)" }}
+ className="rounded-[12px] p-5"
+ style={{ background: "var(--la-rail-bg)", border: "1px solid var(--la-line)" }}
  >
  <div
- className="text-[11px] font-bold tracking-[0.14em] mb-3"
- style={{ color: "hsl(222 30% 18%)", fontFamily: "'Rajdhani', sans-serif" }}
+ className="text-[11px] font-medium mb-3"
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
  RECOMMENDED FILES
  </div>
@@ -132,9 +133,9 @@ const UploadBlock = () => {
  <div
  key={j}
  className="flex items-center gap-2 text-[13px]"
- style={{ color: "hsl(222 20% 35%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
- <span className="w-1 h-1 rounded-full shrink-0" style={{ background: "hsl(222 20% 50%)" }} />
+ <span className="w-1 h-1 rounded-full shrink-0" style={{ background: "var(--la-muted)" }} />
  <span>{item}</span>
  </div>
  ))}
@@ -145,20 +146,20 @@ const UploadBlock = () => {
  <button
  type="button"
  onClick={() => fileRef.current?.click()}
- className="w-full rounded-[12px] py-8 flex flex-col items-center justify-center gap-2 transition-colors hover:bg-[hsl(220_30%_98%)]"
- style={{ background: "hsl(0 0% 100%)", border: "1.5px dashed hsl(220 25% 78%)" }}
+ className="w-full rounded-[12px] py-8 flex flex-col items-center justify-center gap-2 transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ background: "var(--la-white)", border: "1.5px dashed var(--la-field-line)" }}
  >
  <div
  className="w-10 h-10 rounded-full flex items-center justify-center"
- style={{ background: "hsl(220 25% 94%)" }}
+ style={{ background: "var(--la-pill)" }}
  >
- <UploadCloud size={18} style={{ color: "hsl(222 30% 35%)" }} strokeWidth={2} />
+ <UploadCloud size={18} style={{ color: "var(--la-text-2)" }} strokeWidth={1.5} />
  </div>
- <div className="text-[13.5px]" style={{ color: "hsl(222 20% 35%)" }}>
- <span className="font-bold" style={{ color: "hsl(220 95% 50%)" }}>Click to upload</span>{" "}
+ <div className="text-[13.5px]" style={{ color: "var(--la-text-2)" }}>
+ <span className="font-medium" style={{ color: "var(--la-accent)" }}>Click to upload</span>{" "}
  all available prior year documents or drag and drop
  </div>
- <div className="text-[12px]" style={{ color: "hsl(222 15% 55%)" }}>
+ <div className="text-[12px]" style={{ color: "var(--la-text-2)" }}>
  PDF, Excel, Word, images — anything you have
  </div>
  <input ref={fileRef} type="file" multiple className="hidden" onChange={(e) => (e.target.value = "")} />
@@ -174,23 +175,23 @@ const UploadBlock = () => {
  animate={{ opacity: 1, y: 0 }}
  exit={{ opacity: 0, x: 8 }}
  className="rounded-[12px] p-3"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 88%)" }}
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
  <div className="flex items-start gap-2.5">
  <div
  className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
- style={{ background: "hsl(220 25% 95%)" }}
+ style={{ background: "var(--la-rail-bg)" }}
  >
- <FileText size={14} style={{ color: "hsl(222 30% 35%)" }} strokeWidth={2} />
+ <FileText size={14} style={{ color: "var(--la-text-2)" }} strokeWidth={1.5} />
  </div>
  <div className="min-w-0 flex-1">
  <div
- className="text-[12.5px] font-semibold truncate"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[12.5px] font-medium truncate"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {f.name}
  </div>
- <div className="text-[11px] mt-0.5" style={{ color: "hsl(222 15% 50%)" }}>
+ <div className="text-[11px] mt-0.5" style={{ color: "var(--la-text-2)" }}>
  {f.type} · {f.size}
  </div>
  </div>
@@ -198,8 +199,8 @@ const UploadBlock = () => {
  <button
  type="button"
  title="Preview"
- className="w-6 h-6 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{ border: "1px solid hsl(220 20% 88%)", color: "hsl(222 25% 30%)" }}
+ className="w-6 h-6 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ border: "1px solid var(--la-line)", color: "var(--la-text-2)" }}
  >
  <Eye size={11} />
  </button>
@@ -207,15 +208,15 @@ const UploadBlock = () => {
  type="button"
  onClick={() => removeFile(f.id)}
  title="Delete"
- className="w-6 h-6 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[hsl(0_80%_96%)]"
- style={{ border: "1px solid hsl(0 70% 88%)", color: "hsl(0 65% 50%)", background: "hsl(0 80% 98%)" }}
+ className="w-6 h-6 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[hsl(var(--destructive)/0.1)]"
+ style={{ border: "1px solid hsl(var(--destructive) / 0.3)", color: "hsl(var(--destructive))", background: "hsl(var(--destructive) / 0.1)" }}
  >
  <Trash2 size={11} />
  </button>
  </div>
  </div>
- <div className="flex items-center gap-1.5 mt-2 text-[11.5px]" style={{ color: "hsl(145 55% 35%)", fontFamily: FONT }}>
- <CheckCircle2 size={12} strokeWidth={2.4} />
+ <div className="flex items-center gap-1.5 mt-2 text-[11.5px]" style={{ color: "var(--la-success-text)", fontFamily: FONT }}>
+ <CheckCircle2 size={12} strokeWidth={1.5} />
  <span>{f.caption}</span>
  </div>
  </motion.div>
@@ -228,11 +229,11 @@ const UploadBlock = () => {
  <button
  type="button"
  disabled
- className="px-5 py-2.5 rounded-[12px] text-[13.5px] font-semibold cursor-not-allowed"
+ className="px-5 py-2.5 rounded-[12px] text-[13.5px] font-medium cursor-not-allowed"
  style={{
- background: "hsl(220 20% 92%)",
- color: "hsl(222 15% 60%)",
- border: "1px solid hsl(220 20% 86%)",
+ background: "var(--la-pill)",
+ color: "var(--la-text-2)",
+ border: "1px solid var(--la-line)",
  fontFamily: FONT,
  }}
  >
@@ -240,7 +241,7 @@ const UploadBlock = () => {
  </button>
  </div>
 
- <p className="mt-3 text-[11px]" style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}>
+ <p className="mt-3 text-[11px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
  9:02 AM
  </p>
  </div>
@@ -281,9 +282,9 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  scroller.getBoundingClientRect().top +
  scroller.scrollTop -
  24;
- scroller.scrollTo({ top: targetTop, behavior: "smooth" });
+ scroller.scrollTo({ top: targetTop, behavior: scrollBehavior() });
  } else {
- target.scrollIntoView({ behavior: "smooth", block: "start" });
+ target.scrollIntoView({ behavior: scrollBehavior(), block: "start" });
  }
  const focusTimer = setTimeout(
  () => firstRowRef.current?.focus({ preventScroll: true }),
@@ -301,7 +302,7 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  {variant === "upload" && (
  <div className="flex items-start gap-4 mb-8">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <UploadBlock />
@@ -312,12 +313,12 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  {/* Header */}
  <div ref={resultsRef} className="flex items-start gap-4 scroll-mt-6">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Pre-populating responses for checklists from prior year files. Preview to accept the
  responses or select to download, save or share with the client.
@@ -326,17 +327,17 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  {loading && (
  <div
  className="mt-5 flex items-center gap-2.5 px-4 py-3 rounded-[12px]"
- style={{ background: "hsl(220 25% 97%)", border: "1px solid hsl(220 20% 90%)" }}
+ style={{ background: "var(--la-rail-bg)", border: "1px solid var(--la-line)" }}
  >
  <Loader2
  size={14}
  className="animate-spin"
- style={{ color: "hsl(265 75% 55%)" }}
- strokeWidth={2.4}
+ style={{ color: "var(--la-accent)" }}
+ strokeWidth={1.5}
  />
  <span
  className="text-[13px]"
- style={{ color: "hsl(222 25% 30%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Luka is populating your checklists…
  </span>
@@ -367,35 +368,32 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  toggleSelect(c.title);
  }
  }}
- className="flex items-center gap-4 px-4 py-3 rounded-[12px] outline-none focus-visible:ring-2 focus-visible:ring-[hsl(207_71%_38%)]/40 scroll-mt-6 transition-all cursor-pointer"
+ className="flex items-center gap-4 px-4 py-3 rounded-[12px] outline-none scroll-mt-6 transition-all cursor-pointer"
  style={{
  background: isSelected
- ? "hsl(207 60% 97%)"
+ ? "var(--la-accent-soft)"
  : isActive
- ? "hsl(220 95% 98%)"
- : "hsl(0 0% 100%)",
+ ? "var(--la-accent-soft)"
+ : "var(--la-white)",
  border: isSelected
- ? "1.5px solid hsl(207 50% 85%)"
+ ? "1.5px solid var(--la-border-accent)"
  : isActive
- ? "1.5px solid hsl(220 95% 50%)"
- : "1px solid hsl(220 20% 90%)",
+ ? "1.5px solid var(--la-accent)"
+ : "1px solid var(--la-line)",
  boxShadow: isActive
- ? "0 2px 12px hsl(220 95% 50% / 0.12)"
- : "0 1px 2px hsl(222 30% 20% / 0.03)",
+ ? "none"
+ : "none",
  }}
  >
  <div
- className="shrink-0 w-9 h-9 rounded-[10px] flex items-center justify-center relative"
- style={{
- background: "hsl(20 100% 96%)",
- border: "1px solid hsl(20 90% 88%)",
- }}
+ className="shrink-0 w-9 h-9 rounded-[8px] flex items-center justify-center relative"
+ style={{ background: "var(--la-tint-10)" }}
  >
- <ClipboardCheck size={16} style={{ color: "hsl(20 85% 55%)" }} strokeWidth={2.2} />
+ <ClipboardCheck size={16} style={{ color: "var(--la-icon)" }} strokeWidth={1.5} />
  {isSelected && (
  <span
  className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center"
- style={{ background: "hsl(207 71% 38%)", color: "white" }}
+ style={{ background: "var(--la-accent)", color: "var(--la-white)" }}
  >
  <Check size={10} strokeWidth={3} />
  </span>
@@ -403,14 +401,14 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  </div>
 
  <span
- className="flex-1 text-[14px] font-semibold flex items-center gap-2 min-w-0"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="flex-1 text-[14px] font-medium flex items-center gap-2 min-w-0"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  <span className="truncate">{c.title}</span>
  {isSelected && (
  <span
- className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded-full shrink-0"
- style={{ background: "hsl(207 50% 93%)", color: "hsl(207 71% 38%)" }}
+ className="text-[11px] font-medium px-1.5 py-0.5 rounded-full shrink-0"
+ style={{ background: "var(--la-accent-soft)", color: "var(--la-accent-text)" }}
  >
  Selected
  </span>
@@ -419,11 +417,11 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
 
  <span
  className="text-[13px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  <span
- className="font-bold"
- style={{ color: "hsl(222 35% 16%)" }}
+ className="font-medium"
+ style={{ color: "var(--la-text)" }}
  >
  {c.completed}
  </span>
@@ -431,7 +429,7 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  </span>
 
  <span
- className="text-[11.5px] font-semibold px-3 py-1 rounded-full"
+ className="text-[11.5px] font-medium px-3 py-1 rounded-full"
  style={{...statusStyles(c.status), fontFamily: FONT }}
  >
  {c.status}
@@ -443,16 +441,16 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  e.stopPropagation();
  onPreview?.(c.title);
  }}
- className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(207_71%_38%)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
+ className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
  style={{
- border: isActive ? "1px solid hsl(207 71% 38%)" : "1px solid hsl(220 20% 88%)",
- background: isActive ? "hsl(207 71% 38%)" : "hsl(220 20% 97%)",
- color: isActive ? "hsl(0 0% 100%)" : "hsl(207 71% 38%)",
+ border: isActive ? "1px solid var(--la-accent)" : "1px solid var(--la-line)",
+ background: isActive ? "var(--la-accent)" : "var(--la-rail-bg)",
+ color: isActive ? "var(--la-white)" : "var(--la-accent)",
  }}
  title="Preview"
  aria-label={`Preview ${c.title}`}
  >
- <Eye size={14} strokeWidth={2.2} />
+ <Eye size={14} strokeWidth={1.5} />
  </button>
  </motion.div>
  </TooltipTrigger>
@@ -473,46 +471,46 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  className="mt-4 flex items-center gap-3 px-4 py-3 rounded-[12px]"
  style={{
  background:
- "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px solid hsl(265 40% 92%)",
+ "var(--la-panel-bg)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
  <div
  className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center"
  style={{
- background: "hsl(265 60% 94%)",
- border: "1px solid hsl(265 50% 86%)",
+ background: "var(--la-accent-soft)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
- <Sparkles size={15} style={{ color: "hsl(265 75% 55%)" }} strokeWidth={2.2} />
+ <Sparkles size={15} style={{ color: "var(--la-accent)" }} strokeWidth={1.5} />
  </div>
  <p
- className="flex-1 text-[13.5px] italic"
- style={{ color: "hsl(222 30% 25%)", fontFamily: FONT }}
+ className="flex-1 text-[13.5px]"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Don't like what I have generated?{" "}
- <span className="font-bold not-italic" style={{ color: "hsl(222 35% 14%)" }}>
+ <span className="font-medium" style={{ color: "var(--la-text)" }}>
  Upload your own
  </span>{" "}
  and I'll regenerate for you
  </p>
  <button
  type="button"
- className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold transition-colors hover:bg-[hsl(265_60%_96%)]"
+ className="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-[8px] text-[13px] font-medium transition-colors hover:bg-[var(--la-accent-soft)]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(265 50% 85%)",
- color: "hsl(265 75% 50%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-border-accent)",
+ color: "var(--la-accent)",
  fontFamily: FONT,
  }}
  >
- <Upload size={13} strokeWidth={2.4} />
+ <Upload size={13} strokeWidth={1.5} />
  Upload your own
  </button>
  </motion.div>
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[
  { icon: Copy, label: "Copy", active: true },
  { icon: Archive, label: "Save", active: hasSelection },
@@ -525,20 +523,15 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
  type="button"
  title={label}
  disabled={!active}
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] disabled:cursor-not-allowed"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: active ? "hsl(222 25% 30%)" : "hsl(220 15% 75%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  {hasSelection && (
  <span
  className="ml-2 text-[12px]"
- style={{ color: "hsl(222 20% 40%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {selected.size} selected
  </span>
@@ -547,7 +540,7 @@ const PopulateChecklistsView = ({ variant = "default", activePreview = null, onP
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:02 AM
  </p>

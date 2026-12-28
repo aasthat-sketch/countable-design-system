@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { FileText, Inbox, Lock, UserPlus, X, Check } from "lucide-react";
 import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
@@ -25,9 +25,9 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  const variant = engagement.code === UPLOAD_ENGAGEMENT.code ? "upload" : "default";
 
  const teamMembers = [
- { id: "es", initials: "ES", name: "Elena Sokolova", email: "elena.sokolova@luka.co", role: "Partner", bg: "linear-gradient(135deg,#C792EA,#9B62C7)", roleBg: "hsl(265 60% 96%)", roleColor: "hsl(265 55% 40%)", roleBorder: "hsl(265 55% 85%)" },
- { id: "pr", initials: "PR", name: "Priya Raman", email: "priya.raman@luka.co", role: "Staff", bg: "linear-gradient(135deg,#F5907A,#E36A4E)", roleBg: "hsl(25 90% 96%)", roleColor: "hsl(20 75% 42%)", roleBorder: "hsl(25 75% 85%)" },
- { id: "mc", initials: "MC", name: "Marcus Chen", email: "marcus.chen@luka.co", role: "CMS", bg: "linear-gradient(135deg,#3FC9C2,#1FA8A0)", roleBg: "hsl(175 60% 94%)", roleColor: "hsl(178 60% 28%)", roleBorder: "hsl(175 50% 80%)" },
+ { id: "es", initials: "ES", name: "Elena Sokolova", email: "elena.sokolova@luka.co", role: "Partner", bg: "var(--la-pill)", roleBg: "var(--la-pill)", roleColor: "var(--la-text-2)", roleBorder: "var(--la-line)" },
+ { id: "pr", initials: "PR", name: "Priya Raman", email: "priya.raman@luka.co", role: "Staff", bg: "var(--la-pill)", roleBg: "var(--la-pill)", roleColor: "var(--la-text-2)", roleBorder: "var(--la-line)" },
+ { id: "mc", initials: "MC", name: "Marcus Chen", email: "marcus.chen@luka.co", role: "CMS", bg: "var(--la-pill)", roleBg: "var(--la-pill)", roleColor: "var(--la-text-2)", roleBorder: "var(--la-line)" },
  ];
 
  type AssignmentRole = "Preparer" | "Reviewer";
@@ -51,37 +51,38 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  };
 
  return (
- <div className="flex-1 flex bg-white overflow-hidden">
+ <MotionConfig reducedMotion="user">
+ <div className="la-ws flex-1 flex overflow-hidden">
  {/* Main area */}
  <div className="flex-1 flex flex-col min-w-0">
  {/* Top breadcrumb row */}
  <div
  className="flex items-center gap-2 px-5 py-3"
- style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderBottom: "1px solid var(--la-line)" }}
  >
  <div
- className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px]"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 90%)" }}
+ className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px]"
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
- <FileText size={13} style={{ color: "hsl(222 30% 25%)" }} />
+ <FileText size={13} style={{ color: "var(--la-text-2)" }} />
  <span
- className="text-[12px] font-semibold"
- style={{ color: "hsl(222 30% 18%)" }}
+ className="text-[12px] font-medium"
+ style={{ color: "var(--la-text)" }}
  >
  {engagement.name}
  </span>
  </div>
 
  <div
- className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px]"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 90%)" }}
+ className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px]"
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
- <Inbox size={13} style={{ color: "hsl(222 30% 25%)" }} />
+ <Inbox size={13} style={{ color: "var(--la-text-2)" }} />
  <span
- className="text-[12px] font-semibold"
+ className="text-[12px] font-medium"
  style={{
- color: "hsl(222 30% 18%)",
- fontFamily: "'Share Tech Mono', monospace",
+ color: "var(--la-text)",
+ fontFamily: "inherit",
  }}
  >
  {engagement.code}
@@ -103,14 +104,14 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  initial={{ opacity: 0, x: 6 }}
  animate={{ opacity: 1, x: 0 }}
  exit={{ opacity: 0, x: 6 }}
- className="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-[10px] text-[12px] font-semibold"
+ className="ml-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-[8px] text-[12px] font-medium"
  style={{
- background: "hsl(0 90% 97%)",
- border: "1px solid hsl(0 80% 82%)",
- color: "hsl(0 70% 45%)",
+ background: "hsl(var(--destructive) / 0.1)",
+ border: "1px solid hsl(var(--destructive) / 0.3)",
+ color: "hsl(var(--destructive))",
  }}
  >
- <Lock size={12} strokeWidth={2.4} />
+ <Lock size={12} strokeWidth={1.5} />
  File Locked
  </motion.div>
  )}
@@ -120,14 +121,12 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  {/* Team members */}
  <div className="relative">
  <motion.button
- whileHover={{ y: -1 }}
- whileTap={{ scale: 0.97 }}
  onClick={() => setTeamOpen((v) => !v)}
  className="flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full transition-shadow"
  style={{
- background: "hsl(0 0% 100%)",
- border: `1px solid ${teamOpen ? "hsl(265 60% 55%)" : "hsl(220 20% 90%)"}`,
- boxShadow: teamOpen ? "0 4px 14px -4px hsl(265 60% 55% / 0.25)" : "none",
+ background: "var(--la-white)",
+ border: `1px solid ${teamOpen ? "var(--la-accent)" : "var(--la-line)"}`,
+ boxShadow: teamOpen ? "none" : "none",
  }}
  title="Engagement team"
  >
@@ -135,8 +134,8 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  {teamMembers.map((m, i) => (
  <div
  key={i}
- className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white"
- style={{ background: m.bg, border: "2px solid hsl(0 0% 100%)" }}
+ className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-medium"
+ style={{ background: "var(--la-field-line)", color: "var(--la-text)", border: "2px solid var(--la-white)" }}
  >
  {m.initials}
  </div>
@@ -156,23 +155,23 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  animate={{ opacity: 1, y: 0, scale: 1 }}
  exit={{ opacity: 0, y: -6, scale: 0.97 }}
  transition={{ type: "spring", stiffness: 380, damping: 28 }}
- className="absolute right-0 top-full mt-2 z-50 w-[340px] rounded-2xl overflow-hidden"
+ className="absolute right-0 top-full mt-2 z-50 w-[340px] rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 35% 78%)",
- boxShadow: "0 20px 50px -12px hsl(222 40% 20% / 0.18), 0 4px 14px -4px hsl(222 40% 20% / 0.08)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-field-line)",
+ boxShadow: "var(--la-menu-shadow)",
  }}
  >
- <div className="px-5 pt-4 pb-3" style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}>
+ <div className="px-5 pt-4 pb-3" style={{ borderBottom: "1px solid var(--la-line)" }}>
  <div
- className="text-[11px] uppercase tracking-[0.14em] mb-0.5"
- style={{ color: "hsl(222 15% 50%)", fontFamily: "'Rajdhani', sans-serif", fontWeight: 500 }}
+ className="text-[11px] uppercase mb-0.5"
+ style={{ color: "var(--la-text-2)", fontFamily: "inherit", fontWeight: 500 }}
  >
  Engagement Team
  </div>
  <div
- className="text-[18px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', sans-serif", letterSpacing: "-0.01em" }}
+ className="text-[18px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: "inherit", letterSpacing: "-0.01em" }}
  >
  {engagement.name}
  </div>
@@ -183,46 +182,46 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  const reviewer = teamMembers.find((m) => assignments[m.id] === "Reviewer");
  return (
  <div
- className="grid grid-cols-2 gap-2 mb-2 p-2 rounded-xl"
- style={{ background: "hsl(220 30% 97%)", border: "1px solid hsl(220 25% 92%)" }}
+ className="grid grid-cols-2 gap-2 mb-2 p-2 rounded-[12px]"
+ style={{ background: "var(--la-rail-bg)", border: "1px solid var(--la-line)" }}
  >
  {[
- { label: "Preparer", member: preparer, accent: "hsl(220 70% 50%)" },
- { label: "Reviewer", member: reviewer, accent: "hsl(265 60% 55%)" },
+ { label: "Preparer", member: preparer, accent: "var(--la-accent)" },
+ { label: "Reviewer", member: reviewer, accent: "var(--la-accent)" },
  ].map((slot) => (
  <div key={slot.label} className="flex flex-col gap-1">
  <div
- className="text-[9px] uppercase tracking-[0.14em] font-semibold"
- style={{ color: slot.accent, fontFamily: "'Rajdhani', sans-serif" }}
+ className="text-[11px] uppercase font-medium"
+ style={{ color: slot.accent, fontFamily: "inherit" }}
  >
  {slot.label}
  </div>
  {slot.member ? (
  <div
- className="flex items-center gap-1.5 px-1.5 py-1 rounded-lg"
- style={{ background: "hsl(0 0% 100%)", border: `1px solid ${slot.accent}40` }}
+ className="flex items-center gap-1.5 px-1.5 py-1 rounded-[8px]"
+ style={{ background: "var(--la-white)", border: `1px solid var(--la-border-accent)` }}
  >
  <div
- className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0"
+ className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-medium shrink-0"
  style={{ background: slot.member.bg }}
  >
  {slot.member.initials}
  </div>
- <div className="text-[11px] font-semibold truncate flex-1" style={{ color: "hsl(222 35% 14%)" }}>
+ <div className="text-[11px] font-medium truncate flex-1" style={{ color: "var(--la-text)" }}>
  {slot.member.name.split(" ")[0]}
  </div>
  <button
  onClick={() => unassignMember(slot.member!.id)}
- className="w-4 h-4 rounded-full flex items-center justify-center hover:bg-[hsl(0_70%_95%)] transition-colors"
+ className="w-4 h-4 rounded-full flex items-center justify-center hover:bg-[hsl(var(--destructive)/0.1)] transition-colors"
  title={`Unassign ${slot.label}`}
  >
- <X size={10} style={{ color: "hsl(0 65% 50%)" }} />
+ <X size={10} style={{ color: "hsl(var(--destructive))" }} />
  </button>
  </div>
  ) : (
  <div
- className="flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px]"
- style={{ background: "hsl(0 0% 100%)", border: "1px dashed hsl(220 20% 80%)", color: "hsl(222 15% 55%)" }}
+ className="flex items-center gap-1.5 px-2 py-1 rounded-[8px] text-[11px]"
+ style={{ background: "var(--la-white)", border: "1px dashed var(--la-field-line)", color: "var(--la-text-2)" }}
  >
  <UserPlus size={11} />
  Unassigned
@@ -239,22 +238,22 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  return (
  <div
  key={m.id}
- className="flex items-center gap-3 p-2 rounded-xl transition-colors"
- style={{ background: assigned ? "hsl(220 30% 98%)" : "transparent", border: `1px solid ${assigned ? "hsl(220 25% 92%)" : "transparent"}` }}
+ className="flex items-center gap-3 p-2 rounded-[12px] transition-colors"
+ style={{ background: assigned ? "var(--la-panel-bg)" : "transparent", border: `1px solid ${assigned ? "var(--la-line)" : "transparent"}` }}
  >
  <div
- className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0"
+ className="w-9 h-9 rounded-full flex items-center justify-center text-[11px] font-medium shrink-0"
  style={{ background: m.bg }}
  >
  {m.initials}
  </div>
  <div className="flex-1 min-w-0">
  <div className="flex items-center gap-1.5">
- <div className="text-[13px] font-bold truncate" style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', sans-serif" }}>
+ <div className="text-[13px] font-medium truncate" style={{ color: "var(--la-text)", fontFamily: "inherit" }}>
  {m.name}
  </div>
  <span
- className="px-1.5 py-px rounded-full text-[9px] font-semibold shrink-0"
+ className="px-1.5 py-px rounded-full text-[11px] font-medium shrink-0"
  style={{ background: m.roleBg, color: m.roleColor, border: `1px solid ${m.roleBorder}` }}
  >
  {m.role}
@@ -263,16 +262,16 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  <div className="flex items-center gap-1 mt-1">
  {(["Preparer", "Reviewer"] as AssignmentRole[]).map((role) => {
  const isActive = assigned === role;
- const accent = role === "Preparer" ? "hsl(220 70% 50%)" : "hsl(265 60% 55%)";
+ const accent = role === "Preparer" ? "var(--la-accent)" : "var(--la-accent)";
  return (
  <button
  key={role}
  onClick={() => (isActive ? unassignMember(m.id) : assignMember(m.id, role))}
- className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold transition-all"
+ className="flex items-center gap-1 px-2 py-0.5 rounded-[8px] text-[11px] font-medium transition-all"
  style={
  isActive
- ? { background: accent, color: "white", border: `1px solid ${accent}` }
- : { background: "hsl(0 0% 100%)", color: accent, border: `1px solid ${accent}55` }
+ ? { background: accent, color: "var(--la-white)", border: `1px solid ${accent}` }
+ : { background: "var(--la-white)", color: accent, border: `1px solid var(--la-field-line)` }
  }
  >
  {isActive ? <Check size={9} /> : <UserPlus size={9} />}
@@ -295,14 +294,14 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  {/* Credit usage */}
  <div
  className="flex items-center gap-2 px-2.5 py-1.5 rounded-full"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 90%)" }}
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  title="Credit usage"
  >
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
  <defs>
  <linearGradient id="credit-link-grad" x1="0" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
- <stop offset="0" stopColor="#9747FF" />
- <stop offset="1" stopColor="#115697" />
+ <stop offset="0" style={{ stopColor: "var(--la-accent)" }} />
+ <stop offset="1" style={{ stopColor: "var(--la-accent)" }} />
  </linearGradient>
  </defs>
  <path
@@ -313,20 +312,20 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  strokeLinejoin="round"
  />
  </svg>
- <div className="relative w-16 h-1.5 rounded-full overflow-hidden" style={{ background: "hsl(220 20% 92%)" }}>
+ <div className="relative w-16 h-1.5 rounded-full overflow-hidden" style={{ background: "var(--la-pill)" }}>
  <div
  className="absolute inset-y-0 left-0 rounded-full"
  style={{
  width: "20%",
- background: "linear-gradient(90deg,#9747FF,#115697)",
+ background: "var(--la-accent)",
  }}
  />
  </div>
  <span
- className="text-[12px] font-bold tabular-nums"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'Share Tech Mono', monospace" }}
+ className="text-[12px] font-medium tabular-nums"
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
- 10<span style={{ color: "hsl(222 15% 55%)" }}>/50</span>
+ 10<span style={{ color: "var(--la-text-2)" }}>/50</span>
  </span>
  </div>
  </div>
@@ -375,6 +374,7 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement }: EngagementWo
  </div>
  </div>
  </div>
+ </MotionConfig>
  );
 };
 

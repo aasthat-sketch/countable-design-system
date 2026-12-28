@@ -6,7 +6,7 @@ import EditMenuDropdown from "./EditMenuDropdown";
 import TellLukaVoiceOverlay from "./TellLukaVoiceOverlay";
 
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 interface Row {
  question: string;
@@ -110,8 +110,8 @@ const ChecklistPreviewPanel = ({ title, onClose }: Props) => {
  }}
  className="shrink-0 h-full flex flex-col overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- borderLeft: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-white)",
+ borderLeft: "1px solid var(--la-line)",
  maxWidth: 640,
  contain: "layout paint size",
  willChange: "width",
@@ -124,19 +124,19 @@ const ChecklistPreviewPanel = ({ title, onClose }: Props) => {
  {/* Header */}
  <div
  className="shrink-0 flex items-center gap-3 px-5 py-4"
- style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderBottom: "1px solid var(--la-line)" }}
  >
  <button
  type="button"
  onClick={onClose}
  title="Close preview & open Engagement File Progress"
  aria-label="Close preview and open Engagement File Progress"
- className="w-8 h-8 rounded-[10px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(265_75%_55%)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
- style={{ border: "1px solid hsl(220 20% 88%)", color: "hsl(222 25% 30%)" }}
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
+ style={{ border: "1px solid var(--la-line)", color: "var(--la-text-2)" }}
  ></button>
  <h2
- className="flex-1 min-w-0 truncate text-[16px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="flex-1 min-w-0 truncate text-[16px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {title}
  </h2>
@@ -144,15 +144,15 @@ const ChecklistPreviewPanel = ({ title, onClose }: Props) => {
  <button
  type="button"
  disabled
- className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold cursor-not-allowed"
+ className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] font-medium cursor-not-allowed"
  style={{
- background: "hsl(220 20% 95%)",
- border: "1px solid hsl(220 20% 86%)",
- color: "hsl(222 15% 55%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
  }}
  >
- <Check size={13} strokeWidth={2.4} />
+ <Check size={13} strokeWidth={1.5} />
  Accept
  </button>
  </div>
@@ -162,7 +162,7 @@ const ChecklistPreviewPanel = ({ title, onClose }: Props) => {
  <div key={reloadKey} className="flex-1 overflow-y-auto px-5 py-4">
  <div
  className="rounded-[12px] overflow-hidden"
- style={{ border: "1px solid hsl(220 20% 90%)" }}
+ style={{ border: "1px solid var(--la-line)" }}
  >
  {sections.map((sec, si) => (
  <div key={si}>
@@ -170,19 +170,19 @@ const ChecklistPreviewPanel = ({ title, onClose }: Props) => {
  <div
  className="flex items-center gap-2.5 px-4 py-3"
  style={{
- background: "hsl(220 25% 97%)",
- borderBottom: "1px solid hsl(220 20% 90%)",
- borderTop: si > 0 ? "1px solid hsl(220 20% 90%)" : undefined,
+ background: "var(--la-rail-bg)",
+ borderBottom: "1px solid var(--la-line)",
+ borderTop: si > 0 ? "1px solid var(--la-line)" : undefined,
  }}
  >
  <input
  type="checkbox"
  className="w-3.5 h-3.5 rounded"
- style={{ accentColor: "hsl(265 75% 55%)" }}
+ style={{ accentColor: "var(--la-accent)" }}
  />
  <span
- className="text-[13.5px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[13.5px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {sec.title}
  </span>
@@ -198,29 +198,29 @@ const ChecklistPreviewPanel = ({ title, onClose }: Props) => {
  borderBottom:
  ri === sec.rows.length - 1 && si === sections.length - 1
  ? "none"
- : "1px solid hsl(220 20% 92%)",
+ : "1px solid var(--la-line)",
  }}
  >
  <input
  type="checkbox"
  className="w-3.5 h-3.5 rounded mt-1"
- style={{ accentColor: "hsl(265 75% 55%)" }}
+ style={{ accentColor: "var(--la-accent)" }}
  />
  <span
  className="text-[12.5px] leading-relaxed"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {r.question}
  </span>
  <span
- className="text-[12.5px] font-semibold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[12.5px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {r.answer}
  </span>
  <span
- className="text-[12.5px] italic"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[12.5px]"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {r.explanation}
  </span>
