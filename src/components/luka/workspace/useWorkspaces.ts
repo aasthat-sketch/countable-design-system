@@ -3,6 +3,7 @@ import { loadClients } from "@/data/clientsData";
 import { getClientSourceIntegration } from "@/lib/clientSource";
 import { findEngagement } from "@/lib/engagementClient";
 import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJson";
+import { XERO_RESET_REQUESTED } from "@/lib/xeroPermissions";
 import { loadEngagements } from "@/store/engagementsStore";
 
 /** The engagement a workspace automates. */
@@ -10,6 +11,11 @@ export interface WorkspaceEngagement {
   name: string;
   code: string;
   source?: "quickbooks" | "xero";
+}
+
+/** One the "Add Engagement to Workspace" dialog lists. */
+export interface WorkspaceOption extends WorkspaceEngagement {
+  status: "New" | "In Progress";
 }
 
 interface WorkspaceLists {
@@ -22,7 +28,7 @@ const STORAGE_KEY = "luka-workspaces";
 // Demo data only: the workspaces listed before the user opens any
 const DEMO_PINNED = ["AUD-NPM-Dec312025"];
 const DEMO_RECENTS = [
-  "AUD-US-Dec312024", "REV-HFL-Dec312024", "COM-QB-Dec312025", "COM-XV-Jun302025", "COM-CSV-Dec312024", "AUD-SL-Mar312024",
+  "AUD-US-Dec312024", "REV-HFL-Dec312024", "COM-QB-Dec312025", "COM-XV-Jun302025", "COM-CSV-Dec312024",
   "COM-CON-Dec312024", "COM-CHE-Dec252024", "AUD-PIN-Dec312025", "AUD-S41-Mar312025", "COM-GIG-Apr302026", "COM-OTH-Dec312024",
 ];
 
@@ -48,13 +54,21 @@ function loadWorkspaces(): WorkspaceLists {
   return { pinned: fromCodes(DEMO_PINNED), recents: fromCodes(DEMO_RECENTS) };
 }
 
-/** Engagements that can be added to a workspace: those of clients connected to Xero or QuickBooks. */
-export function sourceConnectedEngagements(): WorkspaceEngagement[] {
-  const byCode = new Map<string, WorkspaceEngagement>();
-  const add = (code: string, name: string) => { if (!byCode.has(code)) byCode.set(code, toWorkspace(code, name)); };
-  loadEngagements().forEach(e => add(e.id, e.client));
-  loadClients().forEach(c => { if (c.status !== "Archived") c.engagements?.forEach(e => add(e.id, c.entityName)); });
-  return [...byCode.values()].filter(w => w.source);
+/** Demo: ?xero-reset takes this one out again, so adding it with an outdated Xero connection can be shown more than once. */
+const RESET_WORKSPACE = "AUD-SL-Mar312024";
+if (XERO_RESET_REQUESTED) {
+  const { pinned, recents } = loadWorkspaces();
+  const others = (list: WorkspaceEngagement[]) => list.filter(w => w.code !== RESET_WORKSPACE);
+  writeJsonToLocalStorage(STORAGE_KEY, { pinned: others(pinned), recents: others(recents) });
+}
+
+/** Engagements that can be added to a workspace: the open ones. Completed and archived files have nothing to automate. */
+export function loadWorkspaceOptions(): WorkspaceOption[] {
+  const byCode = new Map<string, WorkspaceEngagement & { status: string }>();
+  const add = (code: string, name: string, status: string) => { if (!byCode.has(code)) byCode.set(code, { ...toWorkspace(code, name), status }); };
+  loadEngagements().forEach(e => add(e.id, e.client, e.status));
+  loadClients().forEach(c => { if (c.status !== "Archived") c.engagements?.forEach(e => add(e.id, c.entityName, e.status)); });
+  return [...byCode.values()].filter((w): w is WorkspaceOption => w.status === "New" || w.status === "In Progress");
 }
 
 /** The pinned and recent workspaces in Luka's left panel, kept between visits. */

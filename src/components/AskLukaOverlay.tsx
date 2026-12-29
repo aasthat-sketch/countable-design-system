@@ -192,7 +192,6 @@ interface AskLukaOverlayProps {
  engagementOverviewMode?: boolean;
  onStartSectionBySection?: () => void;
  initialTab?: "threads" | "workspace";
- initialWorkspaceEngagement?: WorkspaceEngagement;
  pap501Mode?: boolean;
  pap501IsRegenerate?: boolean;
  pap501Sources?: string[];
@@ -1709,7 +1708,6 @@ export function AskLukaOverlay({
  engagementOverviewMode,
  onStartSectionBySection,
  initialTab,
- initialWorkspaceEngagement,
  pap501Mode,
  pap501IsRegenerate,
  pap501Sources,
@@ -1797,7 +1795,14 @@ export function AskLukaOverlay({
  const openWorkspace = useCallback((workspace: WorkspaceEngagement) => {
  setWorkspaceEngagement(workspace);
  listWorkspace(workspace);
- }, [listWorkspace]);
+ // Beside the page there isn't room for both the lists and the workspace
+ if (!isFullscreen) setThreadsSidebarCollapsed(!readRailPinned());
+ }, [listWorkspace, isFullscreen]);
+ /** Where Workspaces always starts, whatever page or engagement Luka was opened from: nothing chosen, the lists in view. */
+ const showWorkspacesHome = useCallback(() => {
+ setWorkspaceEngagement(null);
+ setThreadsSidebarCollapsed(false);
+ }, []);
  const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
  const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
  const demoFinishStarted = useRef(false);
@@ -1953,13 +1958,9 @@ export function AskLukaOverlay({
  useEffect(() => {
  if (!open) return;
  if (initialTab === "workspace") {
+ showWorkspacesHome();
  setActiveTab("workspace");
  setIsFullscreen(true);
- setThreadsSidebarCollapsed(true);
- if (initialWorkspaceEngagement) {
- // Opening Luka also selects the page's engagement, which mustn't take the card away
- visitWorkspace(initialWorkspaceEngagement, null);
- }
  } else if (!isLukaStandalone()) { // the popped-out window restores its own mode
  setActiveTab("threads");
  // Every open starts at the default size: Side (50%) unless Settings → Default size says Full.
@@ -2154,6 +2155,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  useEffect(() => {
  return subscribeLukaConfig((config) => {
  if (!config) return;
+ if (config.tab === "workspace") showWorkspacesHome();
  if (config.tab) setActiveTab(config.tab);
  if (config.flow !== "pbc-request") {
  setActiveFlow(null);
@@ -2708,6 +2710,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!last) {
  // Nothing remembered yet: open in the Settings defaults
  const prefs = getLukaPrefs();
+ if (prefs.mode === "workspace") showWorkspacesHome();
  setActiveTab(prefs.mode);
  setIsFullscreen(prefs.size === "full");
  return;
@@ -2729,6 +2732,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (!open || !prefsPending.current || standalone) return;
  prefsPending.current = false;
  const prefs = getLukaPrefs();
+ if (prefs.mode === "workspace") showWorkspacesHome();
  setActiveTab(prefs.mode);
  setIsFullscreen(prefs.mode === "workspace" || prefs.size === "full");
  // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -3882,7 +3886,11 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  );
  };
  const switchTab = (id: "threads" | "workspace") => {
- if (id !== activeTab) leaveXeroGate();
+ if (id !== activeTab) {
+ leaveXeroGate();
+ if (id === "workspace") showWorkspacesHome();
+ else setThreadsSidebarCollapsed(!readRailPinned());
+ }
  // Luka keeps its size, so the header stays where it is
  setActiveTab(id);
  };
@@ -4000,7 +4008,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) chooseEngagement(e); return; }
  setSelectedEngagement({ client: it.title, id: "", yearEnd: "", status: "Client" });
  };
- const newWorkspace = () => { leaveXeroGate(); setRailPeek(false); switchTab("workspace"); setWorkspaceEngagement(null); setShowAddEngagementModal(true); };
+ const newWorkspace = () => { leaveXeroGate(); setRailPeek(false); switchTab("workspace"); showWorkspacesHome(); };
  const runSearchAction = (a: LukaSearchAction) => {
  if (a.id === "new-thread") { switchTab("threads"); handleNewThread(); return; }
  newWorkspace();
@@ -4360,7 +4368,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  panelOpen={!threadsSidebarCollapsed}
  onClosePanel={unpinRail}
  engagement={chosen}
- choose={isWorkspace ? { onClick: () => setShowAddEngagementModal(true), open: showAddEngagementModal } : pick.client}
+ choose={isWorkspace ? undefined : pick.client}
  onClient={isWorkspace ? undefined : pick.client}
  onEngagement={isWorkspace ? undefined : pick.engagement}
  onReauthorize={askToReauthorize}
@@ -6198,6 +6206,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </div>
  <AddEngagementModal
  open={showAddEngagementModal}
+ addedCodes={[...workspaces.pinned, ...workspaces.recents].map((w) => w.code)}
  onClose={() => setShowAddEngagementModal(false)}
  onSelect={(eng) => {
  openWorkspace(eng);

@@ -3245,7 +3245,7 @@
 }
 
 /* Empty state */
-.luka-alive .la-ws-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--la-card-radius); background: var(--la-accent); color: var(--la-white); }
+.luka-alive .la-ws-mark { display: grid; place-items: center; width: 48px; height: 48px; border-radius: var(--la-card-radius); background: hsl(var(--countable-navy)); color: var(--la-white); }
 .luka-alive .la-ws-step {
   display: inline-flex; align-items: center; height: 26px; padding: 0 12px; border-radius: 999px; white-space: nowrap;
   border: 1px solid var(--la-border-accent); background: var(--la-white); color: var(--la-accent); font-size: 12px; font-weight: 500;

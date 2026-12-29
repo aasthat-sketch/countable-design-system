@@ -29,6 +29,9 @@ export const XERO_PERMISSION_GROUPS = [
 
 const normalize = (name: string) => (name || "").trim().toLowerCase();
 
+/** The page was opened with ?xero-reset. Read on load, before a route redirect can drop the query string. */
+export const XERO_RESET_REQUESTED = new URLSearchParams(window.location.search).has(RESET_PARAM);
+
 let resetDone = false;
 
 /** Same client under a shorter or longer name: "Harbor Freight Logistics LLC" is "Harbor Freight Logistics" in clientsData. */
@@ -36,14 +39,14 @@ const sameClient = (a: string, b: string) => a.includes(b) || b.includes(a);
 
 /** Demo reset: ?xero-reset puts the demo clients back once per page load, so later approvals stick. Other clients keep theirs. */
 function resetIfRequested() {
-  if (resetDone || !new URLSearchParams(window.location.search).has(RESET_PARAM)) return;
+  if (resetDone || !XERO_RESET_REQUESTED) return;
   resetDone = true;
   RESET_CLIENTS.forEach(resetClientConnection);
   const kept = Object.entries(readUpdatedClients()).filter(([name]) => !RESET_CLIENTS.some(client => sameClient(name, normalize(client))));
   writeJsonToLocalStorage(STORAGE_KEY, Object.fromEntries(kept));
 }
 
-// Also run on load, before a route redirect can drop the query string.
+// Also run on load, so whatever reads the connections first finds them reset.
 resetIfRequested();
 
 /** Client name -> ISO time its permissions were updated ("" = updated before times were recorded). */

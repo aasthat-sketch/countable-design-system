@@ -10,7 +10,7 @@ const MODES = [
   { id: "threads", label: "Threads", icon: MessagesSquare },
   { id: "workspace", label: "Workspaces", icon: Zap },
 ] as const;
-const NEW_LABEL: Record<LukaMode, string> = { threads: "New thread", workspace: "New workspace" };
+const NEW_LABEL: Record<LukaMode, string> = { threads: "New thread", workspace: "New Workspace" };
 
 interface ModeProps {
   mode: LukaMode;
@@ -95,14 +95,20 @@ export function LukaPanelTop({ where, mode, onMode, onNew, searchKey, onSearch, 
     <div className={"la-ptop la-rail-top"}>
       <div className="la-ptop-row">
         {switchOverride ?? <ModeSwitch mode={mode} onMode={onMode} />}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button type="button" variant="default" size="sm" className="la-new-c la-new-i" aria-label={newLabel} onClick={onNew}>
-              <Plus strokeWidth={1.5} aria-hidden="true" />
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent side="bottom" align="end" sideOffset={6} className="la-tooltip"><p>{newLabel}</p></TooltipContent>
-        </Tooltip>
+        {mode === "workspace" ? (
+          <Button type="button" variant="default" size="sm" className="la-new-c" onClick={onNew}>
+            <Plus strokeWidth={1.5} aria-hidden="true" />{newLabel}
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button type="button" variant="default" size="sm" className="la-new-c la-new-i" aria-label={newLabel} onClick={onNew}>
+                <Plus strokeWidth={1.5} aria-hidden="true" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" align="end" sideOffset={6} className="la-tooltip"><p>{newLabel}</p></TooltipContent>
+          </Tooltip>
+        )}
       </div>
       {filter ? (
         <LukaPanelSearch {...filter} />

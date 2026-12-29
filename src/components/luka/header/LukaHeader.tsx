@@ -35,8 +35,8 @@ interface LukaHeaderProps {
   panelOpen: boolean;
   onClosePanel: () => void;
   engagement: LukaHeaderEngagement | null;
-  /** Opens the engagement choice while nothing is selected */
-  choose: ChipAction;
+  /** Opens the engagement choice while nothing is selected; leave out for no chip */
+  choose?: ChipAction;
   /** Clicking a selected chip; leave out for chips that only show the engagement */
   onClient?: ChipAction;
   onEngagement?: ChipAction;
@@ -209,7 +209,7 @@ export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, 
             <Chip className="is-client" icon={<FileText size={14} strokeWidth={1.5} aria-hidden="true" />} name="Client" text={engagement.client} tip={engagement.client} action={onClient} />
             <Chip className="is-id" icon={<Inbox size={14} strokeWidth={1.5} aria-hidden="true" />} name="Engagement" text={engagement.id || "No engagement"} tip={[engagement.client, engagement.detail].filter(Boolean).join(" · ")} action={onEngagement} />
           </>
-        ) : (
+        ) : choose && (
           <Chip className="is-id" icon={<Inbox size={14} strokeWidth={1.5} aria-hidden="true" />} text="Choose engagement" action={choose} />
         )}
         {picker}

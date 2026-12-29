@@ -6,15 +6,14 @@ import { useEngagements } from "@/store/EngagementsContext";
 import { getEngagementMeta, type EngagementRecord } from "@/store/engagementsStore";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Layout } from "@/components/Layout";
+import { DataSourceBadge, StatusBadge } from "@/components/EngagementBadges";
 import { StyledCard } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
-import { accountingProviders } from "@/lib/accountingProviders";
 import { getClientSourceIntegration, getEngagementSourceIntegration, sourceLabel, type ClientSourceIntegration } from "@/lib/clientSource";
 import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
@@ -58,13 +57,6 @@ const STATUSES = ["In Progress", "Completed", "New", "Archived"];
 
 const PAGE_SIZES = [10, 25, 50];
 
-const STATUS_BADGES: Record<string, { variant: BadgeProps["variant"]; className?: string }> = {
- New: { variant: "new" },
- "In Progress": { variant: "inProgress" },
- Completed: { variant: "completed", className: "border-slate-400 bg-slate-100 text-slate-700" },
- Archived: { variant: "archived", className: "border-dashed border-slate-400 bg-white text-slate-500" },
-};
-
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "Partial Year" when the engagement was saved with a partial period, or with dates covering less than a year. */
@@ -85,30 +77,6 @@ function getDataSource(engagement: EngagementRecord): { provider: ClientSourceIn
  const provider = hasSaved ? saved : getClientSourceIntegration(client);
  return { provider, broken: provider === "xero" && getXeroConnectionState(client) === "broken" };
 }
-
-const StatusBadge = ({ status }: { status: string }) => {
- const { variant, className } = STATUS_BADGES[status] ?? { variant: "notStarted" };
- return <Badge variant={variant} className={cn("py-0.5 leading-4", className)}>{status}</Badge>;
-};
-
-const DataSourceBadge = ({ provider, broken }: { provider: ClientSourceIntegration; broken: boolean }) => (
- <span
- title={broken ? "Connection broken" : undefined}
- className={cn("inline-flex h-8 w-[100px] items-center justify-center gap-1.5 rounded-[10px] border bg-card align-middle", provider === "quickbooks" && "dark:bg-[hsl(var(--m3-inverse-surface))]", broken ? "border-destructive" : "border-border")}
- >
- {provider === "quickbooks" ? (
- <img src={accountingProviders.quickbooks.badgeLogo} alt="QuickBooks" className="h-[18px]" />
- ) : provider ? (
- <>
- <img src={accountingProviders[provider].logo} alt="" className="h-5 w-5 object-contain" />
- <span className="text-xs font-semibold text-foreground">{sourceLabel(provider)}</span>
- </>
- ) : (
- <span className="text-foreground">CSV</span>
- )}
- {broken && <span className="sr-only">(connection broken)</span>}
- </span>
-);
 
 const RowAction = ({ label, ariaLabel, onClick, className, children }: { label: string; ariaLabel: string; onClick: () => void; className?: string; children: React.ReactNode }) => (
  <Tooltip>

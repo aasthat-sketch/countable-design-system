@@ -1241,7 +1241,6 @@ export default function EngagementDetail() {
  const [lukaOpen, setLukaOpen] = useState(false);
  const [notePanel, setNotePanel] = useState<{ noteId: string; noteName: string } | null>(null);
  const [lukaInitialTab, setLukaInitialTab] = useState<"threads" | "workspace">("threads");
- const [lukaInitialWorkspaceEngagement, setLukaInitialWorkspaceEngagement] = useState<{ name: string; code: string; source?: "quickbooks" | "xero" } | undefined>(undefined);
  const [lukaEngagementOverviewMode, setLukaEngagementOverviewMode] = useState(false);
  const [hasUsedLuka, setHasUsedLuka] = useState(() =>
  !!localStorage.getItem(`luka-used-${engagementId}`)
@@ -3745,7 +3744,7 @@ export default function EngagementDetail() {
  onOpenChange={(o) => {
  setLukaOpen(o);
  if (!o) {
- setLukaAutoFillConfig(null); setLukaFillSummary(null); setLukaAllTemplateSummary(null); setLukaAutoFillProgress(null); setLukaEngagementOverviewMode(false); setLukaInitialTab("threads"); setLukaInitialWorkspaceEngagement(undefined); setLukaPap501Config(null); setLukaQuery(""); setLukaInitialAiMessage(""); setLukaInitialAiMessagePrompts([]);
+ setLukaAutoFillConfig(null); setLukaFillSummary(null); setLukaAllTemplateSummary(null); setLukaAutoFillProgress(null); setLukaEngagementOverviewMode(false); setLukaInitialTab("threads"); setLukaPap501Config(null); setLukaQuery(""); setLukaInitialAiMessage(""); setLukaInitialAiMessagePrompts([]);
  }
  }}
  initialQuery={lukaQuery}
@@ -3792,7 +3791,6 @@ export default function EngagementDetail() {
  }}
  onStartSectionBySection={() => { setLukaOpen(false); navigate(`/engagements/${engagementId}/checklist/aud-form-410`); }}
  initialTab={lukaInitialTab}
- initialWorkspaceEngagement={lukaInitialWorkspaceEngagement}
  currentEngagementId={engagementId}
  currentChecklistKey={checklistKey}
  />
