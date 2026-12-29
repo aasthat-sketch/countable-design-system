@@ -1,7 +1,6 @@
-import { getClientSourceIntegration, isClientSourceBroken } from "@/lib/clientSource";
+import { getClientSourceIntegration, isClientSourceBroken, resetClientConnection } from "@/lib/clientSource";
 import {
   readJsonFromLocalStorage,
-  removeLocalStorageKey,
   writeJsonToLocalStorage,
 } from "@/lib/safeJson";
 
@@ -13,6 +12,8 @@ import {
 
 const STORAGE_KEY = "xero-permissions-updated";
 const RESET_PARAM = "xero-reset";
+/** Demo clients ?xero-reset puts back: the first two are outdated, the last one is broken. */
+const RESET_CLIENTS = ["CR tickets", "Shipping Line Inc.", "Xero Vizhen"];
 
 /** none = not connected to Xero; outdated = connected without the new permissions; broken = has to be authorized again. */
 export type XeroConnectionState = "none" | "connected" | "outdated" | "broken";
@@ -30,11 +31,16 @@ const normalize = (name: string) => (name || "").trim().toLowerCase();
 
 let resetDone = false;
 
-/** Demo reset: ?xero-reset clears the list once per page load, so later approvals stick. */
+/** Same client under a shorter or longer name: "Harbor Freight Logistics LLC" is "Harbor Freight Logistics" in clientsData. */
+const sameClient = (a: string, b: string) => a.includes(b) || b.includes(a);
+
+/** Demo reset: ?xero-reset puts the demo clients back once per page load, so later approvals stick. Other clients keep theirs. */
 function resetIfRequested() {
   if (resetDone || !new URLSearchParams(window.location.search).has(RESET_PARAM)) return;
   resetDone = true;
-  removeLocalStorageKey(STORAGE_KEY);
+  RESET_CLIENTS.forEach(resetClientConnection);
+  const kept = Object.entries(readUpdatedClients()).filter(([name]) => !RESET_CLIENTS.some(client => sameClient(name, normalize(client))));
+  writeJsonToLocalStorage(STORAGE_KEY, Object.fromEntries(kept));
 }
 
 // Also run on load, before a route redirect can drop the query string.
@@ -61,8 +67,7 @@ function findUpdatedAt(clientName: string): string | undefined {
   if (!given) return undefined;
   const updated = readUpdatedClients();
   if (given in updated) return updated[given];
-  // Partial match: Trial Balance uses "Harbor Freight Logistics LLC", clientsData "Harbor Freight Logistics".
-  return Object.entries(updated).find(([name]) => name.includes(given) || given.includes(name))?.[1];
+  return Object.entries(updated).find(([name]) => sameClient(name, given))?.[1];
 }
 
 /** True when the client is connected to Xero but hasn't approved the new permissions yet. */

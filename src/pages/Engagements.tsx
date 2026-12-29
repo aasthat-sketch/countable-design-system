@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Search, Pencil, Trash2, Download, Plus, Briefcase, Loader, CheckCircle2, Archive, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, ListFilter, Pencil, Trash2, Download, Plus, Briefcase, Loader, CheckCircle2, Archive, ArrowUpDown, ArrowUp, ArrowDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEngagements } from "@/store/EngagementsContext";
 import { getEngagementMeta, type EngagementRecord } from "@/store/engagementsStore";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Layout } from "@/components/Layout";
 import { StyledCard } from "@/components/ui/card";
@@ -14,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { accountingProviders } from "@/lib/accountingProviders";
 import { getClientSourceIntegration, getEngagementSourceIntegration, sourceLabel, type ClientSourceIntegration } from "@/lib/clientSource";
+import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import { cn } from "@/lib/utils";
 import { SHOW_REGION_LABELS, SHOW_MULTI_OFFICE, activeFirmIdOrMain } from "@/lib/featureFlags";
@@ -48,15 +51,18 @@ function getActiveFirm() {
 // The pre-loaded demo engagement can't be deleted
 const DEMO_ENGAGEMENT_ID = "AUD-NPM-Dec312025";
 
-const STATUS_FILTERS = ["All Engagements", "New", "In Progress", "Completed", "Archived"];
+const OWNER_FILTERS = ["All Engagements", "Created by me"];
+
+// In the platform's order
+const STATUSES = ["In Progress", "Completed", "New", "Archived"];
 
 const PAGE_SIZES = [10, 25, 50];
 
-const STATUS_VARIANTS: Record<string, BadgeProps["variant"]> = {
- New: "new",
- "In Progress": "inProgress",
- Completed: "completed",
- Archived: "archived",
+const STATUS_BADGES: Record<string, { variant: BadgeProps["variant"]; className?: string }> = {
+ New: { variant: "new" },
+ "In Progress": { variant: "inProgress" },
+ Completed: { variant: "completed", className: "border-slate-400 bg-slate-100 text-slate-700" },
+ Archived: { variant: "archived", className: "border-dashed border-slate-400 bg-white text-slate-500" },
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -79,6 +85,11 @@ function getDataSource(engagement: EngagementRecord): { provider: ClientSourceIn
  const provider = hasSaved ? saved : getClientSourceIntegration(client);
  return { provider, broken: provider === "xero" && getXeroConnectionState(client) === "broken" };
 }
+
+const StatusBadge = ({ status }: { status: string }) => {
+ const { variant, className } = STATUS_BADGES[status] ?? { variant: "notStarted" };
+ return <Badge variant={variant} className={cn("py-0.5 leading-4", className)}>{status}</Badge>;
+};
 
 const DataSourceBadge = ({ provider, broken }: { provider: ClientSourceIntegration; broken: boolean }) => (
  <span
@@ -108,6 +119,32 @@ const RowAction = ({ label, ariaLabel, onClick, className, children }: { label: 
  </TooltipTrigger>
  <TooltipContent>{label}</TooltipContent>
  </Tooltip>
+);
+
+/** The Status column's filter: nothing checked shows every status. */
+const StatusFilter = ({ selected, onChange }: { selected: string[]; onChange: (statuses: string[]) => void }) => (
+ <Popover>
+ <PopoverTrigger asChild>
+ <button
+ type="button"
+ aria-label={selected.length ? `Filter by status, ${selected.length} selected` : "Filter by status"}
+ className={cn("inline-flex h-6 w-6 shrink-0 items-center justify-center rounded transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring", selected.length ? "bg-primary text-primary-foreground hover:bg-primary/90" : "text-muted-foreground")}
+ >
+ <ListFilter className="h-3.5 w-3.5" aria-hidden="true" />
+ </button>
+ </PopoverTrigger>
+ <PopoverContent align="start" className="w-auto min-w-[150px] p-3" aria-label="Filter by status">
+ <div className="flex justify-end">
+ <Button variant="link" className="h-6 px-1 text-xs disabled:text-muted-foreground" disabled={selected.length === 0} onClick={() => onChange([])}>Clear All</Button>
+ </div>
+ {STATUSES.map(status => (
+ <label key={status} className="flex cursor-pointer items-center gap-2.5 px-1 py-1.5 text-[0.875rem] font-medium text-foreground">
+ <Checkbox checked={selected.includes(status)} onCheckedChange={checked => onChange(checked ? [...selected, status] : selected.filter(s => s !== status))} />
+ {status}
+ </label>
+ ))}
+ </PopoverContent>
+ </Popover>
 );
 
 type EngagementRow = EngagementRecord & { periodType: string; dataSource: ReturnType<typeof getDataSource> };
@@ -150,7 +187,8 @@ export default function Engagements() {
  const { engagements, deleteEngagement } = useEngagements();
  useSourceConnectionUpdates();
  const [searchQuery, setSearchQuery] = useState("");
- const [statusFilter, setStatusFilter] = useState(STATUS_FILTERS[0]);
+ const [ownerFilter, setOwnerFilter] = useState(OWNER_FILTERS[0]);
+ const [statuses, setStatuses] = useState<string[]>([]);
  const [sort, setSort] = useState<{ id: string; descending: boolean } | null>(null);
  const [page, setPage] = useState(1);
  const [pageSize, setPageSize] = useState(25);
@@ -172,7 +210,8 @@ export default function Engagements() {
 
  const query = searchQuery.trim().toLowerCase();
  const rows: EngagementRow[] = firmEngagements
- .filter(e => statusFilter === STATUS_FILTERS[0] || e.status === statusFilter)
+ .filter(e => ownerFilter === OWNER_FILTERS[0] || e.createdBy === DEMO_USER_INITIALS)
+ .filter(e => statuses.length === 0 || statuses.includes(e.status))
  .filter(e => e.client?.toLowerCase().includes(query) || e.id?.toLowerCase().includes(query))
  .map(e => ({ ...e, periodType: getPeriodType(e.id), dataSource: getDataSource(e) }));
 
@@ -233,12 +272,12 @@ export default function Engagements() {
 
  {/* Filter, Search, Export and Create Row */}
  <div className="my-7 flex flex-shrink-0 items-center justify-between gap-3 px-1">
- <Select value={statusFilter} onValueChange={value => { setStatusFilter(value); setPage(1); }}>
- <SelectTrigger className="w-[220px]" aria-label="Filter by status">
+ <Select value={ownerFilter} onValueChange={value => { setOwnerFilter(value); setPage(1); }}>
+ <SelectTrigger className="w-[220px]" aria-label="Show engagements">
  <SelectValue />
  </SelectTrigger>
  <SelectContent>
- {STATUS_FILTERS.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+ {OWNER_FILTERS.map(option => <SelectItem key={option} value={option}>{option}</SelectItem>)}
  </SelectContent>
  </Select>
  <div className="flex items-center gap-3">
@@ -269,10 +308,14 @@ export default function Engagements() {
  const SortIcon = !active ? ArrowUpDown : sort.descending ? ArrowDown : ArrowUp;
  return (
  <th key={col.id} style={{ width: col.width }} aria-sort={active ? (sort.descending ? "descending" : "ascending") : "none"} className={cn(headClasses, col.id === "yearEnd" ? "pr-1" : "pr-3", index === 0 && "pl-6 2xl:pl-10")}>
+ <span className="inline-flex items-center gap-1.5 align-middle">
  <button type="button" onClick={() => toggleSort(col.id)} className="inline-flex items-center gap-1.5 rounded font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
  {col.label}
- <SortIcon className={cn("h-3 w-3 shrink-0", active ? "text-foreground" : "text-muted-foreground")} aria-hidden="true" />
+ {/* Status has its filter in place of the idle sort icon */}
+ {(active || col.id !== "status") && <SortIcon className={cn("h-3 w-3 shrink-0", active ? "text-foreground" : "text-muted-foreground")} aria-hidden="true" />}
  </button>
+ {col.id === "status" && <StatusFilter selected={statuses} onChange={next => { setStatuses(next); setPage(1); }} />}
+ </span>
  </th>
  );
  })}
@@ -299,7 +342,7 @@ export default function Engagements() {
  <td className={cellClasses}>{row.yearEnd}</td>
  <td className={cellClasses}>{row.periodType}</td>
  <td className={cellClasses}><DataSourceBadge {...row.dataSource} /></td>
- <td className={cellClasses}><Badge variant={STATUS_VARIANTS[row.status] ?? "notStarted"} className="py-0.5 leading-4">{row.status}</Badge></td>
+ <td className={cellClasses}><StatusBadge status={row.status} /></td>
  <td className={cellClasses}>{row.dateCreated}</td>
  <td className={cn(cellClasses, "pr-4")}>
  <div className="flex items-center justify-end gap-2">

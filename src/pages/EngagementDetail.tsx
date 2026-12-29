@@ -76,7 +76,8 @@ import { Audit666Worksheet } from "@/components/Audit666Worksheet";
 import { Audit670Worksheet } from "@/components/Audit670Worksheet";
 import { Audit680Worksheet } from "@/components/Audit680Worksheet";
 import { ConnectorsModal, CONNECTORS_BY_ID } from "@/components/ConnectorsModal";
-import { getEngagementMeta } from "@/store/engagementsStore";
+import { getEngagementMeta, loadEngagements } from "@/store/engagementsStore";
+import { findEngagement } from "@/lib/engagementClient";
 import FSPageViewer, { FSPageType } from "@/components/FSPageViewer";
 import FSSettingsPanel from "@/components/luka/workspace/FSSettingsPanel";
 import LayoutSettingsPanel from "@/components/luka/workspace/LayoutSettingsPanel";
@@ -1484,8 +1485,10 @@ export default function EngagementDetail() {
  const clientResponses = useClientResponses(checklist, checklistAssignments.assignments);
  const engagement = engagementId ? engagementsData[engagementId] : null;
  const displayId = engagementId || "Unknown";
- const clientName = engagement?.client || "Unknown Client";
- const status = engagement?.status || "In Progress";
+ // Most engagements aren't in this page's sample data
+ const savedEngagement = useMemo(() => findEngagement(engagementId, loadEngagements()), [engagementId]);
+ const clientName = engagement?.client || savedEngagement?.client || "Unknown Client";
+ const status = savedEngagement?.status || engagement?.status || "In Progress";
 
  // Get unique clients and current client's engagements
  const uniqueClients = useMemo(() => getUniqueClients(), []);

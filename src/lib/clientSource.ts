@@ -357,6 +357,15 @@ export function getSourceVerification(clientName: string): SourceVerification | 
 export const setSourceVerification = (clientName: string, verification: SourceVerification | "pending", entityName?: string) =>
   updateConnection(clientName, { verification, ...(entityName && { entityName }) });
 
+/** Demo: forget what the user changed about this client's connection, so it is back to the demo data's. */
+export function resetClientConnection(clientName: string) {
+  const overrides = readOverrides();
+  const saved = clientKeys(clientName).filter(key => key in overrides);
+  if (saved.length === 0) return;
+  for (const key of saved) delete overrides[key];
+  localStorage.setItem(CONN_OVERRIDE_KEY, JSON.stringify(overrides));
+}
+
 /** Mark the client explicitly disconnected; never disconnects a real accounting service. */
 export function disconnectClientSource(clientName: string, _engagementId?: string) {
   const overrides = readOverrides();

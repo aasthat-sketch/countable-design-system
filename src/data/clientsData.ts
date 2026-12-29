@@ -76,7 +76,7 @@ export const clientsData: Client[] = [
   groupName: 'Northline Holdings',
   industryType: 'Manufacturing',
   engagements: [
-   { id: 'AUD-NPM-Dec312025', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2025', status: 'In Progress', hasRF: false, dateCreated: 'Jul 27, 2026 09:00 AM' },
+   { id: 'AUD-NPM-Dec312025', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2025', status: 'In Progress', hasRF: false, dateCreated: 'Dec 17, 2026 09:00 AM' },
   ],
  },
  {
@@ -99,9 +99,10 @@ export const clientsData: Client[] = [
   groupName: 'Northline Holdings',
   industryType: 'Entertainment',
   engagements: [
-   { id: 'AUD-CRT-Dec312024', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2024', status: 'In Progress', dateCreated: 'Jan 15, 2025 09:00 AM' },
-   { id: 'AUD-CRT-Dec312023', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2023', status: 'Completed', dateCreated: 'Jan 10, 2024 11:00 AM' },
-   { id: 'COM-CRT-Dec312022', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2022', status: 'Archived', dateCreated: 'Feb 01, 2023 08:30 AM' },
+   { id: 'AUD-CRT-Dec312025', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2025', status: 'New', dateCreated: 'Dec 28, 2026 09:15 AM' },
+   { id: 'AUD-CRT-Dec312024', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2024', status: 'In Progress', dateCreated: 'Dec 23, 2026 02:40 PM' },
+   { id: 'AUD-CRT-Dec312023', type: 'Audit (AUD)', periodEnd: 'Dec 31, 2023', status: 'Completed', dateCreated: 'Dec 22, 2026 11:05 AM' },
+   { id: 'COM-CRT-Dec312022', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2022', status: 'Archived', dateCreated: 'Dec 21, 2026 04:30 PM' },
    { id: 'COM-CRT-Dec312021', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2021', status: 'Archived', dateCreated: 'Mar 12, 2022 10:15 AM' },
   ],
  },
@@ -124,6 +125,7 @@ export const clientsData: Client[] = [
   clientCountry: 'ca',
   industryType: 'Technology',
   engagements: [
+   { id: 'COM-CSV-Dec312025', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2025', status: 'New', dateCreated: 'Dec 16, 2026 01:30 PM' },
    { id: 'COM-CSV-Dec312024', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2024', status: 'In Progress', dateCreated: 'Dec 20, 2024 02:00 PM' },
    { id: 'COM-CSV-Dec312023', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2023', status: 'Archived', dateCreated: 'Jan 05, 2024 09:45 AM' },
   ],
@@ -174,6 +176,7 @@ export const clientsData: Client[] = [
   clientCountry: 'ca',
   industryType: 'Consulting',
   engagements: [
+   { id: 'COM-XV-Jun302026', type: 'Compilation (COM)', periodEnd: 'Jun 30, 2026', status: 'In Progress', dateCreated: 'Dec 18, 2026 03:45 PM' },
    { id: 'COM-XV-Jun302025', type: 'Compilation (COM)', periodEnd: 'Jun 30, 2025', status: 'In Progress', dateCreated: 'Jul 15, 2025 03:00 PM' },
    { id: 'COM-XV-Jun302024', type: 'Compilation (COM)', periodEnd: 'Jun 30, 2024', status: 'In Progress', hasRF: true, dateCreated: 'Jul 12, 2024 02:30 PM' },
    { id: 'COM-XV-Jun302023', type: 'Compilation (COM)', periodEnd: 'Jun 30, 2023', status: 'Completed', dateCreated: 'Jul 10, 2023 10:00 AM' },
@@ -347,6 +350,7 @@ export const clientsData: Client[] = [
   groupName: 'Morrison Logistics Group',
   industryType: 'Logistics',
   engagements: [
+   { id: 'REV-SL-Dec312025', type: 'Review (REV)', periodEnd: 'Dec 31, 2025', status: 'In Progress', dateCreated: 'Dec 19, 2026 10:20 AM' },
    { id: 'AUD-SL-Mar312024', type: 'Audit (AUD)', periodEnd: 'Mar 31, 2024', status: 'In Progress', dateCreated: 'Jan 21, 2026 10:00 AM' },
    { id: 'COM-CON-Dec312024', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2024', status: 'In Progress', dateCreated: 'Jan 21, 2026 09:00 AM' },
    { id: 'AUD-SL-Mar312023', type: 'Audit (AUD)', periodEnd: 'Mar 31, 2023', status: 'Completed', dateCreated: 'Apr 05, 2023 10:00 AM' },
@@ -397,7 +401,7 @@ export const clientsData: Client[] = [
   industryType: 'Financial Services',
   engagements: [
    { id: 'COM-QB-Dec312025', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2025', status: 'In Progress', hasRF: true, dateCreated: 'Jan 16, 2026 01:15 PM' },
-   { id: 'COM-QB-Dec312024', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2024', status: 'In Progress', dateCreated: 'Jan 13, 2026 01:36 AM' },
+   { id: 'COM-QB-Dec312024', type: 'Compilation (COM)', periodEnd: 'Dec 31, 2024', status: 'Completed', dateCreated: 'Jan 13, 2026 01:36 AM' },
    { id: 'COM-QB-Jan142026', type: 'Compilation (COM)', periodEnd: 'Jan 14, 2026', status: 'New', dateCreated: 'Jan 13, 2026 04:36 AM' },
   ],
  },
