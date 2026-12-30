@@ -40,6 +40,7 @@ export type LukaComposerProps = {
   /** Swap point for the real API */
   enhance?: (draft: string, ctx: EnhanceContext, opts: { signal?: AbortSignal; attempt?: number }) => Promise<EnhanceResult>;
   disclaimer?: string;
+  placeholder?: string;
   /** Why Luka can't be used right now, shown as the placeholder. The box is disabled and its draft kept, hidden, until this clears */
   lockedReason?: string;
 };
@@ -77,6 +78,7 @@ export function LukaComposer({
   children,
   enhance = defaultEnhance,
   disclaimer = "Always review what Luka prepares",
+  placeholder = "Ask Luka anything",
   lockedReason,
 }: LukaComposerProps) {
   const disabled = !!lockedReason;
@@ -382,7 +384,7 @@ export function LukaComposer({
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onTextKeyDown}
-          placeholder={lockedReason ?? "Ask Luka anything"}
+          placeholder={lockedReason ?? placeholder}
           rows={1}
           readOnly={busy}
           aria-busy={busy || undefined}

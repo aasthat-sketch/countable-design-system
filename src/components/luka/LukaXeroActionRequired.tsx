@@ -2,8 +2,8 @@ import { TriangleAlert } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
 /**
- * Tells the user to reauthorize Xero in the engagement itself (see getXeroConnectionState). Luka never asks for it here,
- * so this has no buttons or links, and doesn't name the engagement. It is a message from Luka: put her mark on its left. It fills the message column.
+ * Tells the user, in a workspace, to reauthorize Xero in the engagement itself (see getXeroConnectionState). Luka never asks for it here,
+ * so this has no buttons or links, and doesn't name the engagement. It is a message from Luka: put her mark on its left. It fills the message column. Threads has LukaXeroReply.
  * Luka's panel is light in dark mode too, so the colours are fixed.
  */
 export function LukaXeroActionRequired() {

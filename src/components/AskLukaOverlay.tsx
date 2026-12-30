@@ -8,7 +8,7 @@ import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
-import { LukaXeroActionRequired } from "@/components/luka/LukaXeroActionRequired";
+import { LukaXeroReply } from "@/components/luka/LukaXeroReply";
 import { loadXeroThreads, saveXeroThreads } from "@/components/luka/xeroThreads";
 import { useEngagementXeroReauth } from "@/hooks/useEngagementEntry";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
@@ -304,7 +304,7 @@ type DemoMsg =
  | { role: "stopped"; after: number; ran?: number }
  | { role: "tbmap" }
  // Xero has to be reauthorized in this engagement before Luka can go on
- | { role: "xero"; eng: string };
+ | { role: "xero"; eng: string; at?: number };
 
 const demoReplyFor = (prompt: string, eng: string): DemoReply => {
  const p = prompt.toLowerCase();
@@ -449,7 +449,7 @@ const demoMsgText = (m: DemoMsg): string =>
  m.role === "user" ? m.text
  : m.role === "luka" ? [m.reply.intro, ...m.reply.cols, ...m.reply.rows.flat(), m.reply.source, m.reply.file?.name ?? ""].join(" ")
  : m.role === "tbmap" ? ["Trial balance mapping", TB_FILE.name, ...TB_QUESTIONS.map((q) => q.name)].join(" ")
- : m.role === "xero" ? `Reauthorization required ${m.eng}`
+ : m.role === "xero" ? `Xero permissions have changed. Action required ${m.eng}`
  : "";
 
 const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
@@ -923,13 +923,12 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
  );
 };
 
-/* Reauthorize Xero, as a message: the mark where a reply's status line has it, the card beside it */
-const XeroMessage = () => (
- <div className="flex w-full items-start gap-3">
- <LukaMark place="status" className="mt-1 shrink-0" />
- <LukaXeroActionRequired />
- </div>
-);
+/* Reauthorize Xero, as a reply. Without `at`, it was sent when it came up. */
+const XeroMessage = ({ at }: { at?: number }) => {
+ const [shownAt] = useState(Date.now);
+ const sentAt = at ?? shownAt;
+ return <LukaXeroReply time={<time className="la-msg-time" dateTime={new Date(sentAt).toISOString()}>{fmtMsgTime(sentAt)}</time>} />;
+};
 
 /* ── Message actions ──────────────────────────────────────────────────────────
    Luka's replies: Copy · Read aloud · Share · Feedback · Report, left-aligned, 4px apart (Read aloud follows Settings › General).
@@ -2850,7 +2849,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const now = new Date();
  const id = `x${now.getTime()}`;
  setRecentThreads((prev) => [{ id, name: eng, eng, createdAt: now, lastActivityAt: now }, ...prev]);
- setConvos((c) => ({ ...c, [id]: [{ role: "xero", eng }] }));
+ setConvos((c) => ({ ...c, [id]: [{ role: "xero", eng, at: now.getTime() }] }));
  setActiveThreadId(id);
  };
  const openXeroThreadRef = useRef(openXeroThread);
@@ -2865,7 +2864,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  useEffect(() => {
  if (!missesXeroMsg || !railThread) return;
  const { id, eng } = railThread;
- const messages: DemoMsg[] = [...demoMsgsRef.current, { role: "xero", eng }];
+ const messages: DemoMsg[] = [...demoMsgsRef.current, { role: "xero", eng, at: Date.now() }];
  setConvos((c) => ({ ...c, [id]: messages }));
  }, [missesXeroMsg, railThread]);
  // Selecting another engagement, or none, leaves a locked thread, so Luka can be used right away
@@ -5515,8 +5514,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  LUKA_EXTRAS ? <div key={i} className="la-run-note">Stopped after {m.after}s</div>
  : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
  ) : m.role === "xero" ? (
- <div key={i} className="la-reply la-msg">
- <XeroMessage />
+ <div key={i} className="la-reply la-msg !max-w-full">
+ <XeroMessage at={m.at ?? railThread?.createdAt?.getTime()} />
  </div>
  ) : m.role === "tbmap" ? (
  <div key={i} className="la-reply la-tb la-msg">
@@ -6187,6 +6186,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  onKeyDown={handleInputKeyDown}
  onSend={() => sendDemo()}
  lockedReason={xeroLock ? "Reauthorize Xero to continue" : undefined}
+ placeholder={demoMsgs.some((m) => m.role === "xero") ? "Type / for prompts or just ask me anything" : undefined}
  running={!!activeRunStart}
  onStop={stopDemo}
  context={{ client: selectedEngagement?.client, period: selectedEngagement?.yearEnd ? `FY ${selectedEngagement.yearEnd}` : undefined }}
