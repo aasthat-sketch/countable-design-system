@@ -2,8 +2,10 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import EngagementVerificationMessage from "./EngagementVerificationMessage";
 import EngagementAutomationView from "./EngagementAutomationView";
-import { WorkspaceXeroLocked } from "./WorkspaceXeroLocked";
-import type { WorkspaceEngagement } from "./useWorkspaces";
+import BottomPrompter from "./BottomPrompter";
+import { WorkspaceColumn } from "./WorkspaceMessage";
+import { getXeroAskedAt, saveXeroAskedAt, type WorkspaceEngagement } from "./useWorkspaces";
+import { LukaXeroReply } from "../LukaXeroReply";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
 
@@ -30,9 +32,17 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  return () => onLockedChange(false);
  }, [locked, onLockedChange]);
 
- // The steps start by themselves when they are first shown, which is once Xero is reauthorized
+ // Nothing starts until Xero is reauthorized. Then the steps start by themselves, under the message asking for it
  useSourceConnectionUpdates();
- if (getXeroConnectionState(engagement.name) === "outdated") return <WorkspaceXeroLocked />;
+ const xeroOutdated = getXeroConnectionState(engagement.name) === "outdated";
+ const [xeroAskedAt, setXeroAskedAt] = useState(() => getXeroAskedAt(engagement.code));
+ useEffect(() => {
+ if (!xeroOutdated || xeroAskedAt) return;
+ const now = Date.now();
+ setXeroAskedAt(now);
+ saveXeroAskedAt(engagement.code, now);
+ }, [xeroOutdated, xeroAskedAt, engagement.code]);
+ const verifying = xeroOutdated || phase === "verification";
 
  return (
  <MotionConfig reducedMotion="user">
@@ -42,7 +52,7 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  {/* Canvas */}
  <div className="flex-1 overflow-hidden flex">
  <AnimatePresence mode="wait">
- {phase === "verification" ? (
+ {verifying ? (
  <motion.div
  key="verify"
  initial={{ opacity: 0 }}
@@ -51,6 +61,12 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  transition={{ duration: 0.3 }}
  className="flex-1 overflow-y-auto"
  >
+ {xeroAskedAt && (
+ <WorkspaceColumn className={xeroOutdated ? undefined : "pb-0"}>
+ <div role="status"><LukaXeroReply at={xeroAskedAt} /></div>
+ </WorkspaceColumn>
+ )}
+ {!xeroOutdated && (
  <EngagementVerificationMessage
  variant={variant}
  onInitialize={() => {
@@ -58,6 +74,7 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  setAutomationComplete(false);
  }}
  />
+ )}
  </motion.div>
  ) : (
  <motion.div
@@ -81,6 +98,7 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  )}
  </AnimatePresence>
  </div>
+ {verifying && xeroAskedAt && <BottomPrompter lockedReason={xeroOutdated ? "Reauthorize Xero to continue" : undefined} />}
  </div>
  </div>
  </MotionConfig>

@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { TriangleAlert } from "lucide-react";
 import { LukaSparkle } from "./LukaMark";
+import { fmtMsgTime } from "./messageTime";
 
 const STEPS = [
   "Click the Engagements icon in the left menu.",
@@ -8,11 +10,13 @@ const STEPS = [
 ];
 
 /**
- * Tells the user, as a normal reply in Threads, to reauthorize Xero in the engagement itself (see getXeroConnectionState).
- * No buttons or links, and it doesn't name the engagement. Workspaces has its own card, LukaXeroActionRequired.
+ * Tells the user, as a reply from Luka in Threads and in Workspaces, to reauthorize Xero in the engagement itself (see getXeroConnectionState).
+ * No buttons or links, and it doesn't name the engagement. Without `at`, it was sent when it came up.
  * Luka's panel is light in dark mode too, so the colours are fixed.
  */
-export function LukaXeroReply({ time }: { time: React.ReactNode }) {
+export function LukaXeroReply({ at }: { at?: number }) {
+  const [shownAt] = useState(Date.now);
+  const sentAt = at ?? shownAt;
   return (
     <div className="flex w-full items-start gap-3 text-left text-[15px] font-normal leading-[1.45] text-[hsl(213_50%_15%)]">
       <LukaSparkle size={28} />
@@ -34,7 +38,7 @@ export function LukaXeroReply({ time }: { time: React.ReactNode }) {
             ))}
           </ol>
         </div>
-        <div className="mt-2">{time}</div>
+        <div className="mt-2"><time className="la-msg-time" dateTime={new Date(sentAt).toISOString()}>{fmtMsgTime(sentAt)}</time></div>
       </div>
     </div>
   );

@@ -54,9 +54,20 @@ function loadWorkspaces(): WorkspaceLists {
   return { pinned: fromCodes(DEMO_PINNED), recents: fromCodes(DEMO_RECENTS) };
 }
 
+/** When each workspace was told to reauthorize Xero, by code. Kept, as the user leaves the page to do it and comes back. */
+const XERO_ASKED_KEY = "luka-workspace-xero-asked";
+const loadXeroAsked = () => readJsonFromLocalStorage<Record<string, number>>(XERO_ASKED_KEY, {});
+export const getXeroAskedAt = (code: string): number | undefined => loadXeroAsked()[code];
+export const saveXeroAskedAt = (code: string, at: number) => writeJsonToLocalStorage(XERO_ASKED_KEY, { ...loadXeroAsked(), [code]: at });
+function forgetXeroAsked(code: string) {
+  const { [code]: _, ...rest } = loadXeroAsked();
+  writeJsonToLocalStorage(XERO_ASKED_KEY, rest);
+}
+
 /** Demo: ?xero-reset takes this one out again, so adding it with an outdated Xero connection can be shown more than once. */
 const RESET_WORKSPACE = "AUD-SL-Mar312024";
 if (XERO_RESET_REQUESTED) {
+  writeJsonToLocalStorage(XERO_ASKED_KEY, {});
   const { pinned, recents } = loadWorkspaces();
   const others = (list: WorkspaceEngagement[]) => list.filter(w => w.code !== RESET_WORKSPACE);
   writeJsonToLocalStorage(STORAGE_KEY, { pinned: others(pinned), recents: others(recents) });
@@ -91,6 +102,7 @@ export function useWorkspaces() {
   }, []);
 
   const remove = useCallback((code: string) => {
+    forgetXeroAsked(code);
     setLists(prev => ({ pinned: prev.pinned.filter(w => w.code !== code), recents: prev.recents.filter(w => w.code !== code) }));
   }, []);
 

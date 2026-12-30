@@ -9,6 +9,7 @@ import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
 import { LukaXeroReply } from "@/components/luka/LukaXeroReply";
+import { fmtMsgTime } from "@/components/luka/messageTime";
 import { loadXeroThreads, saveXeroThreads } from "@/components/luka/xeroThreads";
 import { useEngagementXeroReauth } from "@/hooks/useEngagementEntry";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
@@ -923,13 +924,6 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
  );
 };
 
-/* Reauthorize Xero, as a reply. Without `at`, it was sent when it came up. */
-const XeroMessage = ({ at }: { at?: number }) => {
- const [shownAt] = useState(Date.now);
- const sentAt = at ?? shownAt;
- return <LukaXeroReply time={<time className="la-msg-time" dateTime={new Date(sentAt).toISOString()}>{fmtMsgTime(sentAt)}</time>} />;
-};
-
 /* ── Message actions ──────────────────────────────────────────────────────────
    Luka's replies: Copy · Read aloud · Share · Feedback · Report, left-aligned, 4px apart (Read aloud follows Settings › General).
    Your prompts: time · Copy · Save prompt · Edit, shown on hover or focus, right-aligned (space reserved). */
@@ -1172,10 +1166,6 @@ const responseLink = (el: HTMLElement | null) => {
  const n = el ? all.indexOf(el) : -1;
  const name = document.querySelector(".luka-alive")?.getAttribute("data-thread-name") ?? "";
  return `${threadLink(name)}&msg=${Math.max(n, 0) + 1}`;
-};
-const fmtMsgTime = (t: number) => {
- const d = new Date(t);
- return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 };
 const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: string; at?: number; saved: boolean; onSave: () => void; onEdit?: () => void; pinned?: boolean }) => {
  const [copied, copy] = useCopy(text);
@@ -5515,7 +5505,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
  ) : m.role === "xero" ? (
  <div key={i} className="la-reply la-msg !max-w-full">
- <XeroMessage at={m.at ?? railThread?.createdAt?.getTime()} />
+ <LukaXeroReply at={m.at ?? railThread?.createdAt?.getTime()} />
  </div>
  ) : m.role === "tbmap" ? (
  <div key={i} className="la-reply la-tb la-msg">
@@ -5745,7 +5735,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  {/* A view with a prompt box but no message list: under what it shows */}
  {xeroLock && (initialAiMessage || activeFlow) && !hidesComposer && (
- <div className="max-h-[70%] shrink-0 overflow-y-auto px-6 py-5" role="status"><XeroMessage /></div>
+ <div className="max-h-[70%] shrink-0 overflow-y-auto px-6 py-5" role="status"><LukaXeroReply /></div>
  )}
  </div>
 

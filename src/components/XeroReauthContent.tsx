@@ -16,7 +16,7 @@ interface XeroReauthContentProps {
   Description?: ElementType;
 }
 
-/** Asks to reauthorize a client's outdated Xero connection. Goes in a dialog; Luka only tells the user what to do (LukaXeroActionRequired). */
+/** Asks to reauthorize a client's outdated Xero connection. Goes in a dialog; Luka only tells the user what to do (LukaXeroReply). */
 export function XeroReauthContent({
   clientName, onReauthorized, Title = "h2", Description = "p",
 }: XeroReauthContentProps) {

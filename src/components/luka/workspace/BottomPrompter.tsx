@@ -1,14 +1,19 @@
 import { FolderOpen, Mic, Plus, Send, Sparkles, Bot, Loader2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { cn } from "@/lib/utils";
 
 interface Props {
   placeholder?: string;
+  /** Why Luka can't be used right now, shown as the placeholder. Everything in the box is disabled until this clears. */
+  lockedReason?: string;
 }
 
 /** The workspace message box, in the same style as the Threads composer. */
 const BottomPrompter = ({
   placeholder = `Try: "Explain the variance in revenue" or "Run bank reconciliation"`,
+  lockedReason,
 }: Props) => {
+  const disabled = !!lockedReason;
   const [value, setValue] = useState("");
   const [isSending, setIsSending] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -21,7 +26,7 @@ const BottomPrompter = ({
     el.style.height = `${el.scrollHeight}px`;
   }, [value]);
 
-  const canSend = value.trim().length > 0 && !isSending;
+  const canSend = value.trim().length > 0 && !isSending && !disabled;
 
   const handleSend = () => {
     if (!canSend) return;
@@ -39,22 +44,23 @@ const BottomPrompter = ({
           <Bot size={16} strokeWidth={1.5} aria-hidden="true" />
           <span>Ask Luka anything about this workspace</span>
         </div>
-        <div className="luka-input-wrapper lc-box">
+        <div className={cn("luka-input-wrapper lc-box", disabled && "is-disabled")}>
           <textarea
             ref={inputRef}
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            placeholder={placeholder}
+            placeholder={lockedReason ?? placeholder}
+            disabled={disabled}
             aria-label="Message Luka"
             rows={1}
             className="luka-input lc-input"
           />
           <div className="la-c-row lc-row">
             <div className="lc-left">
-              <button type="button" className="lc-icon" title="Add" aria-label="Add">
+              <button type="button" className="lc-icon" disabled={disabled} title="Add" aria-label="Add">
                 <Plus size={18} strokeWidth={1.5} />
               </button>
-              <button type="button" className="lc-icon" title="Attach files" aria-label="Attach files">
+              <button type="button" className="lc-icon" disabled={disabled} title="Attach files" aria-label="Attach files">
                 <FolderOpen size={18} strokeWidth={1.5} />
               </button>
               <div className="luka-model-badge">
@@ -63,7 +69,7 @@ const BottomPrompter = ({
               </div>
             </div>
             <div className="lc-right">
-              <button type="button" className="lc-icon" title="Voice" aria-label="Voice">
+              <button type="button" className="lc-icon" disabled={disabled} title="Voice" aria-label="Voice">
                 <Mic size={18} strokeWidth={1.5} />
               </button>
               <button type="button" className="luka-send-btn enabled lc-send" disabled={!canSend} onClick={handleSend} title="Send" aria-label="Send">
