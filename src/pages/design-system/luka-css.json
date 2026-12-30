@@ -132,55 +132,55 @@
  ],
  "sizes": {
   "railDefault": {
-   "line": 1685,
+   "line": 1692,
    "code": "const RAIL_W_DEFAULT = 280;"
   },
   "railMax": {
-   "line": 1686,
+   "line": 1693,
    "code": "const RAIL_W_MAX = 400;"
   },
   "railMin": {
-   "line": 1687,
+   "line": 1694,
    "code": "const RAIL_W_MIN = 200;"
   },
   "railCollapsed": {
-   "line": 4533,
+   "line": 4548,
    "code": "animate={{ width: railCollapsed ? 64 : railShown }}"
   },
   "dockMin": {
-   "line": 2692,
+   "line": 2644,
    "code": "const LUKA_DOCK_MIN_W = 640;"
   },
   "dockWidth": {
-   "line": 2694,
+   "line": 2646,
    "code": ": !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))"
   },
   "expanded": {
-   "line": 2693,
+   "line": 2645,
    "code": "const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail"
   },
   "popW": {
-   "line": 2596,
+   "line": 2548,
    "code": "const pw = Math.min(1440, Math.round(window.screen.availWidth * 0.85));"
   },
   "popH": {
-   "line": 2597,
+   "line": 2549,
    "code": "const ph = Math.round(window.screen.availHeight * 0.9);"
   },
   "splitChatMin": {
-   "line": 3215,
+   "line": 3227,
    "code": "const minPct = (360 / main.width) * 100; // chat keeps 360px"
   },
   "splitPanelMin": {
-   "line": 3216,
+   "line": 3228,
    "code": "const maxPct = 100 - (321 / main.width) * 100; // panel keeps 320px beside the 1px handle"
   },
   "minimised": {
-   "line": 4485,
+   "line": 4500,
    "code": "animate={{ opacity: isMinimized ? 0 : 1 }}"
   },
   "openDefault": {
-   "line": 1965,
+   "line": 1978,
    "code": "// Every open starts at the default size: Side (50%) unless Settings → Default size says Full."
   }
  },
@@ -230,560 +230,560 @@
     {
      "name": "X",
      "canonical": "X",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "copy": [
     {
      "name": "Copy",
      "canonical": "Copy",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "menu": [
     {
      "name": "Menu",
      "canonical": "Menu",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "maximize2": [
     {
      "name": "Maximize2",
      "canonical": "Maximize2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "minimize2": [
     {
      "name": "Minimize2",
      "canonical": "Minimize2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "external-link": [
     {
      "name": "ExternalLink",
      "canonical": "ExternalLink",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "zap": [
     {
      "name": "Zap",
      "canonical": "Zap",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "plus": [
     {
      "name": "Plus",
      "canonical": "Plus",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "mic": [
     {
      "name": "Mic",
      "canonical": "Mic",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "send": [
     {
      "name": "Send",
      "canonical": "Send",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "message-square": [
     {
      "name": "MessageSquare",
      "canonical": "MessageSquare",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "messages-square": [
     {
      "name": "MessagesSquare",
      "canonical": "MessagesSquare",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "arrow-up": [
     {
      "name": "ArrowUp",
      "canonical": "ArrowUp",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "briefcase": [
     {
      "name": "Briefcase",
      "canonical": "Briefcase",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "building2": [
     {
      "name": "Building2",
      "canonical": "Building2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "layers": [
     {
      "name": "Layers",
      "canonical": "Layers",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "search": [
     {
      "name": "Search",
      "canonical": "Search",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "list-filter": [
     {
      "name": "ListFilter",
      "canonical": "ListFilter",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "chevron-down": [
     {
      "name": "ChevronDown",
      "canonical": "ChevronDown",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "circle-plus": [
     {
      "name": "PlusCircle",
      "canonical": "CirclePlus",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "pin": [
     {
      "name": "Pin",
      "canonical": "Pin",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "chevrons-left": [
     {
      "name": "ChevronsLeft",
      "canonical": "ChevronsLeft",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "wand-sparkles": [
     {
      "name": "Wand2",
      "canonical": "WandSparkles",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "loader-circle": [
     {
      "name": "Loader2",
      "canonical": "LoaderCircle",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "circle-dashed": [
     {
      "name": "CircleDashed",
      "canonical": "CircleDashed",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "check": [
     {
      "name": "Check",
      "canonical": "Check",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "upload": [
     {
      "name": "Upload",
      "canonical": "Upload",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "git-branch": [
     {
      "name": "GitBranch",
      "canonical": "GitBranch",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "globe": [
     {
      "name": "Globe",
      "canonical": "Globe",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "message-circle": [
     {
      "name": "MessageCircle",
      "canonical": "MessageCircle",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "settings": [
     {
      "name": "Settings",
      "canonical": "Settings",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "circle-check": [
     {
      "name": "CheckCircle2",
      "canonical": "CircleCheck",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "circle": [
     {
      "name": "Circle",
      "canonical": "Circle",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "arrow-right": [
     {
      "name": "ArrowRight",
      "canonical": "ArrowRight",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "smartphone": [
     {
      "name": "Smartphone",
      "canonical": "Smartphone",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "file-spreadsheet": [
     {
      "name": "FileSpreadsheet",
      "canonical": "FileSpreadsheet",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "pencil": [
     {
      "name": "Pencil",
      "canonical": "Pencil",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "file-text": [
     {
      "name": "FileText",
      "canonical": "FileText",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "panel-left-close": [
     {
      "name": "PanelLeftClose",
      "canonical": "PanelLeftClose",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "panel-left": [
     {
      "name": "PanelLeft",
      "canonical": "PanelLeft",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "clock": [
     {
      "name": "Clock",
      "canonical": "Clock",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "circle-help": [
     {
      "name": "HelpCircle",
      "canonical": "CircleHelp",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "download": [
     {
      "name": "Download",
      "canonical": "Download",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "square": [
     {
      "name": "Square",
      "canonical": "Square",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "thumbs-up": [
     {
      "name": "ThumbsUp",
      "canonical": "ThumbsUp",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "thumbs-down": [
     {
      "name": "ThumbsDown",
      "canonical": "ThumbsDown",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "volume2": [
     {
      "name": "Volume2",
      "canonical": "Volume2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "flag": [
     {
      "name": "Flag",
      "canonical": "Flag",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "share": [
     {
      "name": "Share",
      "canonical": "Share",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "link2": [
     {
      "name": "Link2",
      "canonical": "Link2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "bookmark": [
     {
      "name": "Bookmark",
      "canonical": "Bookmark",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "bookmark-check": [
     {
      "name": "BookmarkCheck",
      "canonical": "BookmarkCheck",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "lock": [
     {
      "name": "Lock",
      "canonical": "Lock",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "bold": [
     {
      "name": "Bold",
      "canonical": "Bold",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "italic": [
     {
      "name": "Italic",
      "canonical": "Italic",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "align-left": [
     {
      "name": "AlignLeft",
      "canonical": "AlignLeft",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "align-center": [
     {
      "name": "AlignCenter",
      "canonical": "AlignCenter",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "align-right": [
     {
      "name": "AlignRight",
      "canonical": "AlignRight",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "hash": [
     {
      "name": "Hash",
      "canonical": "Hash",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "paint-bucket": [
     {
      "name": "PaintBucket",
      "canonical": "PaintBucket",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "grid2x2": [
     {
      "name": "Grid2x2",
      "canonical": "Grid2x2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "square-dashed": [
     {
      "name": "SquareDashed",
      "canonical": "SquareDashed",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "undo2": [
     {
      "name": "Undo2",
      "canonical": "Undo2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "sparkles": [
     {
      "name": "Sparkles",
      "canonical": "Sparkles",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "gauge": [
     {
      "name": "Gauge",
      "canonical": "Gauge",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "square-arrow-out-up-right": [
     {
      "name": "SquareArrowOutUpRight",
      "canonical": "SquareArrowOutUpRight",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "info": [
     {
      "name": "Info",
      "canonical": "Info",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "columns2": [
     {
      "name": "Columns2",
      "canonical": "Columns2",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "panel-right-close": [
     {
      "name": "PanelRightClose",
      "canonical": "PanelRightClose",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "expand": [
     {
      "name": "Expand",
      "canonical": "Expand",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "shrink": [
     {
      "name": "Shrink",
      "canonical": "Shrink",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "file-x": [
     {
      "name": "FileX",
      "canonical": "FileX",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "rotate-cw": [
     {
      "name": "RotateCw",
      "canonical": "RotateCw",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "circle-alert": [
     {
      "name": "AlertCircle",
      "canonical": "CircleAlert",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "chevron-left": [
     {
      "name": "ChevronLeft",
      "canonical": "ChevronLeft",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "save": [
     {
      "name": "Save",
      "canonical": "Save",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "chevron-right": [
     {
      "name": "ChevronRight",
      "canonical": "ChevronRight",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "scale": [
     {
      "name": "Scale",
      "canonical": "Scale",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "file-search": [
     {
      "name": "FileSearch",
      "canonical": "FileSearch",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "notebook-pen": [
     {
      "name": "NotebookPen",
      "canonical": "NotebookPen",
-     "where": "src/components/AskLukaOverlay.tsx:43"
+     "where": "src/components/AskLukaOverlay.tsx:45"
     }
    ],
    "bell": [
@@ -1057,6 +1057,13 @@
      "where": "src/components/luka/LukaSettingsOverlay.tsx:9"
     }
    ],
+   "triangle-alert": [
+    {
+     "name": "AlertTriangle",
+     "canonical": "TriangleAlert",
+     "where": "src/components/luka/LukaXeroActionRequired.tsx:1"
+    }
+   ],
    "link": [
     {
      "name": "Link",
@@ -1104,13 +1111,6 @@
      "name": "RotateCcw",
      "canonical": "RotateCcw",
      "where": "src/components/luka/composer/LukaComposer.tsx:2"
-    }
-   ],
-   "triangle-alert": [
-    {
-     "name": "AlertTriangle",
-     "canonical": "TriangleAlert",
-     "where": "src/components/luka/workspace/AddEngagementModal.tsx:4"
     }
    ],
    "history": [
@@ -1551,7 +1551,7 @@
   "customIcons": {
    "Feedback": {
     "name": "ThumbsBoth",
-    "source": "src/components/AskLukaOverlay.tsx:943"
+    "source": "src/components/AskLukaOverlay.tsx:950"
    }
   }
  },
@@ -1794,175 +1794,175 @@
    "name": "--la-accent-soft",
    "value": "rgba(91, 95, 219, 0.1)",
    "scope": ".luka-alive",
-   "line": 3198
+   "line": 3201
   },
   {
    "name": "--la-accent-text",
    "value": "color-mix(in srgb, var(--la-accent) 80%, var(--la-text))",
    "scope": ".luka-alive",
-   "line": 3199
+   "line": 3202
   },
   {
    "name": "--la-pri-shadow",
    "value": "inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 2px 6px rgba(91, 95, 219, 0.18)",
    "scope": ".luka-alive",
-   "line": 3200
+   "line": 3203
   },
   {
    "name": "--la-menu-shadow",
    "value": "0 1px 2px rgba(0, 0, 0, 0.05), 0 12px 32px rgba(0, 0, 0, 0.1)",
    "scope": ".luka-alive",
-   "line": 3201
+   "line": 3204
   },
   {
    "name": "--la-success",
    "value": "#16a34a",
    "scope": ".luka-alive",
-   "line": 3202
+   "line": 3205
   },
   {
    "name": "--la-success-text",
    "value": "color-mix(in srgb, var(--la-success) 60%, var(--la-text))",
    "scope": ".luka-alive",
-   "line": 3203
+   "line": 3206
   },
   {
    "name": "--la-success-soft",
    "value": "color-mix(in srgb, var(--la-success) 10%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3204
+   "line": 3207
   },
   {
    "name": "--la-success-line",
    "value": "color-mix(in srgb, var(--la-success) 30%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3205
+   "line": 3208
   },
   {
    "name": "--la-warning-text",
    "value": "color-mix(in srgb, var(--la-warning) 45%, var(--la-text))",
    "scope": ".luka-alive",
-   "line": 3206
+   "line": 3209
   },
   {
    "name": "--la-warning-soft",
    "value": "color-mix(in srgb, var(--la-warning) 10%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3207
+   "line": 3210
   },
   {
    "name": "--la-warning-line",
    "value": "color-mix(in srgb, var(--la-warning) 35%, var(--la-white))",
    "scope": ".luka-alive",
-   "line": 3208
+   "line": 3211
   },
   {
    "name": "--la-pill",
    "value": "#f1f2f3",
    "scope": ".la-ws-modal",
-   "line": 3212
+   "line": 3215
   },
   {
    "name": "--la-rail-bg",
    "value": "#f8f8fa",
    "scope": ".la-ws-modal",
-   "line": 3212
+   "line": 3215
   },
   {
    "name": "--la-panel-bg",
    "value": "#fcfcfd",
    "scope": ".la-ws-modal",
-   "line": 3212
+   "line": 3215
   },
   {
    "name": "--la-border-accent",
    "value": "rgba(91, 95, 219, 0.28)",
    "scope": ".la-ws-modal",
-   "line": 3212
+   "line": 3215
   },
   {
    "name": "--la-accent",
    "value": "#5b5fdb",
    "scope": ".la-ws-modal",
-   "line": 3213
+   "line": 3216
   },
   {
    "name": "--la-text",
    "value": "#181b1f",
    "scope": ".la-ws-modal",
-   "line": 3213
+   "line": 3216
   },
   {
    "name": "--la-text-2",
    "value": "#4f545a",
    "scope": ".la-ws-modal",
-   "line": 3213
+   "line": 3216
   },
   {
    "name": "--la-icon",
    "value": "#4f545a",
    "scope": ".la-ws-modal",
-   "line": 3213
+   "line": 3216
   },
   {
    "name": "--la-line",
    "value": "#ececec",
    "scope": ".la-ws-modal",
-   "line": 3213
+   "line": 3216
   },
   {
    "name": "--la-field-line",
    "value": "#e6e7e9",
    "scope": ".la-ws-modal",
-   "line": 3214
+   "line": 3217
   },
   {
    "name": "--la-white",
    "value": "#fff",
    "scope": ".la-ws-modal",
-   "line": 3214
+   "line": 3217
   },
   {
    "name": "--la-tint-5",
    "value": "rgba(24, 27, 31, 0.04)",
    "scope": ".la-ws-modal",
-   "line": 3214
+   "line": 3217
   },
   {
    "name": "--la-tint-10",
    "value": "rgba(24, 27, 31, 0.06)",
    "scope": ".la-ws-modal",
-   "line": 3214
+   "line": 3217
   },
   {
    "name": "--la-hover-bg",
    "value": "rgba(24, 27, 31, 0.05)",
    "scope": ".la-ws-modal",
-   "line": 3215
+   "line": 3218
   },
   {
    "name": "--la-focus",
    "value": "0 0 0 3px rgba(91, 95, 219, 0.14)",
    "scope": ".la-ws-modal",
-   "line": 3215
+   "line": 3218
   },
   {
    "name": "--la-ease",
    "value": "cubic-bezier(0.2, 0, 0, 1)",
    "scope": ".la-ws-modal",
-   "line": 3215
+   "line": 3218
   },
   {
    "name": "--la-hdr-gap",
    "value": "8px",
    "scope": ".luka-alive .la-hdr",
-   "line": 3276
+   "line": 3279
   },
   {
    "name": "--la-hdr-gap",
    "value": "4px",
    "scope": ".luka-alive .la-hdr[data-narrow]",
-   "line": 3339
+   "line": 3340
   },
   {
    "name": "--la-hdr-gap",
@@ -2362,43 +2362,43 @@
    "value": "0 0 0 8px #e9e9fa",
    "count": 1,
    "example": ".luka-alive .la-msg.is-linked",
-   "line": 3112
+   "line": 3115
   },
   {
    "value": "0 0 0 3px rgba(91, 95, 219, 0.3)",
    "count": 1,
    "example": ".la-menu.la-menu .la-pop-btn:focus-visible",
-   "line": 3141
+   "line": 3144
   },
   {
    "value": "0 12px 32px -8px rgba(24, 27, 31, 0.18), 0 2px 6px rgba(24, 27, 31, 0.06)",
    "count": 1,
    "example": ".la-del-dlg",
-   "line": 3162
+   "line": 3165
   },
   {
    "value": "0 0 0 2px hsl(var(--destructive) / 0.3)",
    "count": 1,
    "example": ".la-del-dlg .la-del-btn.la-del-btn:focus-visible",
-   "line": 3181
+   "line": 3184
   },
   {
    "value": "inset var(--la-focus), var(--la-focus)",
    "count": 1,
    "example": ".luka-alive .la-ws-open:focus-visible::after",
-   "line": 3236
+   "line": 3239
   },
   {
    "value": "inset 0 -2px 5px rgba(91, 95, 219, 0.3)",
    "count": 1,
    "example": ".luka-alive .la-ws-orb",
-   "line": 3257
+   "line": 3260
   },
   {
    "value": "0 0 0 2px var(--la-panel-bg)",
    "count": 1,
-   "example": ".luka-alive .la-hdr[data-fit~=\"source\"] .la-hdr-src:is(.is-outdated",
-   "line": 3349
+   "example": ".luka-alive .la-hdr[data-fit~=\"source\"] .la-hdr-src.is-broken::after",
+   "line": 3350
   },
   {
    "value": "inset 0 0 0 2px var(--la-success)",
@@ -2514,19 +2514,19 @@
    "value": "1px solid var(--la-border-accent)",
    "count": 1,
    "example": ".luka-alive .la-ws-step",
-   "line": 3249
+   "line": 3252
   },
   {
    "value": "1px solid hsl(var(--destructive) / 0.3)",
    "count": 1,
    "example": ".luka-alive .la-hdr-status",
-   "line": 3315
+   "line": 3316
   },
   {
    "value": "2px solid var(--la-white)",
    "count": 1,
    "example": ".luka-alive .la-hdr-av",
-   "line": 3326
+   "line": 3327
   },
   {
    "value": "1px solid var(--la-text)",
@@ -2612,7 +2612,7 @@
    "value": "var(--la-hdr-gap)",
    "count": 1,
    "example": ".luka-alive .la-hdr",
-   "line": 3276
+   "line": 3279
   }
  ],
  "padding": [
@@ -2812,7 +2812,7 @@
    "value": "2px",
    "count": 2,
    "example": ".luka-alive .la-hdr-av-more",
-   "line": 3328
+   "line": 3329
   },
   {
    "value": "0 6px 0 12px",
@@ -3238,19 +3238,19 @@
    "value": "2px 6px 8px",
    "count": 1,
    "example": ".la-share-pop .la-share-title",
-   "line": 3109
+   "line": 3112
   },
   {
    "value": "20px",
    "count": 1,
    "example": ".la-del-dlg",
-   "line": 3162
+   "line": 3165
   },
   {
    "value": "0 6px 0 3px",
    "count": 1,
    "example": ".luka-alive .la-hdr-team",
-   "line": 3323
+   "line": 3324
   },
   {
    "value": "0 5px 0 1px",
@@ -3849,31 +3849,31 @@
   {
    "selector": ".luka-pill .luka-pill-orb",
    "value": "la-pill-breathe 4s ease-in-out infinite",
-   "line": 3064,
+   "line": 3067,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".luka-pill.is-working .luka-pill-orb",
    "value": "la-orb-pulse 1.8s ease-in-out infinite",
-   "line": 3082,
+   "line": 3085,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-del-dlg[data-state=\"open\"]",
    "value": "la-del-in 150ms cubic-bezier(0.2, 0, 0, 1)",
-   "line": 3171,
+   "line": 3174,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".la-del-dlg[data-state=\"closed\"]",
    "value": "la-del-out 120ms ease-in forwards",
-   "line": 3172,
+   "line": 3175,
    "reducedMotionGuarded": false
   },
   {
    "selector": ".luka-alive .la-ws-orb.is-working",
    "value": "la-status-pulse 1.6s ease-in-out infinite",
-   "line": 3258,
+   "line": 3261,
    "reducedMotionGuarded": true
   },
   {
@@ -4000,15 +4000,15 @@
   },
   {
    "name": "la-pill-breathe",
-   "line": 3065
+   "line": 3068
   },
   {
    "name": "la-del-in",
-   "line": 3173
+   "line": 3176
   },
   {
    "name": "la-del-out",
-   "line": 3174
+   "line": 3177
   },
   {
    "name": "la-mark-twinkle",
@@ -4179,37 +4179,37 @@
    {
     "selector": ".luka-pill",
     "rule": "animation: none !important; transition: none",
-    "line": 3100
+    "line": 3103
    },
    {
     "selector": ".luka-pill:active",
     "rule": "transform: none",
-    "line": 3101
+    "line": 3104
    },
    {
     "selector": ".luka-alive .la-msg:has(> .la-msg-acts.is-luka)",
     "rule": "transition: none",
-    "line": 3113
+    "line": 3116
    },
    {
     "selector": ".la-menu.la-menu .la-pop-btn",
     "rule": "transition: none",
-    "line": 3142
+    "line": 3145
    },
    {
     "selector": ".la-del-dlg[data-state]",
     "rule": "animation: none",
-    "line": 3182
+    "line": 3185
    },
    {
     "selector": ".luka-alive .la-ws .la-ws-dot",
     "rule": "opacity: 1 !important",
-    "line": 3259
+    "line": 3262
    },
    {
     "selector": ".luka-alive .la-ws .animate-spin",
     "rule": "animation: none",
-    "line": 3259
+    "line": 3262
    },
    {
     "selector": ".luka-alive .la-peek",

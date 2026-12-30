@@ -1,96 +1,65 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Routes, matchPath, useLocation, useNavigate, type Location } from "react-router-dom";
-import { toast } from "sonner";
+import { useEffect, useMemo, useState } from "react";
+import { matchPath, useLocation } from "react-router-dom";
 import { XeroReauthDialog } from "@/components/XeroReauthDialog";
-import { EntryGateOpenContext } from "@/hooks/useEntryGateOpen";
+import { EngagementXeroReauthContext, useEngagementXeroReauth, type EngagementXeroReauth } from "@/hooks/useEngagementEntry";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
 import { useEngagements } from "@/store/EngagementsContext";
 
-const engagementIdOf = (location: Location | undefined) =>
-  location && matchPath("/engagements/:engagementId/*", location.pathname)?.params.engagementId;
+/** The engagement shows its own loading state for half a second; the modal comes up after it. */
+const PAGE_LOAD_MS = 600;
 
-/** Position in the tab's history, as recorded by React Router. */
-const historyIndex = () => (window.history.state as { idx?: number } | null)?.idx;
+/** Finished engagements can be read without live data, so there the user may continue without reauthorizing. */
+const DISMISSIBLE_STATUSES = ["Completed", "Archived"];
 
-interface Entry {
-  engagementId: string;
-  clientName: string;
-  target: Location;
+/**
+ * Knows whether the open engagement's client has to reauthorize Xero.
+ * Asked on every entry: a dismissal lasts until the user leaves the engagement, whichever of its pages they visit.
+ */
+export function EngagementEntryGate({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const { engagements } = useEngagements();
+  useSourceConnectionUpdates();
+
+  const engagementId = matchPath("/engagements/:engagementId/*", pathname)?.params.engagementId;
+  const [visit, setVisit] = useState({ engagementId, dismissed: false, loaded: false });
+  // During render, so the engagement is never shown unlocked first
+  if (visit.engagementId !== engagementId) setVisit({ engagementId, dismissed: false, loaded: false });
+
+  useEffect(() => {
+    if (!engagementId) return;
+    const timer = window.setTimeout(() => setVisit(v => ({ ...v, loaded: true })), PAGE_LOAD_MS);
+    return () => window.clearTimeout(timer);
+  }, [engagementId]);
+
+  const engagement = findEngagement(engagementId, engagements);
+  const clientName = engagement && !visit.dismissed && getXeroConnectionState(engagement.client) === "outdated" ? engagement.client : null;
+  const dismissible = !!engagement && DISMISSIBLE_STATUSES.includes(engagement.status);
+
+  const reauth = useMemo<EngagementXeroReauth | null>(
+    () => clientName ? {
+      clientName,
+      visible: visit.loaded,
+      dismiss: dismissible ? () => setVisit(v => ({ ...v, dismissed: true })) : undefined,
+    } : null,
+    [clientName, visit.loaded, dismissible],
+  );
+
+  return <EngagementXeroReauthContext.Provider value={reauth}>{children}</EngagementXeroReauthContext.Provider>;
 }
 
 /**
- * The app's routes, with a stop in front of every engagement whose client has to reauthorize Xero.
- * The user goes back to the page they came from (or to Engagements, on a direct link) and is asked there.
- * Only entering is checked: moving around inside an engagement that is already open isn't.
+ * A page's content area, locked while the engagement has to be reauthorized. What is outside it, such as the
+ * left rail and the header, keeps working. The parent has to be positioned: the modal covers all of it.
  */
-export function EngagementEntryGate({ children }: { children: React.ReactNode }) {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const { engagements } = useEngagements();
-  const [entry, setEntry] = useState<Entry | null>(null);
-  const [asking, setAsking] = useState(false);
-
-  const lastPage = useRef<{ location: Location; index?: number }>();
-  const stopped = useRef<Location>();
-  const returning = useRef(false);
-
-  const engagementId = engagementIdOf(location);
-  const engagement = engagementId ? findEngagement(engagementId, engagements) : null;
-  const clientName = engagement?.client;
-  const blocked =
-    !!engagementId && !!clientName &&
-    engagementId !== engagementIdOf(lastPage.current?.location) &&
-    getXeroConnectionState(clientName) === "outdated";
-
-  useEffect(() => {
-    if (!blocked || !engagementId || !clientName) {
-      lastPage.current = { location, index: historyIndex() };
-      // Any other navigation, such as the browser's Back button, means the user moved on
-      if (!returning.current) setAsking(false);
-      returning.current = false;
-      return;
-    }
-    if (stopped.current === location) return;
-    stopped.current = location;
-    returning.current = true;
-    setEntry({ engagementId, clientName, target: location });
-    setAsking(true);
-
-    const from = lastPage.current;
-    if (!from) {
-      navigate("/engagements", { replace: true });
-      return;
-    }
-    // Step back over the blocked entry, or put the previous page in its place when it replaced that page
-    const index = historyIndex();
-    const steps = from.index !== undefined && index !== undefined ? from.index - index : 0;
-    if (steps) navigate(steps);
-    else navigate(from.location, { replace: true, state: from.location.state });
-  }, [blocked, location, engagementId, clientName, navigate]);
-
-  const enter = useCallback(() => {
-    setAsking(false);
-    if (entry) navigate(entry.target, { state: entry.target.state });
-  }, [entry, navigate]);
-
-  const handleReauthorized = useCallback(() => {
-    toast.success("Xero connection reauthorized");
-    enter();
-  }, [enter]);
-
-  const page = blocked ? lastPage.current?.location : location;
-
+export function EngagementContentGate({ children }: { children: React.ReactNode }) {
+  const reauth = useEngagementXeroReauth();
   return (
-    <EntryGateOpenContext.Provider value={asking}>
-      {/* Always given a location, so the page behind the dialog isn't remounted */}
-      {page && <Routes location={page}>{children}</Routes>}
-      <XeroReauthDialog
-        open={asking}
-        clientName={entry?.clientName ?? ""}
-        onReauthorized={handleReauthorized}
-        onClose={() => setAsking(false)}
-      />
-    </EntryGateOpenContext.Provider>
+    <>
+      {/* Always there, so locking and unlocking doesn't remount the page */}
+      <div className="contents" {...(reauth ? { inert: "" } : {})}>{children}</div>
+      {reauth?.visible && <XeroReauthDialog clientName={reauth.clientName} onDismiss={reauth.dismiss} />}
+    </>
   );
 }

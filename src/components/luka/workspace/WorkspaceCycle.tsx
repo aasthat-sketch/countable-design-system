@@ -1,5 +1,6 @@
 import { Plus, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LukaXeroActionRequired } from "@/components/luka/LukaXeroActionRequired";
 
 // Centre of each pill, from the centre of the circles
 const STEPS = [
@@ -42,6 +43,17 @@ export function WorkspaceEmptyState({ onAddEngagement }: { onAddEngagement: () =
         <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
           <Button className="la-new-c la-ws-cta" onClick={onAddEngagement}><Plus aria-hidden="true" />Engagement</Button>
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** A workspace whose client has to reauthorize Xero first: nothing starts until then (see getXeroConnectionState). */
+export function WorkspaceXeroLocked({ engagementId }: { engagementId: string }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-8 py-10">
+      <div className="m-auto flex w-full justify-center" role="status">
+        <LukaXeroActionRequired engagementId={engagementId} />
       </div>
     </div>
   );

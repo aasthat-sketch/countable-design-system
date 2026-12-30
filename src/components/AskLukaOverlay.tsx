@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef, useEffect, useId, useLayoutEffect, useMemo, Fragment, forwardRef } from "react";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, Fragment, forwardRef } from "react";
 import { setLukaOpen, subscribeLukaConfig } from "@/lib/lukaOpenStore";
 import { getPBCRequestByThread } from "@/lib/pbcRequestStore";
 import { loadEngagements } from "@/store/engagementsStore";
@@ -8,7 +8,9 @@ import quickbooksLogo from "@/assets/quickbooks-intuit-logo.png";
 import xeroLogo from "@/assets/xero-logo.png";
 import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
-import { XeroReauthContent } from "@/components/XeroReauthContent";
+import { LukaXeroActionRequired } from "@/components/luka/LukaXeroActionRequired";
+import { loadXeroThreads, saveXeroThreads } from "@/components/luka/xeroThreads";
+import { useEngagementBlocked } from "@/hooks/useEngagementEntry";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
@@ -212,16 +214,19 @@ const quickPrompts = [
 
 type ThreadStatus = "working" | "ready" | "needs-input";
 type SelectedEngagement = { client: string; id: string; yearEnd: string; status: string } | null;
-/** The client whose Xero connection has to be reauthorized before Luka goes on. */
-interface XeroGate {
- clientName: string;
- /** Set when choosing an engagement brought this up. Leaving without an answer goes back to `previous`. */
- chosen?: { previous: SelectedEngagement };
- /** The engagement selected while this is asked: selecting another takes it away. null = whichever is selected. */
- whileSelected: string | undefined | null;
- onApproved?: () => void;
-}
 type ThreadItem = { id: string; name: string; eng: string; status?: ThreadStatus; createdAt: Date; lastActivityAt: Date };
+
+/** Luka needs the client's live data, so it can't work on an engagement whose Xero connection is outdated */
+const isXeroOutdated = (eng: { id: string; client: string } | null | undefined) => !!eng?.id && getXeroConnectionState(eng.client) === "outdated";
+
+/** A thread list with the saved Xero threads added; the ones already in it stay where they are */
+const withSavedThreads = (list: ThreadItem[], others: ThreadItem[], pinned: boolean): ThreadItem[] => [
+ ...loadXeroThreads()
+ .filter((t) => t.pinned === pinned && ![...list, ...others].some((x) => x.id === t.id))
+ .map((t) => ({ id: t.id, name: t.name, eng: t.eng, createdAt: new Date(t.createdAt), lastActivityAt: new Date(t.lastActivityAt) })),
+ ...list,
+];
+const savedConvos = () => Object.fromEntries(loadXeroThreads().map((t) => [t.id, t.messages as DemoMsg[]]));
 
 const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000);
 
@@ -297,7 +302,9 @@ type DemoMsg =
  | { role: "user"; text: string; refs?: string[]; at?: number }
  | { role: "luka"; reply: DemoReply; workedFor: number }
  | { role: "stopped"; after: number; ran?: number }
- | { role: "tbmap" };
+ | { role: "tbmap" }
+ // Xero has to be reauthorized in this engagement before Luka can go on
+ | { role: "xero"; eng: string };
 
 const demoReplyFor = (prompt: string, eng: string): DemoReply => {
  const p = prompt.toLowerCase();
@@ -442,6 +449,7 @@ const demoMsgText = (m: DemoMsg): string =>
  m.role === "user" ? m.text
  : m.role === "luka" ? [m.reply.intro, ...m.reply.cols, ...m.reply.rows.flat(), m.reply.source, m.reply.file?.name ?? ""].join(" ")
  : m.role === "tbmap" ? ["Trial balance mapping", TB_FILE.name, ...TB_QUESTIONS.map((q) => q.name)].join(" ")
+ : m.role === "xero" ? `Reauthorization required ${m.eng}`
  : "";
 
 const seedConvo = (t: ThreadItem): DemoMsg[] => SEED_CONVOS[t.id] ?? [
@@ -1162,7 +1170,7 @@ const fmtMsgTime = (t: number) => {
  const d = new Date(t);
  return `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}`;
 };
-const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: string; at?: number; saved: boolean; onSave: () => void; onEdit: () => void; pinned?: boolean }) => {
+const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: string; at?: number; saved: boolean; onSave: () => void; onEdit?: () => void; pinned?: boolean }) => {
  const [copied, copy] = useCopy(text);
  const [hold, setHold] = useState(false);
  useEffect(() => {
@@ -1180,7 +1188,7 @@ const UserMsgActions = ({ text, at, saved, onSave, onEdit, pinned }: { text: str
  <ActBtn label={saved ? "Saved" : "Save prompt"} tip={saved ? "Saved" : "Save prompt"} disabled={saved} onClick={() => { if (saved) return; setHold(true); onSave(); }}>
  {saved ? <BookmarkCheck size={16} strokeWidth={1.5} /> : <Bookmark size={16} strokeWidth={1.5} />}
  </ActBtn>
- <ActBtn label="Edit" onClick={onEdit}><Pencil size={16} strokeWidth={1.5} /></ActBtn>
+ <ActBtn label="Edit" disabled={!onEdit} onClick={() => onEdit?.()}><Pencil size={16} strokeWidth={1.5} /></ActBtn>
  </div>
  );
 };
@@ -1689,7 +1697,7 @@ const readRailW = () => { try { const v = Number(sessionStorage.getItem(RAIL_W_K
 const writeRailW = (w: number) => { try { sessionStorage.setItem(RAIL_W_KEY, String(Math.round(w))); } catch { /* ignore */ } };
 
 export function AskLukaOverlay({
- open,
+ open: openProp,
  onOpenChange,
  initialQuery,
  autoFillMode,
@@ -1719,13 +1727,17 @@ export function AskLukaOverlay({
  initialAiMessagePrompts,
  onAutoFillFromThread,
 }: AskLukaOverlayProps) {
+ // Luka stays closed while the open engagement waits for Xero, and doesn't reopen by itself afterwards
+ const engagementBlocked = useEngagementBlocked();
+ const open = openProp && !engagementBlocked;
+ useEffect(() => { if (openProp && engagementBlocked) onOpenChange(false); }, [openProp, engagementBlocked, onOpenChange]);
  const [activeTab, setActiveTab] = useState<"threads" | "workspace">("threads");
  const [inputValue, setInputValue] = useState("");
  const [threadSearch, setThreadSearch] = useState("");
  const [aiConversation, setAiConversation] = useState<{ role: "luka" | "user"; text: string; chips?: string[] }[]>([]);
  const [aiConversationTyping, setAiConversationTyping] = useState(false);
  // Demo conversations per thread id, and which threads are "working" (start time)
- const [convos, setConvos] = useState<Record<string, DemoMsg[]>>({});
+ const [convos, setConvos] = useState<Record<string, DemoMsg[]>>(savedConvos);
  // Saved prompts (demo: localStorage); they show in the message box's "/" suggestions under "Saved"
  const [savedPrompts, setSavedPrompts] = useState<string[]>(() => { try { return JSON.parse(localStorage.getItem("luka-saved-prompts") || "[]"); } catch { return []; } });
  const toggleSavedPrompt = (text: string) => {
@@ -1803,8 +1815,8 @@ export function AskLukaOverlay({
  setWorkspaceEngagement(null);
  setThreadsSidebarCollapsed(false);
  }, []);
- const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(initialPinnedThreads);
- const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(initialRecentThreads);
+ const [pinnedThreads, setPinnedThreads] = useState<ThreadItem[]>(() => withSavedThreads(initialPinnedThreads, initialRecentThreads, true));
+ const [recentThreads, setRecentThreads] = useState<ThreadItem[]>(() => withSavedThreads(initialRecentThreads, initialPinnedThreads, false));
  const demoFinishStarted = useRef(false);
  useEffect(() => {
  if (!open || demoFinishStarted.current) return;
@@ -1893,7 +1905,7 @@ export function AskLukaOverlay({
  if (open && pap501Mode) {
  if (pap501IsRegenerate) {
  setPap501Phase("analyzing");
- pap501AnalyzingTimerRef.current = window.setTimeout(() => setPap501Phase("artifact"), 2500);
+ pap501AnalyzingTimerRef.current = setTimeout(() => setPap501Phase("artifact"), 2500);
  } else {
  setPap501Phase("source-select");
  setPap501SourceType(null);
@@ -2022,86 +2034,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const [showEngagementTray, setShowEngagementTray] = useState(false);
  const [engagementSearch, setEngagementSearch] = useState("");
  const [selectedEngagement, setSelectedEngagement] = useState<{ client: string; id: string; yearEnd: string; status: string } | null>(null);
- // Luka needs the client's live data, so an engagement whose Xero connection is outdated can't be chosen, prompted or opened as a workspace
- // The card asking for it is only on screen: it is never saved in a thread
- const [xeroGate, setXeroGate] = useState<XeroGate | null>(null);
  useSourceConnectionUpdates();
- const xeroCardRef = useRef<HTMLDivElement>(null);
- const xeroTitleId = useId();
- /** Asks to reauthorize when the engagement needs it, and returns true: the caller stops there. */
- const stopForXero = (eng: { id: string; client: string } | null, then: Partial<XeroGate> = {}) => {
- if (!eng?.id || getXeroConnectionState(eng.client) !== "outdated") return false;
- setXeroGate({ whileSelected: settledEngagement?.id, ...then, clientName: eng.client });
- return true;
- };
- /** From the header's source icon: brings the card up, or back into view when it is already there */
- const askToReauthorize = () => {
- if (!selectedEngagement) return;
- if (xeroGate?.clientName === selectedEngagement.client) {
- xeroCardRef.current?.focus({ preventScroll: true });
- xeroCardRef.current?.scrollIntoView({ block: "nearest" });
- return;
- }
- setXeroGate({ clientName: selectedEngagement.client, whileSelected: selectedEngagement.id, onApproved: () => focusSoon(() => inputRef.current) });
- };
  const focusSoon = (el: () => HTMLElement | null) => window.setTimeout(() => el()?.focus(), 0);
- /** Takes the card away unanswered, along with the engagement choice that brought it up. */
- const leaveXeroGate = () => {
- if (!xeroGate) return;
- if (xeroGate.chosen) setSelectedEngagement(xeroGate.chosen.previous);
- setXeroGate(null);
- };
- const leaveXeroGateRef = useRef(leaveXeroGate);
- leaveXeroGateRef.current = leaveXeroGate;
- useEffect(() => { if (!open) leaveXeroGateRef.current(); }, [open]);
- useEffect(() => {
- setXeroGate((g) => (g && g.whileSelected !== null && g.whileSelected !== selectedEngagement?.id ? null : g));
- }, [selectedEngagement?.id]);
- useEffect(() => {
- if (!xeroGate) return;
- xeroCardRef.current?.focus({ preventScroll: true });
- xeroCardRef.current?.scrollIntoView({ block: "nearest" });
- }, [xeroGate]);
- // What leaving the card goes back to: never an engagement that is itself waiting for an answer
- const settledEngagement = xeroGate?.chosen ? xeroGate.chosen.previous : selectedEngagement;
- /** Returns true when the card came up instead. */
  const chooseEngagement = (eng: NonNullable<typeof selectedEngagement>) => {
- const previous = settledEngagement;
  setSelectedEngagement(eng);
  markClientUsed(eng.client);
- const stopped = stopForXero(eng, {
- chosen: { previous },
- whileSelected: eng.id,
- onApproved: () => focusSoon(() => inputRef.current),
- });
- if (!stopped) setXeroGate(null);
- return stopped;
+ if (isXeroOutdated(eng)) openXeroThread(eng.id);
  };
- /** Opens a listed workspace in Workspaces. The one already open isn't asked about again. */
- const visitWorkspace = (workspace: WorkspaceEngagement, whileSelected: XeroGate["whileSelected"] = settledEngagement?.id) => {
- const enter = () => { setXeroGate(null); switchTab("workspace"); openWorkspace(workspace); };
- leaveXeroGate();
- if (workspace.code === workspaceEngagement?.code || !stopForXero({ id: workspace.code, client: workspace.name }, { onApproved: enter, whileSelected })) enter();
- };
- const xeroCard = xeroGate && (
- <div
- ref={xeroCardRef}
- role="region"
- aria-labelledby={xeroTitleId}
- tabIndex={-1}
- className="mx-auto w-full max-w-[480px] shrink-0 scroll-mb-5 rounded-[10px] border bg-background px-8 pb-8 pt-10 outline-none"
- >
- <XeroReauthContent
- clientName={xeroGate.clientName}
- onReauthorized={() => {
- toast.success("Xero connection reauthorized");
- setXeroGate(null);
- xeroGate.onApproved?.();
- }}
- titleId={xeroTitleId}
- />
- </div>
- );
+ /** Opens a listed workspace in Workspaces */
+ const visitWorkspace = (workspace: WorkspaceEngagement) => { switchTab("workspace"); openWorkspace(workspace); };
  // The header's client (or "Choose engagement") and engagement; the picker opens under the one clicked
  const headerClientRef = useRef<HTMLButtonElement>(null);
  const headerEngRef = useRef<HTMLButtonElement>(null);
@@ -2131,6 +2072,15 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  status: e.status === "New" ? "New" : "Active",
  })),
  [open]);
+ const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? findEngagement(eng, loadPickerEngagements())?.client ?? "";
+ /** The header shows the engagement of a thread that has the Xero message, waiting or not */
+ const selectXeroThreadEng = (threadId: string) => {
+ const id = [...pinnedThreads, ...recentThreads].find((t) => t.id === threadId)?.eng;
+ const eng = ENGAGEMENTS.find((e) => e.id === id) ?? loadPickerEngagements().find((e) => e.id === id);
+ if (eng && (isXeroOutdated(eng) || convos[threadId]?.some((m) => m.role === "xero"))) {
+ setSelectedEngagement({ client: eng.client, id: eng.id, yearEnd: eng.yearEnd, status: eng.status === "New" ? "New" : "Active" });
+ }
+ };
  // Clients for Search: every engagement's client, then platform clients with no engagement yet
  const lukaClients = useMemo(() => {
  const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9. ]/g, "").replace(/\b(inc|llc|ltd|corp)\.?/g, "").replace(/\s+/g, " ").trim();
@@ -2408,7 +2358,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, []);
 
  const handleInitialAiChip = (prompt: string) => {
- if (stopSendForXero()) return;
+ if (xeroLock) return;
  const label = prompt.replace(/^\//, "");
  setAiConversation(prev => [...prev, { role: "user", text: label }]);
  setAiConversationTyping(true);
@@ -2460,7 +2410,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  return;
  }
  // These start right away; the others only fill the message box
- if ((item.kind === "form" || item.label === "Account Reconciliation" || item.label === "Tax Payable") && stopSendForXero()) return;
+ if ((item.kind === "form" || item.label === "Account Reconciliation" || item.label === "Tax Payable") && xeroLock) return;
  if (item.kind === "form") {
  setShowPromptWindow(false);
  setInputValue("");
@@ -2716,7 +2666,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  return;
  }
  // Size and mode are not restored: a remembered "expanded" reopened Luka full screen. Only the thread comes back.
- if (typeof last.threadId === "string" && [...pinnedThreads, ...recentThreads].some((t) => t.id === last.threadId)) setActiveThreadId(last.threadId);
+ if (typeof last.threadId === "string" && [...pinnedThreads, ...recentThreads].some((t) => t.id === last.threadId)) { setActiveThreadId(last.threadId); selectXeroThreadEng(last.threadId); }
  } catch { /* demo storage only */ }
  // eslint-disable-next-line react-hooks/exhaustive-deps
  }, []);
@@ -2811,6 +2761,10 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  const railThread = activeThreadId
  ? pinnedThreads.find((t) => t.id === activeThreadId) ?? recentThreads.find((t) => t.id === activeThreadId) ?? null
  : null;
+ // Luka can't be prompted here until Xero is reauthorized: the open thread's engagement, or the selected one before there is a thread
+ const xeroLockEng = railThread ? { id: railThread.eng, client: clientOfEng(railThread.eng) } : selectedEngagement;
+ const xeroLock = isXeroOutdated(xeroLockEng) ? xeroLockEng : null;
+ const hidesComposer = autoFillMode || summaryMode || !!allTemplateSummary || engagementOverviewMode || pap501Mode || activeFlow === "pbc-request";
  // Views that take the place of the message list
  const threadHasOwnView = !!(activeFlow || allTemplateSummary || (summaryMode && fillSummary) || engagementOverviewMode || pap501Mode || autoFillMode || initialAiMessage);
  const hasLiveThread = !!activeFlow || aiConversation.length > 0;
@@ -2867,7 +2821,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [activeThreadId, tbStep]);
  const answerTb = (acct: string, choice: string) => {
  const label = choice.trim();
- if (!label || stopSendForXero()) return;
+ if (!label || xeroLock) return;
  setTbOther(null);
  setTbAnswers((prev) => {
  const next = { ...prev, [acct]: label };
@@ -2875,6 +2829,64 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  return next;
  });
  };
+ /** The engagement's thread with nothing but the Xero message, or a new one. The open thread stays if it is this engagement's. */
+ const openXeroThread = (eng: string) => {
+ setShowPromptWindow(false);
+ setShowPlusTray(false);
+ setActiveFlow(null);
+ setActiveFormCommand(null);
+ if (railThread?.eng === eng) return;
+ if (previewActive) closeFilePreview();
+ const unused = [...pinnedThreads, ...recentThreads].find((t) => t.eng === eng && convos[t.id]?.every((m) => m.role === "xero"));
+ if (unused) { setActiveThreadId(unused.id); return; }
+ const now = new Date();
+ const id = `x${now.getTime()}`;
+ setRecentThreads((prev) => [{ id, name: eng, eng, createdAt: now, lastActivityAt: now }, ...prev]);
+ setConvos((c) => ({ ...c, [id]: [{ role: "xero", eng }] }));
+ setActiveThreadId(id);
+ };
+ const openXeroThreadRef = useRef(openXeroThread);
+ openXeroThreadRef.current = openXeroThread;
+ // Luka selects the engagement it is opened from by itself; an outdated one starts with the message too
+ const startsLocked = open && activeTab === "threads" && !railThread && !hasLiveThread && !threadHasOwnView ? xeroLock?.id : undefined;
+ useEffect(() => { if (startsLocked) openXeroThreadRef.current(startsLocked); }, [startsLocked]);
+ // An earlier thread on an outdated engagement ends with the message as well
+ const missesXeroMsg = open && !!railThread && !!xeroLock && !demoRuns[railThread.id] && demoMsgs[demoMsgs.length - 1]?.role !== "xero";
+ const demoMsgsRef = useRef(demoMsgs);
+ demoMsgsRef.current = demoMsgs;
+ useEffect(() => {
+ if (!missesXeroMsg || !railThread) return;
+ const { id, eng } = railThread;
+ const messages: DemoMsg[] = [...demoMsgsRef.current, { role: "xero", eng }];
+ setConvos((c) => ({ ...c, [id]: messages }));
+ }, [missesXeroMsg, railThread]);
+ // Selecting another engagement, or none, leaves a locked thread, so Luka can be used right away
+ const lockedThreadEng = useRef<string>();
+ lockedThreadEng.current = railThread && xeroLock ? railThread.eng : undefined;
+ useEffect(() => {
+ if (lockedThreadEng.current && lockedThreadEng.current !== selectedEngagement?.id) setActiveThreadId(null);
+ }, [selectedEngagement?.id]);
+ // Saved only when they change here, so a second Luka on the page doesn't put old ones back
+ const xeroThreads = [...pinnedThreads.map((t) => ({ t, pinned: true })), ...recentThreads.map((t) => ({ t, pinned: false }))]
+ .filter(({ t }) => convos[t.id]?.some((m) => m.role === "xero"))
+ .map(({ t, pinned }) => ({ id: t.id, name: t.name, eng: t.eng, pinned, createdAt: t.createdAt.toISOString(), lastActivityAt: t.lastActivityAt.toISOString(), messages: convos[t.id] }));
+ const xeroThreadsKey = JSON.stringify(xeroThreads);
+ const savedXeroThreads = useRef(xeroThreadsKey);
+ useEffect(() => {
+ if (xeroThreadsKey === savedXeroThreads.current) return;
+ savedXeroThreads.current = xeroThreadsKey;
+ saveXeroThreads(JSON.parse(xeroThreadsKey));
+ }, [xeroThreadsKey]);
+ // The other Luka on the page may have added some since this one was mounted
+ const listsRef = useRef({ pinnedThreads, recentThreads });
+ listsRef.current = { pinnedThreads, recentThreads };
+ useEffect(() => {
+ if (!open) return;
+ const { pinnedThreads: pinned, recentThreads: recents } = listsRef.current;
+ setPinnedThreads(withSavedThreads(pinned, recents, true));
+ setRecentThreads(withSavedThreads(recents, pinned, false));
+ setConvos((c) => ({ ...savedConvos(), ...c }));
+ }, [open]);
  const reopenFile = (file: DemoFile) => openFilePreview(file, lastViewedFile?.name === file.name ? lastViewedFile.version : 0);
 
  /* ─── Usage (rail footer) and thread Details sheet: demo data ─── */
@@ -2957,19 +2969,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  delete demoTimers.current[id];
  setDemoRuns((r) => { const next = { ...r }; delete next[id]; return next; });
  };
- // The open thread's engagement, or the selected one for a new thread. The draft stays in the message box
- const stopSendForXero = () =>  {
- if (xeroGate) return true;
- return stopForXero(railThread ? { id: railThread.eng, client: clientOfEng(railThread.eng) } : selectedEngagement, { onApproved: () => focusSoon(() => inputRef.current) });
- };
  const sendDemo = () => {
  const text = inputValue.trim();
- if (!text) return;
+ if (!text || xeroLock) return;
  const refs = composerRefs;
- if (initialAiMessage) { if (stopSendForXero()) return; setInputValue(""); handleInitialAiChip(text); return; }
+ if (initialAiMessage) { setInputValue(""); handleInitialAiChip(text); return; }
  if (activeThreadId && demoRuns[activeThreadId]) return;
- if (stopSendForXero()) return;
  const now = new Date();
+ const name = text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
  let id: string;
  let eng: string;
  let base: DemoMsg[];
@@ -2977,13 +2984,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  id = railThread.id;
  eng = railThread.eng;
  base = demoMsgs;
- setThreadFields(id, { status: "working", lastActivityAt: now });
+ // A thread opened for the Xero message has the engagement ID as its name until its first prompt
+ const unnamed = railThread.name === eng && demoMsgs.every((m) => m.role === "xero");
+ setThreadFields(id, { status: "working", lastActivityAt: now, ...(unnamed ? { name } : {}) });
  } else {
  id = `n${now.getTime()}`;
  eng = selectedEngagement?.id ?? "";
  base = [];
  glideOnSend.current = isStart;
- const name = text.length > 48 ? `${text.slice(0, 47).trimEnd()}…` : text;
  setRecentThreads((prev) => [{ id, name, eng, status: "working", createdAt: now, lastActivityAt: now }, ...prev]);
  setActiveThreadId(id);
  }
@@ -3008,7 +3016,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, 3000);
  };
  const resendEdited = (i: number, text: string) => {
- if (!railThread || demoRuns[railThread.id] || stopSendForXero()) return;
+ if (!railThread || demoRuns[railThread.id] || xeroLock) return;
  const m = demoMsgs[i];
  const refs = m && m.role === "user" ? m.refs ?? [] : [];
  setEditingPrompt(null);
@@ -3252,13 +3260,13 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
 
  const openThread = (id: string) => {
- leaveXeroGate();
  if (previewActive) closeFilePreview();
  // Opening a "ready" thread marks it read (demo only).
  const markRead = (list: ThreadItem[]) => list.map((t) => (t.id === id && t.status === "ready" ? { ...t, status: undefined } : t));
  setPinnedThreads(markRead);
  setRecentThreads(markRead);
  setActiveThreadId(id);
+ selectXeroThreadEng(id);
  setActiveFlow(null);
  setActiveFormCommand(null);
  setAiConversation([]);
@@ -3362,7 +3370,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  });
  const railFilterBtnRefs = useRef<Partial<Record<RailSec, HTMLButtonElement | null>>>({});
 
- const clientOfEng = (eng: string) => ENGAGEMENTS.find((e) => e.id === eng)?.client ?? findEngagement(eng, loadPickerEngagements())?.client ?? "";
  const railRef = useRef<HTMLElement>(null);
  const railSearchRef = useRef<HTMLInputElement>(null);
  const railLeaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -3635,7 +3642,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  }, [railCollapsed]);
 
  const handleNewThread = useCallback(() => {
- leaveXeroGateRef.current();
+ // On an outdated engagement it would only be the Xero message again, so the new thread is for free prompting
+ setSelectedEngagement((eng) => (isXeroOutdated(eng) ? null : eng));
  closeFilePreviewRef.current();
  setActiveThreadId(null);
  setLiveThreadName(null);
@@ -3887,7 +3895,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  };
  const switchTab = (id: "threads" | "workspace") => {
  if (id !== activeTab) {
- leaveXeroGate();
  if (id === "workspace") showWorkspacesHome();
  else setThreadsSidebarCollapsed(!readRailPinned());
  }
@@ -4008,7 +4015,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  if (it.type === "engagement") { const e = ENGAGEMENTS.find((x) => x.id === it.id); if (e) chooseEngagement(e); return; }
  setSelectedEngagement({ client: it.title, id: "", yearEnd: "", status: "Client" });
  };
- const newWorkspace = () => { leaveXeroGate(); setRailPeek(false); switchTab("workspace"); showWorkspacesHome(); };
+ const newWorkspace = () => { setRailPeek(false); switchTab("workspace"); showWorkspacesHome(); };
  const runSearchAction = (a: LukaSearchAction) => {
  if (a.id === "new-thread") { switchTab("threads"); handleNewThread(); return; }
  newWorkspace();
@@ -4226,8 +4233,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  key={pickerAt}
  anchor={refs[pickerAt]}
  selectedId={selectedEngagement?.id}
- onSelect={(e) => close(!chooseEngagement({ client: e.client, id: e.id, yearEnd: e.yearEnd, status: e.status === "New" ? "New" : "Active" }))}
- onClear={selectedEngagement ? () => { setXeroGate(null); setSelectedEngagement(null); close(true); } : undefined}
+ onSelect={(e) => { chooseEngagement({ client: e.client, id: e.id, yearEnd: e.yearEnd, status: e.status === "New" ? "New" : "Active" }); close(true); }}
+ onClear={selectedEngagement ? () => { setSelectedEngagement(null); close(true); } : undefined}
  onClose={() => close(true)}
  />
  )}
@@ -4371,7 +4378,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  choose={isWorkspace ? undefined : pick.client}
  onClient={isWorkspace ? undefined : pick.client}
  onEngagement={isWorkspace ? undefined : pick.engagement}
- onReauthorize={askToReauthorize}
+ teamDisabled={isWorkspace && isXeroOutdated(workspaceEngagement && { id: workspaceEngagement.code, client: workspaceEngagement.name })}
  picker={isWorkspace ? undefined : pick.menu}
  pickerRef={engagementTrayRef}
  status={isWorkspace
@@ -5016,7 +5023,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22 }}>
  <div className="flex items-start gap-3 mb-6">
  <div className="shrink-0 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} animated />
+ <LukaIcon size={32} />
  </div>
  <div className="flex-1 min-w-0 pt-0.5">
  <span className="text-[15px] leading-relaxed" style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
@@ -5073,7 +5080,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  setPap501Phase('upload');
  } else {
  setPap501Phase('analyzing');
- pap501AnalyzingTimerRef.current = window.setTimeout(() => setPap501Phase('artifact'), 2500);
+ pap501AnalyzingTimerRef.current = setTimeout(() => setPap501Phase('artifact'), 2500);
  }
  }}
  className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg text-sm font-semibold text-white transition-opacity disabled:opacity-40"
@@ -5152,7 +5159,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  disabled={!pap501Files.year1 || !pap501Files.year2}
  onClick={() => {
  setPap501Phase('analyzing');
- pap501AnalyzingTimerRef.current = window.setTimeout(() => setPap501Phase('artifact'), 3000);
+ pap501AnalyzingTimerRef.current = setTimeout(() => setPap501Phase('artifact'), 3000);
  }}
  className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg text-sm font-semibold text-white transition-opacity disabled:opacity-40"
  style={{ background: 'linear-gradient(135deg, #8649F1, #2355A4)' }}
@@ -5213,7 +5220,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  {/* Luka icon + status header */}
  <div className="flex items-start gap-3 mb-5">
  <div className="shrink-0 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={pap501Phase === 'artifact' ? 32 : 44} animated={pap501Phase !== 'artifact'} />
+ <LukaIcon size={pap501Phase === 'artifact' ? 32 : 44} />
  </div>
  <div className="flex-1 min-w-0 pt-0.5">
  <div className="flex items-center gap-2">
@@ -5413,14 +5420,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  <PromptZone editing={editingPrompt === `a:${i}`}>
  {editingPrompt === `a:${i}` ? (
  <PromptEditor initial={msg.text} busy={aiConversationTyping} onCancel={() => setEditingPrompt(null)}
- onSend={(t) => { if (stopSendForXero()) return; setEditingPrompt(null); setAiConversation((prev) => prev.slice(0, i)); handleInitialAiChip(t); }} />
+ onSend={(t) => { if (xeroLock) return; setEditingPrompt(null); setAiConversation((prev) => prev.slice(0, i)); handleInitialAiChip(t); }} />
  ) : (
  <div className="la-msg-u">
  {msg.text}
  </div>
  )}
  <UserMsgActions text={msg.text} saved={savedPrompts.includes(msg.text.trim())} onSave={() => toggleSavedPrompt(msg.text)}
- onEdit={() => setEditingPrompt(`a:${i}`)} pinned={editingPrompt === `a:${i}`} />
+ onEdit={xeroLock ? undefined : () => setEditingPrompt(`a:${i}`)} pinned={editingPrompt === `a:${i}`} />
  </PromptZone>
  </motion.div>
  )}
@@ -5490,15 +5497,22 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  <PromptZone editing={editingPrompt === `t:${railThread?.id}:${i}`}>
  {editingPrompt === `t:${railThread?.id}:${i}` ? (
- <PromptEditor initial={m.text} busy={!!(railThread && demoRuns[railThread.id])} onCancel={() => setEditingPrompt(null)} onSend={(t) => resendEdited(i, t)} />
+ <PromptEditor initial={m.text} busy={!!xeroLock || !!(railThread && demoRuns[railThread.id])} onCancel={() => setEditingPrompt(null)} onSend={(t) => resendEdited(i, t)} />
  ) : <div className="la-msg-u">{m.text}</div>}
  <UserMsgActions text={m.text} at={m.at ?? railThread?.createdAt?.getTime()} saved={savedPrompts.includes(m.text.trim())} onSave={() => toggleSavedPrompt(m.text)}
- onEdit={() => setEditingPrompt(`t:${railThread?.id}:${i}`)} pinned={editingPrompt === `t:${railThread?.id}:${i}`} />
+ onEdit={xeroLock ? undefined : () => setEditingPrompt(`t:${railThread?.id}:${i}`)} pinned={editingPrompt === `t:${railThread?.id}:${i}`} />
  </PromptZone>
  </div>
  ) : m.role === "stopped" ? (
  LUKA_EXTRAS ? <div key={i} className="la-run-note">Stopped after {m.after}s</div>
  : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
+ ) : m.role === "xero" ? (
+ <div key={i} className="la-reply la-msg">
+ <div className="flex items-start gap-3">
+ <LukaMark place="avatar" className="mt-4 shrink-0" />
+ <LukaXeroActionRequired engagementId={m.eng} />
+ </div>
+ </div>
  ) : m.role === "tbmap" ? (
  <div key={i} className="la-reply la-tb la-msg">
  {tbStep < TB_STEPS.length ? (
@@ -5674,14 +5688,8 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  done={Math.min(4, Math.floor(((demoNow - activeRunStart) / 3000) * 5))}
  />
  ))}
- {xeroCard}
  <div ref={aiConvBottomRef} />
  </motion.div>
- ) : xeroCard ? (
- /* Nothing in the thread yet: the card takes the place of the welcome */
- <div key="la-xero" className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
- <div className="my-auto">{xeroCard}</div>
- </div>
  ) : (
  <motion.div
  key="la-home"
@@ -5731,12 +5739,14 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  </AnimatePresence>
  )}
- {/* Views without a message list: under what they show */}
- {threadHasOwnView && xeroCard && <div className="max-h-[70%] shrink-0 overflow-y-auto p-4">{xeroCard}</div>}
+ {/* A view with a prompt box but no message list: under what it shows */}
+ {xeroLock && (initialAiMessage || activeFlow) && !hidesComposer && (
+ <div className="flex max-h-[70%] shrink-0 justify-center overflow-y-auto p-4" role="status"><LukaXeroActionRequired engagementId={xeroLock.id} /></div>
+ )}
  </div>
 
  {/* Input area — hidden in autoFill/summary/overview/pap501/pbc-request modes */}
- {!autoFillMode && !summaryMode && !allTemplateSummary && !engagementOverviewMode && !pap501Mode && activeFlow !== "pbc-request" && (
+ {!hidesComposer && (
  <div ref={glideRef} className={cn("la-glide", isStart && "is-start")} style={LUKA_EXTRAS ? undefined : {
  transform: glide.y ? `translateY(${glide.y}px)` : undefined,
  transition: glide.anim ? `transform ${GLIDE_MS}ms ${GLIDE_EASE}` : "none",
@@ -6171,7 +6181,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  inputRef={inputRef}
  onKeyDown={handleInputKeyDown}
  onSend={() => sendDemo()}
- disabled={!!xeroGate}
+ lockedReason={xeroLock ? "Reauthorize Xero to continue" : undefined}
  running={!!activeRunStart}
  onStop={stopDemo}
  context={{ client: selectedEngagement?.client, period: selectedEngagement?.yearEnd ? `FY ${selectedEngagement.yearEnd}` : undefined }}
@@ -6190,9 +6200,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  </>
  ) : activeTab === "workspace" ? (
  <>
- {/* The open workspace stays as it was, hidden, until the card is answered */}
- {xeroCard && <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6"><div className="my-auto">{xeroCard}</div></div>}
- <div className={xeroCard ? "hidden" : "contents"}>
  {workspaceEngagement ? (
  <EngagementWorkspaceShell
  key={workspaceEngagement.code}
@@ -6203,7 +6210,6 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  ) : (
  <WorkspaceEmptyState onAddEngagement={() => setShowAddEngagementModal(true)} />
  )}
- </div>
  <AddEngagementModal
  open={showAddEngagementModal}
  addedCodes={[...workspaces.pinned, ...workspaces.recents].map((w) => w.code)}

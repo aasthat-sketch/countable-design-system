@@ -40,8 +40,8 @@ export type LukaComposerProps = {
   /** Swap point for the real API */
   enhance?: (draft: string, ctx: EnhanceContext, opts: { signal?: AbortSignal; attempt?: number }) => Promise<EnhanceResult>;
   disclaimer?: string;
-  /** Nothing can be typed or sent; the draft stays in the box */
-  disabled?: boolean;
+  /** Why Luka can't be used right now, shown as the placeholder. The box is disabled and its draft kept, hidden, until this clears */
+  lockedReason?: string;
 };
 
 const LINE = 22; // px, one line of the prompt
@@ -77,8 +77,9 @@ export function LukaComposer({
   children,
   enhance = defaultEnhance,
   disclaimer = "Always review what Luka prepares",
-  disabled = false,
+  lockedReason,
 }: LukaComposerProps) {
+  const disabled = !!lockedReason;
   const [innerText, setInnerText] = useState(initialDraft);
   const controlled = value !== undefined;
   const text = controlled ? value : innerText;
@@ -119,7 +120,7 @@ export function LukaComposer({
     el.style.height = `${Math.min(el.scrollHeight, max)}px`;
     el.style.overflowY = el.scrollHeight > max ? "auto" : "hidden";
   }, []);
-  useLayoutEffect(resize, [text, resize]);
+  useLayoutEffect(resize, [text, lockedReason, resize]);
   // The page cleared the box (sent): back to idle
   useEffect(() => {
     if (controlled && !value && (state === "rewritten" || state === "failed")) { original.current = null; setSaving(false); setState("idle"); }
@@ -377,11 +378,11 @@ export function LukaComposer({
         <textarea
           ref={setTaRef}
           className="luka-input lc-input"
-          value={text}
+          value={disabled ? "" : text}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onTextKeyDown}
-          placeholder="Ask Luka anything"
+          placeholder={lockedReason ?? "Ask Luka anything"}
           rows={1}
           readOnly={busy}
           aria-busy={busy || undefined}

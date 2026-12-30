@@ -3059,6 +3059,9 @@
 }
 .luka-pill:hover { --lp-glow: 0.3; filter: brightness(1.08); }
 .luka-pill:active { transform: scale(0.98); }
+/* Disabled: the open engagement is waiting for Xero to be reauthorized */
+.luka-pill[aria-disabled="true"] { opacity: 0.5; filter: grayscale(1); transform: none; box-shadow: none; cursor: not-allowed; }
+.luka-pill[aria-disabled="true"] .luka-pill-orb { animation: none; }
 .luka-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 .luka-pill-txt { position: relative; }
 .luka-pill .luka-pill-orb { width: 18px; height: 18px; animation: la-pill-breathe 4s ease-in-out infinite; }
@@ -3295,8 +3298,7 @@
 .luka-alive .la-hdr-src-logo { width: auto; height: 28px; }
 .luka-alive .la-hdr-src-icon { display: none; width: 26px; height: 26px; object-fit: contain; }
 .luka-alive .la-hdr-src-icon.is-xero { width: 40px; margin: 0 -7px; }
-.luka-alive .la-hdr-src-txt { font-size: 12px; font-weight: 500; color: var(--la-warning-text); }
-.luka-alive .la-hdr-src.is-broken .la-hdr-src-txt { color: hsl(var(--destructive)); }
+.luka-alive .la-hdr-src-txt { font-size: 12px; font-weight: 500; color: hsl(var(--destructive)); }
 /* Threads: plain text in place of the chips */
 .luka-alive .la-hdr-chip.is-plain { padding: 0 6px; border-color: transparent; background: transparent; }
 .luka-alive button.la-hdr-chip.is-plain:is(:hover, [aria-expanded="true"]) { border-color: transparent; background: var(--la-hover-bg); }
@@ -3305,11 +3307,10 @@
 .luka-alive .la-hdr[data-fit~="tight"] .la-hdr-chip.is-eng { flex: 0 1 auto; min-width: 48px; }
 .luka-alive .la-hdr-chip.is-eng { color: var(--la-text-2); }
 .luka-alive .la-hdr-sep { margin: 0 calc(-1 * var(--la-hdr-gap)); font-size: 12px; color: var(--la-muted); }
-/* The data source: the provider's own logo, untouched. The dot sits on its corner while Xero needs reauthorizing. */
+/* The data source: the provider's own logo, untouched. The dot sits on its corner while its connection is broken. */
 .luka-alive .la-hdr-source { position: relative; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--la-muted); }
 .luka-alive .la-hdr-source > :is(img, svg) { display: block; width: 16px; height: 16px; }
-.luka-alive button.la-hdr-source:hover { background: var(--la-hover-bg); }
-.luka-alive .la-hdr-source.needs-reauth::after { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: var(--la-warning); }
+.luka-alive .la-hdr-source.is-broken::after { content: ""; position: absolute; top: 2px; right: 2px; width: 6px; height: 6px; border-radius: 50%; background: hsl(var(--destructive)); }
 .luka-alive .la-hdr-source:focus-visible { outline: none; box-shadow: var(--la-focus); }
 /* File Locked */
 .luka-alive .la-hdr-status {
@@ -3346,10 +3347,9 @@
 .luka-alive .la-hdr[data-fit~="credits"] .la-hdr-credits > :is(svg, .la-hdr-meter) { display: none; }
 .luka-alive .la-hdr[data-fit~="source"] :is(.la-hdr-src-logo, .la-hdr-src-txt, .la-hdr-status > span) { display: none; }
 .luka-alive .la-hdr[data-fit~="source"] .la-hdr-src-icon { display: block; }
-.luka-alive .la-hdr[data-fit~="source"] .la-hdr-src:is(.is-outdated, .is-broken)::after {
-  content: ""; position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--la-warning); box-shadow: 0 0 0 2px var(--la-panel-bg);
+.luka-alive .la-hdr[data-fit~="source"] .la-hdr-src.is-broken::after {
+  content: ""; position: absolute; right: 0; bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: hsl(var(--destructive)); box-shadow: 0 0 0 2px var(--la-panel-bg);
 }
-.luka-alive .la-hdr[data-fit~="source"] .la-hdr-src.is-broken::after { background: hsl(var(--destructive)); }
 .luka-alive .la-hdr[data-fit~="tight"] :is(.la-hdr-chip, .la-hdr-status) { gap: 4px; padding: 0 7px; }
 .luka-alive .la-hdr[data-fit~="tight"] .la-hdr-chip.is-id > svg { display: none; }
 .luka-alive .la-hdr[data-fit~="tight"] .la-hdr-team { padding: 0 5px 0 1px; }

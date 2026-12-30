@@ -22,8 +22,8 @@ export interface PickerClient {
 export interface EngagementSource {
   /** null = none yet */
   source: ClientSourceIntegration | "csv";
-  /** Set when Xero has to be authorized again */
-  sourceIssue: "outdated" | "broken" | null;
+  /** Xero has to be connected again */
+  sourceBroken: boolean;
 }
 
 /** Demo data: engagements only this picker lists. The platform's own screens don't have them. */
@@ -75,8 +75,7 @@ export function groupByClient(engagements: PickerEngagement[]): PickerClient[] {
 /** Where Luka reads the client's data from */
 export function engagementSource(client: string): EngagementSource {
   const source = client in MOCK_SOURCES ? MOCK_SOURCES[client] : getClientSourceIntegration(client);
-  const state = source === "xero" ? getXeroConnectionState(client) : null;
-  return { source: source ?? (NO_SOURCE.includes(client) ? null : "csv"), sourceIssue: state === "outdated" || state === "broken" ? state : null };
+  return { source: source ?? (NO_SOURCE.includes(client) ? null : "csv"), sourceBroken: source === "xero" && getXeroConnectionState(client) === "broken" };
 }
 
 export const isClosed = (e: PickerEngagement) => e.status === "Completed" || e.status === "Archived";

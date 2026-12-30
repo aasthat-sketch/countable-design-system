@@ -19,6 +19,7 @@ import {
  SelectTrigger,
  SelectValue,
 } from "@/components/ui/select";
+import { EngagementContentGate } from "@/components/EngagementEntryGate";
 import { cn } from "@/lib/utils";
 import { Row, Group, GROUPS } from "@/lib/tbGroups";
 
@@ -143,7 +144,8 @@ export default function Workbook() {
  </header>
 
  {/* Body */}
- <div className="flex flex-1 min-h-0">
+ <div className="relative flex flex-1 min-h-0">
+ <EngagementContentGate>
  {/* LHS menu */}
  {sidebarOpen && (
  <aside className="w-64 shrink-0 border-r border-border bg-card flex flex-col">
@@ -346,6 +348,7 @@ export default function Workbook() {
  </div>
  </div>
  </main>
+ </EngagementContentGate>
  </div>
  </div>
  );

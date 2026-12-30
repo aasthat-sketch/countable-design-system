@@ -161,7 +161,7 @@ export default function ProcedureDetail() {
  </DropdownMenu>
 
  {/* Status Badge */}
- <Badge variant={status === "Completed" ? "completed" : status === "Not Started" ? "notStarted" : "inProgress"} className="ml-2 whitespace-nowrap">
+ <Badge variant={status === "Completed" ? "completed" : "inProgress"} className="ml-2 whitespace-nowrap">
  {status}
  </Badge>
 

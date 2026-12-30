@@ -948,7 +948,7 @@ export default function CreateNewEngagement() {
 
             {/* SECTION 3: AUDIT CONFIGURATION — gated on isAudit + showDetails + type selected, and only for a client with
                 compliance requirements (US taxpayer or Quebec personal info) */}
-            {isAudit && showDetails && engagementType !== "" && (clientInfo?.isUsTaxpayer || clientInfo?.hasQuebecPersonalInfo) && (
+            {isAudit && showDetails && (clientInfo?.isUsTaxpayer || clientInfo?.hasQuebecPersonalInfo) && (
               <div className="bg-card rounded-lg border border-border shadow-sm overflow-hidden">
                 <div className="px-5 py-4 border-b border-border bg-muted/30">
                   <div className="flex items-center gap-2">

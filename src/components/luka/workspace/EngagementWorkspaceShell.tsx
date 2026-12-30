@@ -2,7 +2,10 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import EngagementVerificationMessage from "./EngagementVerificationMessage";
 import EngagementAutomationView from "./EngagementAutomationView";
+import { WorkspaceXeroLocked } from "./WorkspaceCycle";
 import type { WorkspaceEngagement } from "./useWorkspaces";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
 
 /** The engagement that joins Recents once an automation completes; its data comes from uploads. */
 const UPLOAD_ENGAGEMENT: WorkspaceEngagement = { name: "Maple Grove Accounting", code: "COM-MGA-Dec312024" };
@@ -26,6 +29,10 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
  onLockedChange(locked);
  return () => onLockedChange(false);
  }, [locked, onLockedChange]);
+
+ // The steps start by themselves when they are first shown, which is once Xero is reauthorized
+ useSourceConnectionUpdates();
+ if (getXeroConnectionState(engagement.name) === "outdated") return <WorkspaceXeroLocked engagementId={engagement.code} />;
 
  return (
  <MotionConfig reducedMotion="user">

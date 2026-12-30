@@ -19,8 +19,7 @@ export interface LukaHeaderEngagement {
   detail?: string;
   /** null = no data source yet */
   source?: ClientSourceIntegration | "csv";
-  /** Set when the connection needs attention */
-  sourceIssue?: "outdated" | "broken" | null;
+  sourceBroken?: boolean;
 }
 
 interface ChipAction {
@@ -40,8 +39,8 @@ interface LukaHeaderProps {
   /** Clicking a selected chip; leave out for chips that only show the engagement */
   onClient?: ChipAction;
   onEngagement?: ChipAction;
-  /** Clicking the source's icon while it needs reauthorizing */
-  onReauthorize?: () => void;
+  /** The workspace is waiting for Xero to be reauthorized */
+  teamDisabled?: boolean;
   /** The open picker, and the wrapper its outside clicks are checked against */
   picker?: ReactNode;
   pickerRef?: Ref<HTMLDivElement>;
@@ -54,7 +53,7 @@ interface LukaHeaderProps {
 /** Demo data: the same allowance for every engagement */
 const CREDITS = { used: 10, total: 50 };
 const PROVIDER = { xero: { name: "Xero", logo: xeroLogo, icon: xeroIcon }, quickbooks: { name: "QuickBooks", logo: quickbooksLogo, icon: quickbooksIcon } };
-const ISSUE = { outdated: "Needs reauthorization", broken: "Connection broken" };
+const BROKEN = "Connection broken";
 
 /* Steps taken, in order, until the row fits. The client name gives way before any of them (NAME_W).
    The engagement ID and the window controls are in none of them. */
@@ -101,33 +100,31 @@ function Chip({ className, icon, text, name, tip, action }: ChipProps) {
   );
 }
 
-/** The data source as one 16px icon; the tooltip has the words. When Xero needs reauthorizing, clicking it asks for that. */
-function SourceIcon({ source, needsReauth, onReauthorize }: { source: NonNullable<LukaHeaderEngagement["source"]>; needsReauth?: boolean; onReauthorize?: () => void }) {
+/** The data source as one 16px icon; the tooltip has the words. */
+function SourceIcon({ source, broken }: { source: NonNullable<LukaHeaderEngagement["source"]>; broken?: boolean }) {
   const provider = source === "xero" || source === "quickbooks" ? PROVIDER[source] : null;
-  const label = source === "csv" ? "CSV upload" : `${sourceLabel(source)} · ${needsReauth ? ISSUE.outdated : "Connected"}`;
+  const label = source === "csv" ? "CSV upload" : `${sourceLabel(source)} · ${broken ? BROKEN : "Connected"}`;
   const icon = provider ? <img src={provider.icon} alt="" width={16} height={16} /> : <FileSpreadsheet size={16} strokeWidth={1.5} aria-hidden="true" />;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        {needsReauth && onReauthorize
-          ? <button type="button" className="la-hdr-source needs-reauth" aria-label={label} onClick={onReauthorize}>{icon}</button>
-          : <span className="la-hdr-source" role="img" aria-label={label} tabIndex={0}>{icon}</span>}
+        <span className={cn("la-hdr-source", broken && "is-broken")} role="img" aria-label={label} tabIndex={0}>{icon}</span>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
     </Tooltip>
   );
 }
 
-function SourceBadge({ source, issue }: { source: "xero" | "quickbooks"; issue?: "outdated" | "broken" | null }) {
+function SourceBadge({ source, broken }: { source: "xero" | "quickbooks"; broken?: boolean }) {
   const { name, logo, icon } = PROVIDER[source];
-  const label = issue ? `${name}: ${ISSUE[issue].toLowerCase()}` : `Connected to ${name}`;
+  const label = broken ? `${name}: ${BROKEN.toLowerCase()}` : `Connected to ${name}`;
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span className={cn("la-hdr-src", issue && `is-${issue}`)} role="img" aria-label={label} tabIndex={0}>
+        <span className={cn("la-hdr-src", broken && "is-broken")} role="img" aria-label={label} tabIndex={0}>
           <img className="la-hdr-src-logo" src={logo} alt="" />
           <img className={cn("la-hdr-src-icon", `is-${source}`)} src={icon} alt="" />
-          {issue && <span className="la-hdr-src-txt">{ISSUE[issue]}</span>}
+          {broken && <span className="la-hdr-src-txt">{BROKEN}</span>}
         </span>
       </TooltipTrigger>
       <TooltipContent side="bottom" sideOffset={6} className="la-tooltip"><p>{label}</p></TooltipContent>
@@ -152,7 +149,7 @@ const Credits = () => {
 };
 
 /** Luka's header: one row, shared by Threads and Workspaces. */
-export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, onClient, onEngagement, onReauthorize, picker, pickerRef, status, controls }: LukaHeaderProps) {
+export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, onClient, onEngagement, teamDisabled, picker, pickerRef, status, controls }: LukaHeaderProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLSpanElement>(null);
 
@@ -160,7 +157,7 @@ export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, 
   const badge = details?.source === "xero" || details?.source === "quickbooks" ? details.source : null;
 
   // Contents differ in width (names, IDs, provider), so the row is measured rather than given fixed breakpoints
-  const contents = [mode, engagement?.client, engagement?.id, engagement?.detail, engagement?.source, engagement?.sourceIssue, panelOpen, !!status, !!controls].join("|");
+  const contents = [mode, engagement?.client, engagement?.id, engagement?.detail, engagement?.source, engagement?.sourceBroken, panelOpen, !!status, !!controls].join("|");
   useLayoutEffect(() => {
     const row = rowRef.current;
     const end = endRef.current;
@@ -214,11 +211,11 @@ export function LukaHeader({ mode, panelOpen, onClosePanel, engagement, choose, 
         )}
         {picker}
       </div>
-      {badge && <SourceBadge source={badge} issue={details?.sourceIssue} />}
-      {engagement?.source && !details && <SourceIcon source={engagement.source} needsReauth={!!engagement.sourceIssue} onReauthorize={onReauthorize} />}
+      {badge && <SourceBadge source={badge} broken={details?.sourceBroken} />}
+      {engagement?.source && !details && <SourceIcon source={engagement.source} broken={engagement.sourceBroken} />}
       <span className="la-hdr-space" />
       {status}
-      {details?.id && <LukaTeamButton clientName={details.client} />}
+      {details?.id && <LukaTeamButton clientName={details.client} disabled={teamDisabled} />}
       {details?.id && <Credits />}
       {controls && (
         <div className="la-hdr-win" role="group" aria-label="Window">

@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 // Ask Luka uses Luka's own tooltip; the platform icons keep the platform tooltip
 import { Tooltip as LukaTooltip, TooltipContent as LukaTooltipContent, TooltipTrigger as LukaTooltipTrigger } from "@/components/luka/LukaTooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useEntryGateOpen } from "@/hooks/useEntryGateOpen";
+import { useEngagementBlocked, useEngagementXeroReauth } from "@/hooks/useEngagementEntry";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -29,14 +29,17 @@ import { TimeTrackerModal } from "@/components/TimeTrackerModal";
 import { subscribeLukaOpen, getLukaOpen, setLukaOpen, openLukaWithConfig, getLukaWindow, subscribeLukaWindow, requestLukaRestore, LUKA_POPOUT_PARAM } from "@/lib/lukaOpenStore";
 import { getGlobalPBCNotifications, markGlobalPBCNotificationRead, type GlobalPBCNotification } from "@/lib/pbcRequestStore";
 
+const LUKA_BLOCKED_MESSAGE = "Reauthorize Xero to use Luka on this engagement";
+
 export function GlobalHeader({ title, headerContent }: { title?: string; headerContent?: React.ReactNode }) {
  const navigate = useNavigate();
  const { isDarkMode, toggleTheme } = useThemeContext();
  const [askLukaQuery, setAskLukaQuery] = useState("");
  const [settingsOpen, setSettingsOpen] = useState(false);
  const [settingsFirmNav, setSettingsFirmNav] = useState<{ tab: string; addOffice: boolean } | null>(null);
+ const xeroReauth = useEngagementXeroReauth();
+ const lukaBlocked = useEngagementBlocked();
  // A popped-out Luka tab opens with the panel already showing
- const entryGateOpen = useEntryGateOpen();
  const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen() || new URLSearchParams(window.location.search).has(LUKA_POPOUT_PARAM));
  const [lukaWindow, setLukaWindowState] = useState(() => getLukaWindow());
  useEffect(() => subscribeLukaWindow(setLukaWindowState), []);
@@ -45,6 +48,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  useEffect(() => subscribeLukaDev(setLukaDevState), []);
  const attentionBadge = useLukaFeature("attentionBadge"); // hidden for now: see featureFlags.ts
  const lukaBtn = (() => {
+ if (lukaBlocked) return { on: false, working: false, attention: false };
  const pv = lukaDevEnabled() && (attentionBadge || lukaDev.button !== "attention") ? lukaDev.button : "live";
  if (pv !== "live") return { on: pv === "on", working: pv === "working", attention: pv === "attention" };
  return { on: askLukaOpen, working: lukaWindow.status === "working", attention: attentionBadge && lukaWindow.status === "ready" };
@@ -61,12 +65,13 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
   const onKey = (e: KeyboardEvent) => {
    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== "j") return;
    e.preventDefault();
+   if (lukaBlocked) return;
    if (getLukaOpen() && !getLukaWindow().minimized) { setAskLukaOpen(false); setLukaOpen(false); }
    else openLukaFromButton();
   };
   window.addEventListener("keydown", onKey);
   return () => window.removeEventListener("keydown", onKey);
- }, []);
+ }, [lukaBlocked]);
  const lukaMod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘J" : "Ctrl+J";
  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
  const [notifSearch, setNotifSearch] = useState("");
@@ -195,7 +200,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Luka pill (left of the utility icons, then a divider) */}
  <>
- <PopoverPrimitive.Root open={!introSeen && !askLukaOpen && !entryGateOpen} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
+ <PopoverPrimitive.Root open={!introSeen && !askLukaOpen && !xeroReauth} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
  <LukaTooltip>
  <PopoverPrimitive.Anchor asChild>
  <LukaTooltipTrigger asChild>
@@ -203,8 +208,12 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  ref={lukaPillRef}
  type="button"
  className={`luka-pill${lukaBtn.on ? " is-open" : ""}${lukaBtn.working ? " is-working" : ""}${lukaBtn.attention ? " is-attention" : ""}`}
- onClick={openLukaFromButton}
- aria-keyshortcuts={lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
+ onClick={lukaBlocked ? undefined : openLukaFromButton}
+ // Not `disabled`: a disabled button gets no hover, so its tooltip would never show
+ aria-disabled={lukaBlocked || undefined}
+ tabIndex={lukaBlocked ? -1 : undefined}
+ onMouseDown={lukaBlocked ? (e) => e.preventDefault() : undefined}
+ aria-keyshortcuts={lukaBlocked ? undefined : lukaMod === "⌘J" ? "Meta+J" : "Control+J"}
  aria-label={lukaWindow.minimized ? `Ask Luka, minimized${lukaWindow.count ? `, ${lukaWindow.count} thread${lukaWindow.count === 1 ? "" : "s"} to check` : ""}` : lukaBtn.working ? "Ask Luka, a thread is working" : lukaBtn.attention ? "Ask Luka, a thread needs your attention" : lukaBtn.on ? "Ask Luka, open" : "Ask Luka"}
  >
  <LukaMark place="button" working={lukaBtn.working} />
@@ -216,7 +225,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  </button>
  </LukaTooltipTrigger>
  </PopoverPrimitive.Anchor>
- {introSeen && <LukaTooltipContent>Ask Luka<span className="luka-pill-kbd">{lukaMod}</span></LukaTooltipContent>}
+ {lukaBlocked ? <LukaTooltipContent>{LUKA_BLOCKED_MESSAGE}</LukaTooltipContent> : introSeen && <LukaTooltipContent>Ask Luka<span className="luka-pill-kbd">{lukaMod}</span></LukaTooltipContent>}
  </LukaTooltip>
  <LukaPopoverContent
  side="bottom"
@@ -480,6 +489,8 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  key={notif.id}
  className={`flex items-start gap-3 px-4 py-3.5 hover:bg-muted/50 transition-colors cursor-pointer ${!notif.read ? 'bg-primary/5' : ''}`}
  onClick={() => {
+ // This one opens Luka: leave it unread and say why it can't
+ if (notif.pbcMeta && lukaBlocked) { toast.info(LUKA_BLOCKED_MESSAGE); return; }
  setNotifications(prev => prev.map(n => n.id === notif.id ? {...n, read: true } : n));
  if (notif.pbcMeta) {
  markGlobalPBCNotificationRead(notif.id);

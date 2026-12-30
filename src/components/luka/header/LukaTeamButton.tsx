@@ -6,7 +6,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/luka/LukaT
 import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJson";
 
 /** The engagement team in Luka's header: avatars that open the Preparer and Reviewer assignments. */
-export function LukaTeamButton({ clientName }: { clientName: string }) {
+export function LukaTeamButton({ clientName, disabled }: { clientName: string; disabled?: boolean }) {
  const teamMembers = [
  { id: "es", initials: "ES", name: "Elena Sokolova", email: "elena.sokolova@luka.co", role: "Partner", bg: "var(--la-pill)", roleBg: "var(--la-pill)", roleColor: "var(--la-text-2)", roleBorder: "var(--la-line)" },
  { id: "pr", initials: "PR", name: "Priya Raman", email: "priya.raman@luka.co", role: "Staff", bg: "var(--la-pill)", roleBg: "var(--la-pill)", roleColor: "var(--la-text-2)", roleBorder: "var(--la-line)" },
@@ -38,7 +38,7 @@ export function LukaTeamButton({ clientName }: { clientName: string }) {
  <Tooltip>
  <TooltipTrigger asChild>
  <PopoverPrimitive.Trigger asChild>
- <button type="button" className="la-hdr-team" aria-label={`Engagement team, ${teamMembers.length} people`}>
+ <button type="button" className="la-hdr-team disabled:cursor-not-allowed disabled:opacity-50" disabled={disabled} aria-label={`Engagement team, ${teamMembers.length} people`}>
  {teamMembers.map((m) => <span key={m.id} className="la-hdr-av" aria-hidden="true">{m.initials}</span>)}
  <span className="la-hdr-av-more" aria-hidden="true">+{teamMembers.length - 1}</span>
  </button>

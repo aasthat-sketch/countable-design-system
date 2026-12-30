@@ -1,16 +1,21 @@
 import { getClientSourceIntegration, isClientSourceBroken, resetClientConnection } from "@/lib/clientSource";
+import { DEMO_USER_INITIALS } from "@/lib/demoUser";
 import {
   readJsonFromLocalStorage,
+  removeLocalStorageKey,
   writeJsonToLocalStorage,
 } from "@/lib/safeJson";
 
 /**
- * Pulling the General Ledger needs 3 extra Xero permissions. Connections made before
- * that release are "outdated": they still work, but can't pull the GL until the user
- * re-approves. Re-authorizing keeps the same connection id, so engagements aren't affected.
+ * Countable now needs 3 extra Xero permissions. Connections made before that release are
+ * "outdated" until the user re-approves. Re-authorizing keeps the same connection id, so engagements aren't affected.
  */
 
 const STORAGE_KEY = "xero-permissions-updated";
+/** Users who marked the dashboard notice as done. */
+const NOTICE_DONE_KEY = "xero-reauth-notice-done";
+/** In sessionStorage: the user who closed the dashboard notice in this session. */
+const NOTICE_CLOSED_KEY = "xero-reauth-notice-closed";
 const RESET_PARAM = "xero-reset";
 /** Demo clients ?xero-reset puts back: the first two are outdated, the last one is broken. */
 const RESET_CLIENTS = ["CR tickets", "Shipping Line Inc.", "Xero Vizhen"];
@@ -24,7 +29,7 @@ export const XERO_PERMISSIONS_EVENT = "xero-permissions-changed";
 /** What Xero's consent page says Countable can access. */
 export const XERO_PERMISSION_GROUPS = [
   { heading: "View and manage your:", permissions: ["Attachments", "Business transactions", "Organisation settings"] },
-  { heading: "View your:", permissions: ["General ledger", "Contacts", "Reports"] },
+  { heading: "View your:", permissions: ["Contacts", "Reports"] },
 ];
 
 const normalize = (name: string) => (name || "").trim().toLowerCase();
@@ -37,11 +42,13 @@ let resetDone = false;
 /** Same client under a shorter or longer name: "Harbor Freight Logistics LLC" is "Harbor Freight Logistics" in clientsData. */
 const sameClient = (a: string, b: string) => a.includes(b) || b.includes(a);
 
-/** Demo reset: ?xero-reset puts the demo clients back once per page load, so later approvals stick. Other clients keep theirs. */
+/** Demo reset: ?xero-reset puts the demo clients and the dashboard notice back once per page load, so later approvals stick. Other clients keep theirs. */
 function resetIfRequested() {
   if (resetDone || !XERO_RESET_REQUESTED) return;
   resetDone = true;
   RESET_CLIENTS.forEach(resetClientConnection);
+  removeLocalStorageKey(NOTICE_DONE_KEY);
+  sessionStorage.removeItem(NOTICE_CLOSED_KEY);
   const kept = Object.entries(readUpdatedClients()).filter(([name]) => !RESET_CLIENTS.some(client => sameClient(name, normalize(client))));
   writeJsonToLocalStorage(STORAGE_KEY, Object.fromEntries(kept));
 }
@@ -95,6 +102,23 @@ export function markXeroPermissionsUpdated(...clientNames: string[]) {
   writeJsonToLocalStorage(STORAGE_KEY, { ...readUpdatedClients(), ...Object.fromEntries(names.map(name => [name, updatedAt])) });
   window.dispatchEvent(new Event(XERO_PERMISSIONS_EVENT));
 }
+
+function readNoticeDoneUsers(): string[] {
+  const stored = readJsonFromLocalStorage<unknown>(NOTICE_DONE_KEY, []);
+  return Array.isArray(stored) ? stored.filter((user): user is string => typeof user === "string") : [];
+}
+
+/** True when the signed-in user marked the dashboard notice as done, or closed it in this session. */
+export const isXeroNoticeHidden = () =>
+  readNoticeDoneUsers().includes(DEMO_USER_INITIALS) || sessionStorage.getItem(NOTICE_CLOSED_KEY) === DEMO_USER_INITIALS;
+
+/** Hide the dashboard notice for good, for the signed-in user only. */
+export function markXeroNoticeDone() {
+  writeJsonToLocalStorage(NOTICE_DONE_KEY, [...new Set([...readNoticeDoneUsers(), DEMO_USER_INITIALS])]);
+}
+
+/** Hide the dashboard notice until the next visit (a new tab or browser session). */
+export const closeXeroNotice = () => sessionStorage.setItem(NOTICE_CLOSED_KEY, DEMO_USER_INITIALS);
 
 // Another window (e.g. the connection popup) changed the list: tell this window's listeners too.
 window.addEventListener("storage", e => {
