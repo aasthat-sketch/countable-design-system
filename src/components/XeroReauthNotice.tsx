@@ -8,8 +8,7 @@ import { closeXeroNotice, getXeroConnectionState, isXeroNoticeHidden, markXeroNo
 
 /**
  * Dashboard announcement, shown while the firm has a client whose Xero connection is outdated.
- * × hides it until the next page load; Done hides it for good, for this user.
- * Ignore does the same as Done for now (to be confirmed with dev).
+ * Done hides it for good, for this user. × ignores it: hidden until the next session, for now.
  */
 export function XeroReauthNotice({ region }: { region: "ca" | "us" }) {
   useSourceConnectionUpdates();
@@ -34,11 +33,10 @@ export function XeroReauthNotice({ region }: { region: "ca" | "us" }) {
     >
       <Info aria-hidden className="h-5 w-5 shrink-0 text-[#1C63A6] dark:text-primary" />
       <div className="min-w-0 flex-1">
-        <p className="text-[15px] font-semibold leading-snug">Action required: Xero permissions updated</p>
-        <p className="mt-0.5 text-[13px] font-normal leading-snug">Follow the prompts to reauthorize Xero-connected engagements.</p>
+        <p className="text-[15px] font-semibold leading-snug">Mandatory action required</p>
+        <p className="mt-0.5 text-[13px] font-normal leading-snug">Follow the prompts to reauthorize Xero connections for all Xero-connected files.</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
-        <Button variant="ghost" onClick={hide(markXeroNoticeDone)}>Ignore</Button>
         <Button onClick={hide(markXeroNoticeDone)}>Done</Button>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={hide(closeXeroNotice)}>
           <X />
