@@ -2,7 +2,7 @@ import { scrollBehavior } from "./lukaMotion";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CheckCircle2, Lock, Clock, Users, Sparkles, RotateCcw, Plus, Minus, UploadCloud, FileCheck2, FileX2, Loader2, Eye, Trash2, FileText } from "lucide-react";
-import { LukaMark } from "../LukaMark";
+import { MESSAGE_TIME_CLASS, WorkspaceMessage, messageTime } from "./WorkspaceMessage";
 
 interface StepDef {
  title: string;
@@ -76,9 +76,7 @@ const EngagementVerificationMessage = ({
  const [visibleCount, setVisibleCount] = useState(0);
  const [completedCount, setCompletedCount] = useState(0);
  const [openSteps, setOpenSteps] = useState<Set<number>>(new Set());
- const [time, setTime] = useState(() =>
- new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
- );
+ const [time, setTime] = useState(messageTime);
 
  useEffect(() => {
  onLoadingChange?.(true);
@@ -126,9 +124,7 @@ const EngagementVerificationMessage = ({
  setVisibleCount(0);
  setCompletedCount(0);
  setOpenSteps(new Set());
- setTime(
- new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
- );
+ setTime(messageTime());
  setRunId((r) => r + 1);
  };
 
@@ -150,14 +146,7 @@ const EngagementVerificationMessage = ({
  };
 
  return (
- <div className="w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
- <div className="flex items-start gap-4">
- {/* Luka avatar — animated GIF while responding, static when done */}
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaMark working={!allDone} />
- </div>
-
- <div className="min-w-0 flex-1">
+ <WorkspaceMessage working={!allDone}>
  {/* Headline */}
  <AnimatePresence>
  {showHeadline && (
@@ -505,16 +494,13 @@ const EngagementVerificationMessage = ({
  initial={{ opacity: 0 }}
  animate={{ opacity: 1 }}
  transition={{ delay: 0.75 }}
- className="mt-4 text-[12px]"
- style={{ color: "var(--la-text-2)" }}
+ className={MESSAGE_TIME_CLASS}
  >
  {time}
  </motion.div>
  )}
- </div>
- </div>
  <div ref={bottomAnchorRef} aria-hidden="true" />
- </div>
+ </WorkspaceMessage>
  );
 };
 

@@ -3,11 +3,11 @@ import { Badge } from "@/components/ui/badge";
 
 /**
  * Tells the user to reauthorize Xero in the engagement itself (see getXeroConnectionState). Luka never asks for it here,
- * so this has no buttons or links. A message in Threads; the whole main area in Workspaces.
+ * so this has no buttons or links. It is a message from Luka: put her mark on its left. It fills the message column.
  */
 export function LukaXeroActionRequired({ engagementId }: { engagementId: string }) {
   return (
-    <div className="flex w-full max-w-[480px] items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-4 text-left dark:border-amber-800 dark:bg-amber-950">
+    <div className="flex w-full items-start gap-3 rounded-[10px] border border-amber-200 bg-amber-50 p-4 text-left dark:border-amber-800 dark:bg-amber-950">
       <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
       {/* 0.875rem rather than text-sm, which index.css forces to 1rem */}
       <div className="min-w-0 flex-1 text-[0.875rem] leading-5 text-foreground">

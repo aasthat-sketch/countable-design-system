@@ -132,55 +132,55 @@
  ],
  "sizes": {
   "railDefault": {
-   "line": 1692,
+   "line": 1700,
    "code": "const RAIL_W_DEFAULT = 280;"
   },
   "railMax": {
-   "line": 1693,
+   "line": 1701,
    "code": "const RAIL_W_MAX = 400;"
   },
   "railMin": {
-   "line": 1694,
+   "line": 1702,
    "code": "const RAIL_W_MIN = 200;"
   },
   "railCollapsed": {
-   "line": 4548,
+   "line": 4556,
    "code": "animate={{ width: railCollapsed ? 64 : railShown }}"
   },
   "dockMin": {
-   "line": 2644,
+   "line": 2652,
    "code": "const LUKA_DOCK_MIN_W = 640;"
   },
   "dockWidth": {
-   "line": 2646,
+   "line": 2654,
    "code": ": !LUKA_EXTRAS ? Math.min(lukaAvail, Math.max(LUKA_DOCK_MIN_W, Math.round(chrome.vw * 0.5)))"
   },
   "expanded": {
-   "line": 2645,
+   "line": 2653,
    "code": "const lukaWidth = standalone ? chrome.vw : isFullscreen ? lukaAvail"
   },
   "popW": {
-   "line": 2548,
+   "line": 2556,
    "code": "const pw = Math.min(1440, Math.round(window.screen.availWidth * 0.85));"
   },
   "popH": {
-   "line": 2549,
+   "line": 2557,
    "code": "const ph = Math.round(window.screen.availHeight * 0.9);"
   },
   "splitChatMin": {
-   "line": 3227,
+   "line": 3235,
    "code": "const minPct = (360 / main.width) * 100; // chat keeps 360px"
   },
   "splitPanelMin": {
-   "line": 3228,
+   "line": 3236,
    "code": "const maxPct = 100 - (321 / main.width) * 100; // panel keeps 320px beside the 1px handle"
   },
   "minimised": {
-   "line": 4500,
+   "line": 4508,
    "code": "animate={{ opacity: isMinimized ? 0 : 1 }}"
   },
   "openDefault": {
-   "line": 1978,
+   "line": 1986,
    "code": "// Every open starts at the default size: Side (50%) unless Settings → Default size says Full."
   }
  },
@@ -1551,7 +1551,7 @@
   "customIcons": {
    "Feedback": {
     "name": "ThumbsBoth",
-    "source": "src/components/AskLukaOverlay.tsx:950"
+    "source": "src/components/AskLukaOverlay.tsx:958"
    }
   }
  },

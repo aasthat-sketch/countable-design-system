@@ -923,6 +923,14 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
  );
 };
 
+/* Reauthorize Xero, as a message: the mark where a reply's status line has it, the card beside it */
+const XeroMessage = ({ eng }: { eng: string }) => (
+ <div className="flex w-full items-start gap-3">
+ <LukaMark place="status" className="mt-1 shrink-0" />
+ <LukaXeroActionRequired engagementId={eng} />
+ </div>
+);
+
 /* ── Message actions ──────────────────────────────────────────────────────────
    Luka's replies: Copy · Read aloud · Share · Feedback · Report, left-aligned, 4px apart (Read aloud follows Settings › General).
    Your prompts: time · Copy · Save prompt · Edit, shown on hover or focus, right-aligned (space reserved). */
@@ -5508,10 +5516,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
  ) : m.role === "xero" ? (
  <div key={i} className="la-reply la-msg">
- <div className="flex items-start gap-3">
- <LukaMark place="avatar" className="mt-4 shrink-0" />
- <LukaXeroActionRequired engagementId={m.eng} />
- </div>
+ <XeroMessage eng={m.eng} />
  </div>
  ) : m.role === "tbmap" ? (
  <div key={i} className="la-reply la-tb la-msg">
@@ -5741,7 +5746,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  {/* A view with a prompt box but no message list: under what it shows */}
  {xeroLock && (initialAiMessage || activeFlow) && !hidesComposer && (
- <div className="flex max-h-[70%] shrink-0 justify-center overflow-y-auto p-4" role="status"><LukaXeroActionRequired engagementId={xeroLock.id} /></div>
+ <div className="max-h-[70%] shrink-0 overflow-y-auto px-6 py-5" role="status"><XeroMessage eng={xeroLock.id} /></div>
  )}
  </div>
 

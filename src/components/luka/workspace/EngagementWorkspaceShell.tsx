@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import EngagementVerificationMessage from "./EngagementVerificationMessage";
 import EngagementAutomationView from "./EngagementAutomationView";
-import { WorkspaceXeroLocked } from "./WorkspaceCycle";
+import { WorkspaceXeroLocked } from "./WorkspaceXeroLocked";
 import type { WorkspaceEngagement } from "./useWorkspaces";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
