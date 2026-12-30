@@ -10,7 +10,7 @@ import xeroIcon from "@/assets/xero-logo.svg";
 import { loadClients } from "@/data/clientsData";
 import { LukaXeroActionRequired } from "@/components/luka/LukaXeroActionRequired";
 import { loadXeroThreads, saveXeroThreads } from "@/components/luka/xeroThreads";
-import { useEngagementBlocked } from "@/hooks/useEngagementEntry";
+import { useEngagementXeroReauth } from "@/hooks/useEngagementEntry";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { findEngagement } from "@/lib/engagementClient";
 import { getXeroConnectionState } from "@/lib/xeroPermissions";
@@ -924,10 +924,10 @@ const RunStatus = ({ state, seconds, steps, done }: { state: "working" | "done" 
 };
 
 /* Reauthorize Xero, as a message: the mark where a reply's status line has it, the card beside it */
-const XeroMessage = ({ eng }: { eng: string }) => (
+const XeroMessage = () => (
  <div className="flex w-full items-start gap-3">
  <LukaMark place="status" className="mt-1 shrink-0" />
- <LukaXeroActionRequired engagementId={eng} />
+ <LukaXeroActionRequired />
  </div>
 );
 
@@ -1736,7 +1736,7 @@ export function AskLukaOverlay({
  onAutoFillFromThread,
 }: AskLukaOverlayProps) {
  // Luka stays closed while the open engagement waits for Xero, and doesn't reopen by itself afterwards
- const engagementBlocked = useEngagementBlocked();
+ const engagementBlocked = !!useEngagementXeroReauth();
  const open = openProp && !engagementBlocked;
  useEffect(() => { if (openProp && engagementBlocked) onOpenChange(false); }, [openProp, engagementBlocked, onOpenChange]);
  const [activeTab, setActiveTab] = useState<"threads" | "workspace">("threads");
@@ -5516,7 +5516,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  : <RunStatus key={i} state="stopped" seconds={m.after} steps={runStepsFor(promptBefore(i))} done={m.ran ?? 0} />
  ) : m.role === "xero" ? (
  <div key={i} className="la-reply la-msg">
- <XeroMessage eng={m.eng} />
+ <XeroMessage />
  </div>
  ) : m.role === "tbmap" ? (
  <div key={i} className="la-reply la-tb la-msg">
@@ -5746,7 +5746,7 @@ const [workspaceLoading, setWorkspaceLoading] = useState(false);
  )}
  {/* A view with a prompt box but no message list: under what it shows */}
  {xeroLock && (initialAiMessage || activeFlow) && !hidesComposer && (
- <div className="max-h-[70%] shrink-0 overflow-y-auto px-6 py-5" role="status"><XeroMessage eng={xeroLock.id} /></div>
+ <div className="max-h-[70%] shrink-0 overflow-y-auto px-6 py-5" role="status"><XeroMessage /></div>
  )}
  </div>
 

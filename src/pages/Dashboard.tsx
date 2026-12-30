@@ -452,10 +452,14 @@ export default function Dashboard() {
  return <Layout title="Dashboard">
  <div className="flex-1 p-6 overflow-auto bg-background h-full">
 
- <div className="flex gap-6 h-full">
+ <div className="flex flex-col gap-6 h-full">
+ {/* Announcement banners: one per row */}
+ <div className="flex flex-col gap-3 flex-shrink-0 empty:hidden">
+ <XeroReauthNotice region={activeFirm.region} />
+ </div>
+ <div className="flex gap-6 flex-1 min-h-0">
  {/* Main Content */}
  <div className="flex-1 flex flex-col gap-6 min-h-0">
- <XeroReauthNotice region={activeFirm.region} className="flex-shrink-0" />
  {/* All Offices / This Office pill switcher */}
  {SHOW_MULTI_OFFICE && hasMultipleFirms && (
   <div className="flex items-center gap-1 p-0.5 bg-muted rounded-full w-fit flex-shrink-0">
@@ -693,6 +697,7 @@ export default function Dashboard() {
  </div>)}
  </div>
  </StyledCard>
+ </div>
  </div>
  </div>
  </div>

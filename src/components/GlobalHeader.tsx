@@ -13,7 +13,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 // Ask Luka uses Luka's own tooltip; the platform icons keep the platform tooltip
 import { Tooltip as LukaTooltip, TooltipContent as LukaTooltipContent, TooltipTrigger as LukaTooltipTrigger } from "@/components/luka/LukaTooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useEngagementBlocked, useEngagementXeroReauth } from "@/hooks/useEngagementEntry";
+import { useEngagementXeroReauth } from "@/hooks/useEngagementEntry";
 import { useThemeContext } from "@/contexts/ThemeContext";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
@@ -37,8 +37,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
  const [askLukaQuery, setAskLukaQuery] = useState("");
  const [settingsOpen, setSettingsOpen] = useState(false);
  const [settingsFirmNav, setSettingsFirmNav] = useState<{ tab: string; addOffice: boolean } | null>(null);
- const xeroReauth = useEngagementXeroReauth();
- const lukaBlocked = useEngagementBlocked();
+ const lukaBlocked = !!useEngagementXeroReauth();
  // A popped-out Luka tab opens with the panel already showing
  const [askLukaOpen, setAskLukaOpen] = useState(() => getLukaOpen() || new URLSearchParams(window.location.search).has(LUKA_POPOUT_PARAM));
  const [lukaWindow, setLukaWindowState] = useState(() => getLukaWindow());
@@ -200,7 +199,7 @@ export function GlobalHeader({ title, headerContent }: { title?: string; headerC
 
  {/* Luka pill (left of the utility icons, then a divider) */}
  <>
- <PopoverPrimitive.Root open={!introSeen && !askLukaOpen && !xeroReauth} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
+ <PopoverPrimitive.Root open={!introSeen && !askLukaOpen && !lukaBlocked} onOpenChange={(o) => { if (!o) setLukaIntroSeen(true); }}>
  <LukaTooltip>
  <PopoverPrimitive.Anchor asChild>
  <LukaTooltipTrigger asChild>

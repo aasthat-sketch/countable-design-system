@@ -32,7 +32,7 @@ const EngagementWorkspaceShell = ({ engagement, onNextEngagement, onLockedChange
 
  // The steps start by themselves when they are first shown, which is once Xero is reauthorized
  useSourceConnectionUpdates();
- if (getXeroConnectionState(engagement.name) === "outdated") return <WorkspaceXeroLocked engagementId={engagement.code} />;
+ if (getXeroConnectionState(engagement.name) === "outdated") return <WorkspaceXeroLocked />;
 
  return (
  <MotionConfig reducedMotion="user">

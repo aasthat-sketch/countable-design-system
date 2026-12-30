@@ -1059,9 +1059,14 @@
    ],
    "triangle-alert": [
     {
-     "name": "AlertTriangle",
+     "name": "TriangleAlert",
      "canonical": "TriangleAlert",
      "where": "src/components/luka/LukaXeroActionRequired.tsx:1"
+    },
+    {
+     "name": "AlertTriangle",
+     "canonical": "TriangleAlert",
+     "where": "src/components/luka/workspace/AuditTrailTray.tsx:2"
     }
    ],
    "link": [

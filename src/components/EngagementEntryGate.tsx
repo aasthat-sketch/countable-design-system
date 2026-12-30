@@ -10,12 +10,9 @@ import { useEngagements } from "@/store/EngagementsContext";
 /** The engagement shows its own loading state for half a second; the modal comes up after it. */
 const PAGE_LOAD_MS = 600;
 
-/** Finished engagements can be read without live data, so there the user may continue without reauthorizing. */
-const DISMISSIBLE_STATUSES = ["Completed", "Archived"];
-
 /**
  * Knows whether the open engagement's client has to reauthorize Xero.
- * Asked on every entry: a dismissal lasts until the user leaves the engagement, whichever of its pages they visit.
+ * Asked on every entry, whatever the engagement's status, until the client is reauthorized.
  */
 export function EngagementEntryGate({ children }: { children: React.ReactNode }) {
   const { pathname } = useLocation();
@@ -23,9 +20,9 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
   useSourceConnectionUpdates();
 
   const engagementId = matchPath("/engagements/:engagementId/*", pathname)?.params.engagementId;
-  const [visit, setVisit] = useState({ engagementId, dismissed: false, loaded: false });
+  const [visit, setVisit] = useState({ engagementId, loaded: false });
   // During render, so the engagement is never shown unlocked first
-  if (visit.engagementId !== engagementId) setVisit({ engagementId, dismissed: false, loaded: false });
+  if (visit.engagementId !== engagementId) setVisit({ engagementId, loaded: false });
 
   useEffect(() => {
     if (!engagementId) return;
@@ -34,16 +31,11 @@ export function EngagementEntryGate({ children }: { children: React.ReactNode })
   }, [engagementId]);
 
   const engagement = findEngagement(engagementId, engagements);
-  const clientName = engagement && !visit.dismissed && getXeroConnectionState(engagement.client) === "outdated" ? engagement.client : null;
-  const dismissible = !!engagement && DISMISSIBLE_STATUSES.includes(engagement.status);
+  const clientName = engagement && getXeroConnectionState(engagement.client) === "outdated" ? engagement.client : null;
 
   const reauth = useMemo<EngagementXeroReauth | null>(
-    () => clientName ? {
-      clientName,
-      visible: visit.loaded,
-      dismiss: dismissible ? () => setVisit(v => ({ ...v, dismissed: true })) : undefined,
-    } : null,
-    [clientName, visit.loaded, dismissible],
+    () => clientName ? { clientName, visible: visit.loaded } : null,
+    [clientName, visit.loaded],
   );
 
   return <EngagementXeroReauthContext.Provider value={reauth}>{children}</EngagementXeroReauthContext.Provider>;
@@ -59,7 +51,7 @@ export function EngagementContentGate({ children }: { children: React.ReactNode 
     <>
       {/* Always there, so locking and unlocking doesn't remount the page */}
       <div className="contents" {...(reauth ? { inert: "" } : {})}>{children}</div>
-      {reauth?.visible && <XeroReauthDialog clientName={reauth.clientName} onDismiss={reauth.dismiss} />}
+      {reauth?.visible && <XeroReauthDialog clientName={reauth.clientName} />}
     </>
   );
 }
