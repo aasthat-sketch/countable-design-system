@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ElementType } from "react";
 import { TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { openAccountingIntegration } from "@/lib/accountingIntegration";
 import { XERO_PERMISSIONS_EVENT, getXeroConnectionState } from "@/lib/xeroPermissions";
@@ -63,27 +62,23 @@ export function XeroReauthContent({
   };
 
   return (
-    <div className="flex flex-col text-left">
-      <div className="flex items-center gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">
-          <TriangleAlert className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <Badge variant="warning">Action required</Badge>
-      </div>
-      <Title className="mt-4 text-[18px] font-semibold leading-7 tracking-normal text-foreground">Reauthorize your Xero connection</Title>
-      {/* Exact sizes rather than text-sm, which index.css forces to 1rem */}
-      <Description className="mt-4 text-[15px] font-normal leading-6 text-[#101828] dark:text-foreground">
+    // Sizes and colours are the production confirmation dialog's
+    <div className="flex flex-col items-center text-center text-foreground">
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[hsl(42_99%_65%)] bg-[hsl(42_100%_98%)] text-[hsl(38_92%_50%)]">
+        <TriangleAlert className="h-6 w-6" aria-hidden="true" />
+      </span>
+      <Title className="mt-4 text-[18px] font-semibold leading-[1.3] tracking-normal">Reauthorize your Xero connection</Title>
+      <Description className="mt-2 text-[16px] font-normal leading-[1.4]">
         Xero permissions have changed. Click Reauthorize to update them.
       </Description>
-      <div className="mt-6">
+      <div className="mt-8 flex w-full flex-col items-center">
         <div role="status">
           {notCompleted && (
-            <p className="mb-3 text-[13px] text-amber-700 dark:text-amber-400">Reauthorization wasn't completed. Try again when you're ready.</p>
+            <p className="mb-3 text-[13px] leading-[1.4] text-[hsl(28_97%_44%)]">Reauthorization wasn't completed. Try again when you're ready.</p>
           )}
         </div>
-        <div className="flex justify-end">
-          <Button type="button" onClick={reauthorize}>Reauthorize</Button>
-        </div>
+        {/* As wide as one of production's two buttons */}
+        <Button type="button" className="w-[168px] rounded-[8px] text-[14px] font-medium" onClick={reauthorize}>Reauthorize</Button>
       </div>
     </div>
   );

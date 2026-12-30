@@ -13,10 +13,10 @@ interface XeroReauthDialogProps {
 export function XeroReauthDialog({ clientName }: XeroReauthDialogProps) {
   return (
     <DialogPrimitive.Root open modal={false}>
-      {/* Just under Luka (z-50) */}
-      <div className="absolute inset-0 z-[49] flex overflow-y-auto bg-black/80 p-4 animate-in fade-in-0">
+      {/* Just under Luka (z-50). Overlay and shadow are Angular Material's, as in production */}
+      <div className="absolute inset-0 z-[49] flex overflow-y-auto bg-black/[0.32] p-4 animate-in fade-in-0">
         <DialogPrimitive.Content
-          className="relative m-auto w-full max-w-lg rounded-[16px] border bg-background p-6 shadow-lg duration-200 animate-in fade-in-0 zoom-in-95 focus:outline-none"
+          className="relative m-auto w-full max-w-[400px] rounded-[16px] bg-background p-6 shadow-[0_11px_15px_-7px_rgba(0,0,0,0.2),0_24px_38px_3px_rgba(0,0,0,0.14),0_9px_46px_8px_rgba(0,0,0,0.12)] duration-200 animate-in fade-in-0 zoom-in-95 focus:outline-none"
           // It opens by itself, so focus the dialog rather than a button that a stray Enter would press
           onOpenAutoFocus={e => {
             e.preventDefault();
