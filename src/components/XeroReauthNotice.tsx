@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { loadClients } from "@/data/clientsData";
 import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
 import { SHOW_MULTI_OFFICE } from "@/lib/featureFlags";
-import { closeXeroNotice, getXeroConnectionState, isXeroNoticeHidden, markXeroNoticeDone } from "@/lib/xeroPermissions";
+import { closeXeroNotice, getXeroConnectionState, ignoreXeroNotice, isXeroNoticeHidden, markXeroNoticeDone } from "@/lib/xeroPermissions";
 
 /**
  * Dashboard announcement, shown while the firm has a client whose Xero connection is outdated.
- * Done hides it for good, for this user. × ignores it: hidden until the next session, for now.
+ * Done hides it for good, for this user; Ignore until the next session; × until the page is reloaded.
  */
 export function XeroReauthNotice({ region }: { region: "ca" | "us" }) {
   useSourceConnectionUpdates();
@@ -37,6 +37,7 @@ export function XeroReauthNotice({ region }: { region: "ca" | "us" }) {
         <p className="mt-0.5 text-[13px] font-normal leading-snug">Follow the prompts to reauthorize Xero connections for all Xero-connected files.</p>
       </div>
       <div className="flex shrink-0 items-center gap-2">
+        <Button variant="secondary" onClick={hide(ignoreXeroNotice)}>Ignore</Button>
         <Button onClick={hide(markXeroNoticeDone)}>Done</Button>
         <Button variant="ghost" size="icon-sm" aria-label="Close" onClick={hide(closeXeroNotice)}>
           <X />

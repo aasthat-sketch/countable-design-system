@@ -14,8 +14,8 @@ import {
 const STORAGE_KEY = "xero-permissions-updated";
 /** Users who marked the dashboard notice as done. */
 const NOTICE_DONE_KEY = "xero-reauth-notice-done";
-/** In sessionStorage: the user who closed the dashboard notice in this session. */
-const NOTICE_CLOSED_KEY = "xero-reauth-notice-closed";
+/** In sessionStorage: the user who ignored the dashboard notice in this session. */
+const NOTICE_IGNORED_KEY = "xero-reauth-notice-ignored";
 const RESET_PARAM = "xero-reset";
 /** Demo clients ?xero-reset puts back: the first two are outdated, the last one is broken. */
 const RESET_CLIENTS = ["CR tickets", "Shipping Line Inc.", "Xero Vizhen"];
@@ -38,6 +38,8 @@ const normalize = (name: string) => (name || "").trim().toLowerCase();
 export const XERO_RESET_REQUESTED = new URLSearchParams(window.location.search).has(RESET_PARAM);
 
 let resetDone = false;
+/** The dashboard notice was closed. Not stored, so it is back after a reload. */
+let noticeClosed = false;
 
 /** Same client under a shorter or longer name: "Harbor Freight Logistics LLC" is "Harbor Freight Logistics" in clientsData. */
 const sameClient = (a: string, b: string) => a.includes(b) || b.includes(a);
@@ -48,7 +50,7 @@ function resetIfRequested() {
   resetDone = true;
   RESET_CLIENTS.forEach(resetClientConnection);
   removeLocalStorageKey(NOTICE_DONE_KEY);
-  sessionStorage.removeItem(NOTICE_CLOSED_KEY);
+  sessionStorage.removeItem(NOTICE_IGNORED_KEY);
   const kept = Object.entries(readUpdatedClients()).filter(([name]) => !RESET_CLIENTS.some(client => sameClient(name, normalize(client))));
   writeJsonToLocalStorage(STORAGE_KEY, Object.fromEntries(kept));
 }
@@ -108,9 +110,9 @@ function readNoticeDoneUsers(): string[] {
   return Array.isArray(stored) ? stored.filter((user): user is string => typeof user === "string") : [];
 }
 
-/** True when the signed-in user marked the dashboard notice as done, or closed it in this session. */
+/** True when the signed-in user marked the dashboard notice as done, ignored it in this session, or closed it since the page loaded. */
 export const isXeroNoticeHidden = () =>
-  readNoticeDoneUsers().includes(DEMO_USER_INITIALS) || sessionStorage.getItem(NOTICE_CLOSED_KEY) === DEMO_USER_INITIALS;
+  noticeClosed || readNoticeDoneUsers().includes(DEMO_USER_INITIALS) || sessionStorage.getItem(NOTICE_IGNORED_KEY) === DEMO_USER_INITIALS;
 
 /** Hide the dashboard notice for good, for the signed-in user only. */
 export function markXeroNoticeDone() {
@@ -118,7 +120,10 @@ export function markXeroNoticeDone() {
 }
 
 /** Hide the dashboard notice until the next visit (a new tab or browser session). */
-export const closeXeroNotice = () => sessionStorage.setItem(NOTICE_CLOSED_KEY, DEMO_USER_INITIALS);
+export const ignoreXeroNotice = () => sessionStorage.setItem(NOTICE_IGNORED_KEY, DEMO_USER_INITIALS);
+
+/** Hide the dashboard notice until the page is loaded again. */
+export const closeXeroNotice = () => { noticeClosed = true; };
 
 // Another window (e.g. the connection popup) changed the list: tell this window's listeners too.
 window.addEventListener("storage", e => {
