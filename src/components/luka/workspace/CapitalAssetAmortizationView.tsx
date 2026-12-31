@@ -12,10 +12,10 @@ import {
  Plus,
  Trash2,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 interface Row {
  accNo: string;
@@ -87,12 +87,12 @@ const CapitalAssetAmortizationView = () => {
  <div className="flex-1 w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Kindly confirm the amortization inputs to generate the amortization schedule
  accurately.
@@ -105,9 +105,9 @@ const CapitalAssetAmortizationView = () => {
  transition={{ duration: 0.35, ease: "easeOut" }}
  className="mt-5 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 90%)",
- boxShadow: "0 1px 2px hsl(222 30% 20% / 0.03)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "none",
  opacity: 0.85,
  }}
  aria-disabled
@@ -118,11 +118,11 @@ const CapitalAssetAmortizationView = () => {
  style={{ fontFamily: FONT, borderCollapse: "separate", borderSpacing: 0, minWidth: 1200 }}
  >
  <thead>
- <tr style={{ background: "hsl(220 25% 97%)" }}>
+ <tr style={{ background: "var(--la-rail-bg)" }}>
  <th
  className="px-3 py-3 text-left"
  style={{
- borderBottom: "1px solid hsl(220 20% 90%)",
+ borderBottom: "1px solid var(--la-line)",
  width: 32,
  }}
  >
@@ -130,17 +130,17 @@ const CapitalAssetAmortizationView = () => {
  type="checkbox"
  disabled
  className="w-3.5 h-3.5 rounded cursor-not-allowed"
- style={{ accentColor: "hsl(265 75% 55%)" }}
+ style={{ accentColor: "var(--la-accent)" }}
  />
  </th>
  {COLUMNS.map((c) => (
  <th
  key={c.key as string}
- className="px-3 py-3 align-bottom font-bold whitespace-nowrap"
+ className="px-3 py-3 align-bottom font-medium whitespace-nowrap"
  style={{
- color: "hsl(222 35% 16%)",
+ color: "var(--la-text)",
  textAlign: c.align ?? "left",
- borderBottom: "1px solid hsl(220 20% 90%)",
+ borderBottom: "1px solid var(--la-line)",
  }}
  >
  {Array.isArray(c.label) ? (
@@ -165,14 +165,14 @@ const CapitalAssetAmortizationView = () => {
  borderBottom:
  ri === ROWS.length - 1
  ? "none"
- : "1px solid hsl(220 20% 93%)",
+ : "1px solid var(--la-line)",
  }}
  >
  <input
  type="checkbox"
  disabled
  className="w-3.5 h-3.5 rounded cursor-not-allowed"
- style={{ accentColor: "hsl(265 75% 55%)" }}
+ style={{ accentColor: "var(--la-accent)" }}
  />
  </td>
  {COLUMNS.map((c) => {
@@ -183,7 +183,7 @@ const CapitalAssetAmortizationView = () => {
  borderBottom:
  ri === ROWS.length - 1
  ? "none"
- : "1px solid hsl(220 20% 93%)",
+ : "1px solid var(--la-line)",
  };
  return (
  <td
@@ -195,9 +195,9 @@ const CapitalAssetAmortizationView = () => {
  <div
  className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[8px]"
  style={{
- background: "hsl(220 25% 97%)",
- border: "1px solid hsl(220 20% 90%)",
- color: "hsl(222 20% 45%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text-2)",
  cursor: "not-allowed",
  minWidth: c.key === "halfYearRule" ? 80 : 140,
  }}
@@ -206,21 +206,20 @@ const CapitalAssetAmortizationView = () => {
  <span className="truncate">{value}</span>
  <ChevronDown
  size={13}
- strokeWidth={2}
- style={{ color: "hsl(222 15% 55%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-text-2)" }}
  />
  </div>
  ) : isInput ? (
  <div
  className="px-2.5 py-1.5 rounded-[8px] tabular-nums"
  style={{
- background: "hsl(220 25% 97%)",
- border: "1px solid hsl(220 20% 90%)",
- color: "hsl(222 20% 45%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text-2)",
  textAlign: "right",
  cursor: "not-allowed",
- fontFamily:
- "'Share Tech Mono', 'DM Sans', monospace",
+ fontFamily: "inherit",
  minWidth: 90,
  }}
  aria-disabled
@@ -230,7 +229,7 @@ const CapitalAssetAmortizationView = () => {
  ) : (
  <span
  style={{
- color: "hsl(222 25% 25%)",
+ color: "var(--la-text-2)",
  textAlign: c.align ?? "left",
  display: "block",
  }}
@@ -251,7 +250,7 @@ const CapitalAssetAmortizationView = () => {
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:02 AM
  </p>
@@ -534,19 +533,19 @@ const SCHED_ROWS: SchedRow[] = [
 ];
 
 const AmortizationSchedule = () => {
- const numCellBorder = "1px solid hsl(220 20% 93%)";
+ const numCellBorder = "1px solid var(--la-line)";
  const [expanded, setExpanded] = useState<Record<number, boolean>>({ 0: true });
 
  const toggle = (i: number) =>
  setExpanded((p) => ({...p, [i]: !p[i] }));
 
  const inputBoxStyle: React.CSSProperties = {
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 88%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  borderRadius: 6,
  padding: "3px 8px",
- fontFamily: "'Share Tech Mono', 'DM Sans', monospace",
- color: "hsl(222 25% 25%)",
+ fontFamily: "inherit",
+ color: "var(--la-text-2)",
  fontSize: 12,
  textAlign: "right" as const,
  minWidth: 80,
@@ -572,12 +571,12 @@ const AmortizationSchedule = () => {
  spellCheck={false}
  className="transition-colors focus:outline-none"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 88%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  borderRadius: 6,
  padding: "3px 8px",
- fontFamily: "'Share Tech Mono', 'DM Sans', monospace",
- color: "hsl(222 25% 25%)",
+ fontFamily: "inherit",
+ color: "var(--la-text-2)",
  fontSize: 12,
  fontWeight: bold ? 700 : 500,
  textAlign: align,
@@ -586,11 +585,11 @@ const AmortizationSchedule = () => {
  display: "inline-block",
  }}
  onFocus={(e) => {
- e.currentTarget.style.borderColor = "hsl(265 75% 55%)";
- e.currentTarget.style.boxShadow = "0 0 0 2px hsl(265 75% 55% / 0.15)";
+ e.currentTarget.style.borderColor = "var(--la-accent)";
+ e.currentTarget.style.boxShadow = "0 0 0 2px color-mix(in srgb, var(--la-accent) 15%, transparent)";
  }}
  onBlur={(e) => {
- e.currentTarget.style.borderColor = "hsl(220 20% 88%)";
+ e.currentTarget.style.borderColor = "var(--la-line)";
  e.currentTarget.style.boxShadow = "none";
  }}
  />
@@ -601,12 +600,12 @@ const AmortizationSchedule = () => {
  return (
  <div className="mt-8 flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Here's the amortization schedule for you
  </p>
@@ -618,30 +617,30 @@ const AmortizationSchedule = () => {
  transition={{ duration: 0.35, ease: "easeOut" }}
  className="mt-4 flex items-center gap-2 flex-wrap px-4 py-3 rounded-[12px] text-[13px]"
  style={{
- background: "hsl(145 60% 97%)",
- border: "1px solid hsl(145 50% 88%)",
- color: "hsl(222 25% 25%)",
+ background: "var(--la-success-soft)",
+ border: "1px solid var(--la-success-line)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
  }}
  >
  <FileSpreadsheet
  size={16}
- style={{ color: "hsl(145 63% 38%)" }}
- strokeWidth={2.2}
+ style={{ color: "var(--la-success)" }}
+ strokeWidth={1.5}
  />
  <span>Click the download</span>
  <span
  className="inline-flex items-center justify-center w-7 h-7 rounded-[8px]"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 88%)" }}
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
- <Download size={13} strokeWidth={2.2} style={{ color: "hsl(222 25% 30%)" }} />
+ <Download size={13} strokeWidth={1.5} style={{ color: "var(--la-text-2)" }} />
  </span>
  <span>or save to engagement</span>
  <span
  className="inline-flex items-center justify-center w-7 h-7 rounded-[8px]"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 88%)" }}
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)" }}
  >
- <Save size={13} strokeWidth={2.2} style={{ color: "hsl(222 25% 30%)" }} />
+ <Save size={13} strokeWidth={1.5} style={{ color: "var(--la-text-2)" }} />
  </span>
  <span>button below to view curated Excel file equipped with detailed insights and built-in formulas.</span>
  </motion.div>
@@ -653,9 +652,9 @@ const AmortizationSchedule = () => {
  transition={{ duration: 0.35, ease: "easeOut", delay: 0.05 }}
  className="mt-4 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 90%)",
- boxShadow: "0 1px 2px hsl(222 30% 20% / 0.03)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "none",
  }}
  >
  <div className="overflow-x-auto workspace-table-scroll">
@@ -665,13 +664,13 @@ const AmortizationSchedule = () => {
  >
  <thead>
  {/* Group headers */}
- <tr style={{ background: "hsl(220 25% 97%)" }}>
+ <tr style={{ background: "var(--la-rail-bg)" }}>
  <th style={{ borderBottom: numCellBorder }} className="px-3 py-2.5" colSpan={3}></th>
  <th
  colSpan={4}
- className="px-3 py-2.5 text-center font-bold text-[12.5px] tracking-wide"
+ className="px-3 py-2.5 text-center font-medium text-[12.5px]"
  style={{
- color: "hsl(222 35% 16%)",
+ color: "var(--la-text)",
  borderBottom: numCellBorder,
  borderLeft: numCellBorder,
  borderRight: numCellBorder,
@@ -681,9 +680,9 @@ const AmortizationSchedule = () => {
  </th>
  <th
  colSpan={3}
- className="px-3 py-2.5 text-center font-bold text-[12.5px] tracking-wide"
+ className="px-3 py-2.5 text-center font-medium text-[12.5px]"
  style={{
- color: "hsl(222 35% 16%)",
+ color: "var(--la-text)",
  borderBottom: numCellBorder,
  borderRight: numCellBorder,
  }}
@@ -692,36 +691,36 @@ const AmortizationSchedule = () => {
  </th>
  <th
  colSpan={2}
- className="px-3 py-2.5 text-center font-bold text-[12.5px] tracking-wide"
- style={{ color: "hsl(222 35% 16%)", borderBottom: numCellBorder, borderRight: numCellBorder }}
+ className="px-3 py-2.5 text-center font-medium text-[12.5px]"
+ style={{ color: "var(--la-text)", borderBottom: numCellBorder, borderRight: numCellBorder }}
  >
  Net Book Value
  </th>
  <th
- className="px-3 py-2.5 text-right font-bold text-[12.5px] tracking-wide"
- style={{ color: "hsl(222 35% 16%)", borderBottom: numCellBorder, borderRight: numCellBorder }}
+ className="px-3 py-2.5 text-right font-medium text-[12.5px]"
+ style={{ color: "var(--la-text)", borderBottom: numCellBorder, borderRight: numCellBorder }}
  >
  {""}
  </th>
  <th
- className="px-3 py-2.5 text-right font-bold text-[12.5px] tracking-wide"
- style={{ color: "hsl(222 35% 16%)", borderBottom: numCellBorder }}
+ className="px-3 py-2.5 text-right font-medium text-[12.5px]"
+ style={{ color: "var(--la-text)", borderBottom: numCellBorder }}
  >
  {""}
  </th>
  </tr>
  {/* Column headers */}
- <tr style={{ background: "hsl(220 25% 97%)" }}>
+ <tr style={{ background: "var(--la-rail-bg)" }}>
  <th style={{ borderBottom: numCellBorder, width: 28 }} />
  <th
- className="px-3 py-3 text-left font-bold whitespace-nowrap"
- style={{ color: "hsl(222 35% 16%)", borderBottom: numCellBorder }}
+ className="px-3 py-3 text-left font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text)", borderBottom: numCellBorder }}
  >
  Acc No / Method
  </th>
  <th
- className="px-3 py-3 text-left font-bold whitespace-nowrap"
- style={{ color: "hsl(222 35% 16%)", borderBottom: numCellBorder }}
+ className="px-3 py-3 text-left font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text)", borderBottom: numCellBorder }}
  >
  Description
  </th>
@@ -740,9 +739,9 @@ const AmortizationSchedule = () => {
  ].map((h, i) => (
  <th
  key={i}
- className="px-3 py-3 font-bold whitespace-nowrap"
+ className="px-3 py-3 font-medium whitespace-nowrap"
  style={{
- color: "hsl(222 35% 16%)",
+ color: "var(--la-text)",
  borderBottom: numCellBorder,
  textAlign: "right",
  }}
@@ -754,8 +753,8 @@ const AmortizationSchedule = () => {
  {h.hasInfo && (
  <Info
  size={12}
- strokeWidth={2.2}
- style={{ color: "hsl(220 95% 50%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-accent)" }}
  className="mt-0.5"
  />
  )}
@@ -768,11 +767,11 @@ const AmortizationSchedule = () => {
  {SCHED_ROWS.map((r, ri) => {
  const isSummary = r.isTotal || r.isGl || r.isDiff;
  const rowBg = r.isTotal
- ? "hsl(220 25% 98%)"
+ ? "var(--la-pill)"
  : "transparent";
  const isOpen = !!expanded[ri];
  const summaryTopBorder = r.isTotal
- ? "2px solid hsl(222 35% 16%)"
+ ? "1px solid var(--la-field-line)"
  : undefined;
  return (
  <Fragment key={ri}>
@@ -795,8 +794,8 @@ const AmortizationSchedule = () => {
  >
  <ChevronRight
  size={14}
- strokeWidth={2.2}
- style={{ color: "hsl(222 15% 55%)" }}
+ strokeWidth={1.5}
+ style={{ color: "var(--la-text-2)" }}
  />
  </motion.div>
  )}
@@ -810,9 +809,8 @@ const AmortizationSchedule = () => {
  {r.accNo && (
  <span
  style={{
- color: "hsl(222 25% 25%)",
- fontFamily:
- "'Share Tech Mono', 'DM Sans', monospace",
+ color: "var(--la-text-2)",
+ fontFamily: "inherit",
  fontWeight: 700,
  }}
  >
@@ -821,11 +819,11 @@ const AmortizationSchedule = () => {
  )}
  {r.method && (
  <span
- className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[11px] font-bold"
+ className="inline-flex items-center px-1.5 py-0.5 rounded-[6px] text-[11px] font-medium"
  style={{
- background: "hsl(220 20% 96%)",
- border: "1px solid hsl(220 20% 88%)",
- color: "hsl(222 25% 30%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text-2)",
  letterSpacing: "0.04em",
  }}
  >
@@ -840,7 +838,7 @@ const AmortizationSchedule = () => {
  style={{
  borderBottom: numCellBorder,
  borderTop: summaryTopBorder,
- color: "hsl(222 25% 25%)",
+ color: "var(--la-text-2)",
  fontWeight: isSummary ? 700 : 700,
  }}
  >
@@ -874,30 +872,30 @@ const AmortizationSchedule = () => {
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  >
- <td colSpan={14} style={{ padding: 0, background: "hsl(220 25% 98.5%)", borderBottom: numCellBorder }}>
+ <td colSpan={14} style={{ padding: 0, background: "var(--la-panel-bg)", borderBottom: numCellBorder }}>
  <div style={{ padding: "0" }}>
  <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontFamily: FONT }}>
  {/* Sub-header */}
  <thead>
- <tr style={{ background: "hsl(220 25% 97%)" }}>
+ <tr style={{ background: "var(--la-rail-bg)" }}>
  <th style={{ width: 28, borderBottom: numCellBorder }} />
  <th
- className="px-3 py-2 text-left text-[11.5px] font-semibold whitespace-nowrap"
- style={{ color: "hsl(222 20% 45%)", borderBottom: numCellBorder }}
+ className="px-3 py-2 text-left text-[11.5px] font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text-2)", borderBottom: numCellBorder }}
  >
  Date
  </th>
  <th style={{ borderBottom: numCellBorder }} />
  <th colSpan={8} style={{ borderBottom: numCellBorder }} />
  <th
- className="px-3 py-2 text-right text-[11.5px] font-semibold whitespace-nowrap"
- style={{ color: "hsl(222 20% 45%)", borderBottom: numCellBorder }}
+ className="px-3 py-2 text-right text-[11.5px] font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text-2)", borderBottom: numCellBorder }}
  >
  Months in Use
  </th>
  <th
- className="px-3 py-2 text-right text-[11.5px] font-semibold whitespace-nowrap"
- style={{ color: "hsl(222 20% 45%)", borderBottom: numCellBorder, paddingRight: 16 }}
+ className="px-3 py-2 text-right text-[11.5px] font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text-2)", borderBottom: numCellBorder, paddingRight: 16 }}
  >
  Actions
  </th>
@@ -941,8 +939,8 @@ const AmortizationSchedule = () => {
  width: 14,
  height: 14,
  borderRadius: 3,
- background: "hsl(210 80% 50%)",
- color: "hsl(0 0% 100%)",
+ background: "var(--la-accent)",
+ color: "var(--la-white)",
  fontSize: 9,
  fontWeight: 700,
  }}
@@ -977,18 +975,18 @@ const AmortizationSchedule = () => {
  <button
  type="button"
  title="Add row"
- className="w-6 h-6 inline-flex items-center justify-center rounded-[6px] hover:bg-[hsl(220_20%_94%)]"
- style={{ color: "hsl(222 25% 30%)" }}
+ className="w-6 h-6 inline-flex items-center justify-center rounded-[6px] hover:bg-[var(--la-hover-bg)]"
+ style={{ color: "var(--la-text-2)" }}
  >
- <Plus size={13} strokeWidth={2.2} />
+ <Plus size={13} strokeWidth={1.5} />
  </button>
  <button
  type="button"
  title="Delete row"
- className="w-6 h-6 inline-flex items-center justify-center rounded-[6px] hover:bg-[hsl(220_20%_94%)]"
- style={{ color: "hsl(222 25% 30%)" }}
+ className="w-6 h-6 inline-flex items-center justify-center rounded-[6px] hover:bg-[var(--la-hover-bg)]"
+ style={{ color: "var(--la-text-2)" }}
  >
- <Trash2 size={13} strokeWidth={2.2} />
+ <Trash2 size={13} strokeWidth={1.5} />
  </button>
  </span>
  </td>
@@ -1019,29 +1017,29 @@ const AmortizationSchedule = () => {
  >
  <p
  className="text-[13.5px]"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Would you like to post this as an adjustment entry? Please select{" "}
- <strong style={{ color: "hsl(222 35% 14%)" }}>Post Entry</strong> within
+ <strong style={{ color: "var(--la-text)" }}>Post Entry</strong> within
  the corresponding engagement to proceed.
  </p>
  <button
  type="button"
- className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[10px] text-[13px] font-semibold transition-colors hover:bg-[hsl(265_60%_96%)]"
+ className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[8px] text-[13px] font-medium transition-colors hover:bg-[var(--la-accent-soft)]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(265 75% 55%)",
- color: "hsl(265 75% 45%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-accent)",
+ color: "var(--la-accent)",
  fontFamily: FONT,
  }}
  >
- <ExternalLink size={13} strokeWidth={2.4} />
+ <ExternalLink size={13} strokeWidth={1.5} />
  Post Entry
  </button>
  </motion.div>
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[
  { icon: Download, label: "Download" },
  { icon: Save, label: "Save to engagement" },
@@ -1051,21 +1049,16 @@ const AmortizationSchedule = () => {
  key={label}
  type="button"
  title={label}
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 30%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={13} strokeWidth={2.2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  ))}
  </div>
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:03 AM
  </p>

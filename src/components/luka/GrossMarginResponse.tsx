@@ -209,7 +209,7 @@ function QuarterlyTable({ visible }: { visible: boolean }) {
  return (
  <div className="border border-[hsl(210_25%_82%)] rounded-lg overflow-hidden shadow-sm min-w-0">
  <div className="px-4 py-3 bg-[hsl(210_40%_96%)]">
- <span className="text-base font-semibold text-foreground">Quarterly Breakdown — 2025</span>
+ <span className="text-base font-semibold text-foreground">Quarterly Breakdown: 2025</span>
  </div>
  <div className="overflow-x-auto">
  <table className="w-full text-base">
@@ -276,7 +276,7 @@ function MonthlyTable({ visible }: { visible: boolean }) {
  return (
  <div className="border border-[hsl(210_25%_82%)] rounded-lg overflow-hidden shadow-sm min-w-0">
  <div className="px-4 py-3 bg-[hsl(210_40%_96%)]">
- <span className="text-base font-semibold text-foreground">Monthly Breakdown — All Years</span>
+ <span className="text-base font-semibold text-foreground">Monthly Breakdown: All Years</span>
  </div>
  <div className="overflow-x-auto">
  <table className="w-full text-base">
@@ -311,7 +311,7 @@ function MonthlyTable({ visible }: { visible: boolean }) {
  );
 }
 
-const summaryText = `Gross margin has demonstrated a consistent upward trajectory over the three-year period, improving from 45.5% in 2023 to 47.7% in 2024 and reaching 49.0% in 2025 — a cumulative improvement of +350 basis points.`;
+const summaryText = `Gross margin has demonstrated a consistent upward trajectory over the three-year period, improving from 45.5% in 2023 to 47.7% in 2024 and reaching 49.0% in 2025: a cumulative improvement of +350 basis points.`;
 
 const keyDrivers = [
  "Revenue growth outpaced COGS growth across all three years. 2025 revenue grew +12.8% vs 2024, while COGS increased only +10.0%, creating favorable margin expansion.",
@@ -329,17 +329,17 @@ const outlook = [
 ];
 
 /* ── Quarterly-specific summary ── */
-const quarterlySummaryText = `Quarterly gross margin peaked in Q3 2025 at 50.5% ($1,020K) driven by the highest revenue quarter ($2,020K) with controlled cost of sales ($1,000K). Q2 followed closely at 50.0%, while Q4 dipped to 47.0% — the weakest quarter of the year.`;
+const quarterlySummaryText = `Quarterly gross margin peaked in Q3 2025 at 50.5% ($1,020K) driven by the highest revenue quarter ($2,020K) with controlled cost of sales ($1,000K). Q2 followed closely at 50.0%, while Q4 dipped to 47.0%: the weakest quarter of the year.`;
 
 const quarterlyKeyDrivers = [
  "Q3 spike to 50.5% was driven by peak seasonal revenue ($2,020K) while cost of sales remained proportionally lower at $1,000K (49.5% of revenue), suggesting better supplier pricing or product mix during summer months.",
- "Q4 decline to 47.0% reflects seasonal softening — revenue dropped to $1,810K while cost of sales stayed relatively elevated at $960K (53.0% of revenue), likely due to year-end inventory adjustments and lower-margin holiday promotions.",
+ "Q4 decline to 47.0% reflects seasonal softening: revenue dropped to $1,810K while cost of sales stayed relatively elevated at $960K (53.0% of revenue), likely due to year-end inventory adjustments and lower-margin holiday promotions.",
  "Q1 to Q3 shows a clear upward trajectory from 48.3% → 50.0% → 50.5%, indicating improving operational leverage as revenue scales through the first three quarters.",
  "The $170K gap between the best quarter (Q3: $1,020K GM) and weakest quarter (Q4: $850K GM) highlights significant seasonality that should be factored into cash flow planning.",
 ];
 
 const quarterlyOutlook = [
- "The Q4 margin compression is a recurring pattern — management should explore strategies to maintain pricing discipline and control promotional discounting in the final quarter. Shifting some Q4 costs to Q1 or negotiating better year-end supplier terms could help flatten the seasonal margin dip.",
+ "The Q4 margin compression is a recurring pattern: management should explore strategies to maintain pricing discipline and control promotional discounting in the final quarter. Shifting some Q4 costs to Q1 or negotiating better year-end supplier terms could help flatten the seasonal margin dip.",
 ];
 
 /* ── Monthly-specific summary ── */
@@ -347,7 +347,7 @@ const monthlySummaryText = `Monthly gross margin peaked at 50.6% in July and Sep
 
 const monthlyKeyDrivers = [
  "The Jul–Sep spike to 50.4–50.6% GM was driven by peak seasonal demand pushing revenue to $670–680K while COS remained proportionally lower, suggesting better purchasing leverage and higher-margin product mix during summer.",
- "Nov–Dec margin compression (47.1% → 46.8%) is caused by revenue declining to $620–590K while COS stayed elevated at $328–314K — likely due to holiday discounting, year-end clearance, and fixed overhead spread over lower volumes.",
+ "Nov–Dec margin compression (47.1% → 46.8%) is caused by revenue declining to $620–590K while COS stayed elevated at $328–314K - likely due to holiday discounting, year-end clearance, and fixed overhead spread over lower volumes.",
  "Jan–Feb is the slowest start each year (47.7–48.3% in 2025), but margins ramp quickly through March (48.9%) into April (50.0%), indicating a reliable seasonal acceleration pattern.",
  "Year-over-year improvement is visible every single month: 2025 GM% exceeds 2024 by 1.2–1.9pp across all months, and 2024 exceeded 2023 by 2.1–2.4pp, confirming the structural margin expansion trend.",
 ];

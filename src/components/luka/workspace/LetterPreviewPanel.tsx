@@ -5,7 +5,7 @@ import EditMenuDropdown from "./EditMenuDropdown";
 import TellLukaVoiceOverlay from "./TellLukaVoiceOverlay";
 
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
 
 interface LetterContent {
  heading: string;
@@ -73,8 +73,8 @@ const LetterPreviewPanel = ({ title, onClose }: Props) => {
  }}
  className="shrink-0 h-full flex flex-col overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- borderLeft: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-white)",
+ borderLeft: "1px solid var(--la-line)",
  maxWidth: 640,
  contain: "layout paint size",
  willChange: "width",
@@ -87,19 +87,19 @@ const LetterPreviewPanel = ({ title, onClose }: Props) => {
  {/* Header */}
  <div
  className="shrink-0 flex items-center gap-3 px-5 py-4"
- style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderBottom: "1px solid var(--la-line)" }}
  >
  <button
  type="button"
  onClick={onClose}
  title="Close preview & open Engagement File Progress"
  aria-label="Close preview and open Engagement File Progress"
- className="w-8 h-8 rounded-[10px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(265_75%_55%)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
- style={{ border: "1px solid hsl(220 20% 88%)", color: "hsl(222 25% 30%)" }}
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
+ style={{ border: "1px solid var(--la-line)", color: "var(--la-text-2)" }}
  ></button>
  <h2
- className="flex-1 min-w-0 truncate text-[16px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="flex-1 min-w-0 truncate text-[16px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {content.heading}
  </h2>
@@ -113,20 +113,20 @@ const LetterPreviewPanel = ({ title, onClose }: Props) => {
  <div
  className="w-full rounded-[8px] flex items-center justify-center py-10"
  style={{
- background: "hsl(220 25% 96%)",
- border: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <div className="flex flex-col items-center gap-2">
  <div
- className="text-[22px] font-extrabold tracking-wide"
- style={{ color: "hsl(222 45% 22%)", fontFamily: FONT }}
+ className="text-[22px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  FIRM LETTERHEAD
  </div>
  <div
- className="text-[11px] uppercase tracking-[0.18em]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: FONT }}
+ className="text-[11px] uppercase"
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Chartered Professional Accountant
  </div>
@@ -134,33 +134,33 @@ const LetterPreviewPanel = ({ title, onClose }: Props) => {
  </div>
 
  <div className="mt-6 space-y-4">
- <p className="text-[13.5px]" style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}>
+ <p className="text-[13.5px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
  {content.date}
  </p>
  {content.recipient.map((line, i) => (
  <p
  key={i}
  className="text-[13.5px]"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {line}
  </p>
  ))}
- <p className="text-[13.5px]" style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}>
+ <p className="text-[13.5px]" style={{ color: "var(--la-text-2)", fontFamily: FONT }}>
  {content.greeting}
  </p>
 
  {content.sections.map((s, i) => (
  <div key={i} className="space-y-3 pt-2">
  <p
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {s.title}
  </p>
  <p
  className="text-[13px] leading-relaxed"
- style={{ color: "hsl(222 25% 25%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  {s.body}
  </p>

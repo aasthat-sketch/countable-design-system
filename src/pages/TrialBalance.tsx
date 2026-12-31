@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useEngagements } from "@/store/EngagementsContext";
 import { toast } from "sonner";
@@ -30,6 +30,7 @@ import { readJsonFromLocalStorage, writeJsonToLocalStorage } from "@/lib/safeJso
 import { getUnresolvedDuplicateCount } from "@/data/mergeAccountsData";
 import { engagementsData } from "@/data/engagementsData";
 import MergeAccounts from "@/pages/MergeAccounts";
+import { findListedEngagement } from "@/lib/engagementClient";
 import {
  ChevronDown,
  ChevronLeft,
@@ -222,6 +223,8 @@ export default function TrialBalance() {
  const { engagements, updateEngagement } = useEngagements();
  const contextEng = engagements.find(e => e.id === engagementId);
  const staticEng = engagementId ? engagementsData[engagementId] : null;
+ const isListedOnly = !contextEng && !staticEng;
+ const listedEng = useMemo(() => isListedOnly ? findListedEngagement(engagementId) : null, [isListedOnly, engagementId]);
 
  const toggleFilter = (id: FilterId) => {
  setActiveFilters(prev => {
@@ -247,15 +250,15 @@ export default function TrialBalance() {
  };
 
  const cyYear = (() => {
- const ye = contextEng?.yearEnd || staticEng?.yearEnd || '';
+ const ye = contextEng?.yearEnd || staticEng?.yearEnd || listedEng?.yearEnd || '';
  const m = ye.match(/\d{4}/);
  return m ? parseInt(m[0]) : new Date().getFullYear();
  })();
 
  const engagement = staticEng;
  const displayId = engagementId || "Unknown";
- const clientName = contextEng?.client || engagement?.client || "Unknown Client";
- const status = contextEng?.status || engagement?.status || "In Progress";
+ const clientName = contextEng?.client || engagement?.client || listedEng?.client || "Unknown Client";
+ const status = contextEng?.status || engagement?.status || listedEng?.status || "In Progress";
  const uniqueClients = getUniqueClients();
  const clientEngagements = getEngagementsForClient(clientName);
  const duplicateCount = getUnresolvedDuplicateCount(engagementId);
@@ -922,7 +925,7 @@ export default function TrialBalance() {
    }}
    engId={engagementId ?? ""}
    clientName={clientName}
-   yearEnd={staticEng?.yearEnd ?? "Dec 31, 2024"}
+   yearEnd={staticEng?.yearEnd ?? listedEng?.yearEnd ?? "Dec 31, 2024"}
    prefillRow={selectedAdjRow ?? undefined}
  />
  <MergeAccounts open={mergeModalOpen} onOpenChange={setMergeModalOpen} engagementId={engagementId} />

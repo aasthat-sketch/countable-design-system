@@ -1,8 +1,8 @@
+import { scrollBehavior } from "./lukaMotion";
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronDown, CheckCircle2, Lock, Clock, Users, Sparkles, RotateCcw, Plus, Minus, UploadCloud, FileCheck2, FileX2, Loader2, Eye, Trash2, FileText } from "lucide-react";
-import lukaIdle from "@/assets/luka-idle.gif";
-import lukaResponding from "@/assets/luka-responding.gif";
+import { MESSAGE_TIME_CLASS, WorkspaceMessage, messageTime } from "./WorkspaceMessage";
 
 interface StepDef {
  title: string;
@@ -76,9 +76,7 @@ const EngagementVerificationMessage = ({
  const [visibleCount, setVisibleCount] = useState(0);
  const [completedCount, setCompletedCount] = useState(0);
  const [openSteps, setOpenSteps] = useState<Set<number>>(new Set());
- const [time, setTime] = useState(() =>
- new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
- );
+ const [time, setTime] = useState(messageTime);
 
  useEffect(() => {
  onLoadingChange?.(true);
@@ -116,7 +114,7 @@ const EngagementVerificationMessage = ({
  useEffect(() => {
  if (visibleCount === 0) return;
  const id = window.setTimeout(() => {
- bottomAnchorRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+ bottomAnchorRef.current?.scrollIntoView({ behavior: scrollBehavior(), block: "end" });
  }, 80);
  return () => window.clearTimeout(id);
  }, [visibleCount, completedCount, allDone]);
@@ -126,9 +124,7 @@ const EngagementVerificationMessage = ({
  setVisibleCount(0);
  setCompletedCount(0);
  setOpenSteps(new Set());
- setTime(
- new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
- );
+ setTime(messageTime());
  setRunId((r) => r + 1);
  };
 
@@ -150,22 +146,7 @@ const EngagementVerificationMessage = ({
  };
 
  return (
- <div className="w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
- <div className="flex items-start gap-4">
- {/* Luka avatar — animated GIF while responding, static when done */}
- <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <img
- src={allDone ? lukaIdle : lukaResponding}
- alt="Luka"
- className={
- allDone
- ? "w-8 h-8 object-contain transition-transform duration-200 hover:scale-110"
- : "w-11 h-11 object-contain -m-1.5 transition-transform duration-200 hover:scale-110"
- }
- />
- </div>
-
- <div className="min-w-0 flex-1">
+ <WorkspaceMessage working={!allDone}>
  {/* Headline */}
  <AnimatePresence>
  {showHeadline && (
@@ -175,8 +156,8 @@ const EngagementVerificationMessage = ({
  transition={{ duration: 0.5 }}
  className="text-[15px] leading-relaxed"
  style={{
- color: "hsl(222 35% 16%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text)",
+ fontFamily: "inherit",
  }}
  >
  Before initializing automation for this engagement, I'll verify
@@ -195,8 +176,8 @@ const EngagementVerificationMessage = ({
  className="mt-4 flex items-center gap-2"
  >
  <span
- className="text-[14px] font-semibold italic"
- style={{ color: "hsl(222 30% 22%)" }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)" }}
  >
  {allDone ? (
  <span className="flex items-center gap-2">
@@ -204,14 +185,14 @@ const EngagementVerificationMessage = ({
  type="button"
  onClick={toggleAllSteps}
  aria-label={stepsCollapsed ? "Expand all steps" : "Collapse all steps"}
- className="inline-flex items-center justify-center w-5 h-5 rounded-[4px] transition-colors hover:bg-[hsl(220_20%_92%)]"
+ className="inline-flex items-center justify-center w-5 h-5 rounded-[4px] transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 80%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 35%)",
+ border: "1px solid var(--la-field-line)",
+ background: "var(--la-white)",
+ color: "var(--la-text-2)",
  }}
  >
- {stepsCollapsed ? <Plus size={12} strokeWidth={2.4} /> : <Minus size={12} strokeWidth={2.4} />}
+ {stepsCollapsed ? <Plus size={12} strokeWidth={1.5} /> : <Minus size={12} strokeWidth={1.5} />}
  </button>
  Engagement Verification complete
  </span>
@@ -224,8 +205,8 @@ const EngagementVerificationMessage = ({
  {[0, 1, 2].map((i) => (
  <motion.span
  key={i}
- className="w-1.5 h-1.5 rounded-full"
- style={{ background: "hsl(265 75% 60%)" }}
+ className="la-ws-dot w-1.5 h-1.5 rounded-full"
+ style={{ background: "var(--la-accent)" }}
  animate={{ opacity: [0.3, 1, 0.3] }}
  transition={{
  duration: 1.5,
@@ -252,7 +233,7 @@ const EngagementVerificationMessage = ({
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.4, ease: "easeOut" }}
- style={{ borderTop: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderTop: "1px solid var(--la-line)" }}
  >
  <button
  type="button"
@@ -266,15 +247,15 @@ const EngagementVerificationMessage = ({
  animate={{ rotate: isOpen ? 0 : -90 }}
  transition={{ duration: 0.2 }}
  className="shrink-0 inline-flex"
- style={{ color: "hsl(222 15% 55%)" }}
+ style={{ color: "var(--la-text-2)" }}
  >
  <ChevronDown size={14} />
  </motion.span>
  <span
  className="flex-1 text-[14px]"
  style={{
- color: isDone ? "hsl(222 15% 50%)" : "hsl(222 25% 35%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: isDone ? "var(--la-text-2)" : "var(--la-text-2)",
+ fontFamily: "inherit",
  }}
  >
  {step.title}
@@ -288,19 +269,19 @@ const EngagementVerificationMessage = ({
  >
  <CheckCircle2
  size={18}
- style={{ color: "hsl(145 63% 42%)" }}
- strokeWidth={2}
+ style={{ color: "var(--la-success)" }}
+ strokeWidth={1.5}
  />
  </motion.div>
  ) : (
  <motion.div
  className="w-[18px] h-[18px] rounded-full shrink-0"
- style={{ border: "2px solid hsl(220 20% 85%)" }}
+ style={{ border: "2px solid var(--la-field-line)" }}
  animate={{
  borderColor: [
- "hsl(220 20% 85%)",
- "hsl(265 75% 60%)",
- "hsl(220 20% 85%)",
+ "var(--la-field-line)",
+ "var(--la-accent)",
+ "var(--la-field-line)",
  ],
  }}
  transition={{ duration: 1.7, repeat: Infinity }}
@@ -320,20 +301,20 @@ const EngagementVerificationMessage = ({
  >
  <div
  className="ml-[26px] pb-3 pl-4 flex flex-col gap-2"
- style={{ borderLeft: "1px solid hsl(220 20% 88%)" }}
+ style={{ borderLeft: "1px solid var(--la-line)" }}
  >
  {step.details.map((d, i) => (
  <div
  key={i}
  className="flex items-center gap-2 text-[13px]"
  style={{
- color: "hsl(222 15% 50%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text-2)",
+ fontFamily: "inherit",
  }}
  >
  <span
  className="w-2 h-px shrink-0"
- style={{ background: "hsl(220 15% 70%)" }}
+ style={{ background: "var(--la-muted)" }}
  />
  <span>{d}</span>
  </div>
@@ -363,25 +344,25 @@ const EngagementVerificationMessage = ({
  <>
 
  <div
- className="rounded-[14px] p-5"
+ className="rounded-[12px] p-5"
  style={{
- background: "hsl(42 100% 96%)",
- border: "1px solid hsl(38 90% 70%)",
+ background: "var(--la-warning-soft)",
+ border: "1px solid var(--la-warning-line)",
  }}
  >
  <div className="flex items-start gap-4">
  <div
  className="shrink-0 w-10 h-10 rounded-full flex items-center justify-center"
- style={{ background: "hsl(38 95% 90%)" }}
+ style={{ background: "var(--la-warning-soft)" }}
  >
- <Lock size={18} style={{ color: "hsl(28 85% 50%)" }} strokeWidth={2.2} />
+ <Lock size={18} style={{ color: "var(--la-warning)" }} strokeWidth={1.5} />
  </div>
  <div className="flex-1 min-w-0">
  <div
- className="text-[15px] font-bold"
+ className="text-[15px] font-medium"
  style={{
- color: "hsl(222 35% 14%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text)",
+ fontFamily: "inherit",
  }}
  >
  Heads-up before you click 'Initialize Luka'
@@ -389,11 +370,11 @@ const EngagementVerificationMessage = ({
  <div
  className="text-[13.5px] mt-1.5"
  style={{
- color: "hsl(222 20% 30%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text-2)",
+ fontFamily: "inherit",
  }}
  >
- Clicking <span className="font-semibold">'Initialize Luka'</span> kicks off engagement automation. Here's exactly what to expect:
+ Clicking <span className="font-medium">'Initialize Luka'</span> kicks off engagement automation. Here's exactly what to expect:
  </div>
 
  <div className="grid grid-cols-3 gap-3 mt-4">
@@ -426,33 +407,33 @@ const EngagementVerificationMessage = ({
  transition={{ delay: 0.3 + i * 0.08, duration: 0.35 }}
  className="rounded-[12px] p-3"
  style={{
- background: "hsl(0 0% 100% / 0.6)",
- border: "1px solid hsl(38 80% 78%)",
+ background: "color-mix(in srgb, var(--la-white) 60%, transparent)",
+ border: "1px solid var(--la-warning-line)",
  }}
  >
  <div className="flex items-center gap-2">
  <div
  className="w-6 h-6 rounded-full flex items-center justify-center shrink-0"
- style={{ background: "hsl(38 95% 90%)" }}
+ style={{ background: "var(--la-warning-soft)" }}
  >
- <Icon size={12} style={{ color: "hsl(28 85% 50%)" }} strokeWidth={2.4} />
+ <Icon size={12} style={{ color: "var(--la-warning)" }} strokeWidth={1.5} />
  </div>
  <div
- className="text-[10.5px] font-bold tracking-wide"
- style={{ color: "hsl(222 25% 28%)" }}
+ className="text-[11px] font-medium"
+ style={{ color: "var(--la-text-2)" }}
  >
  {c.label}
  </div>
  </div>
  <div
- className="mt-2 text-[13.5px] font-bold"
- style={{ color: "hsl(222 35% 14%)" }}
+ className="mt-2 text-[13.5px] font-medium"
+ style={{ color: "var(--la-text)" }}
  >
  {c.title}
  </div>
  <div
  className="mt-1 text-[11.5px] leading-snug"
- style={{ color: "hsl(222 15% 45%)" }}
+ style={{ color: "var(--la-text-2)" }}
  >
  {c.desc}
  </div>
@@ -474,15 +455,15 @@ const EngagementVerificationMessage = ({
  <button
  type="button"
  onClick={onInitialize}
- className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] text-[14px] font-semibold text-white shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98]"
+ className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] text-[14px] font-medium text-white transition hover:brightness-95 active:brightness-90"
  style={{
  background:
- "linear-gradient(135deg, hsl(220 95% 60%) 0%, hsl(265 75% 60%) 100%)",
- boxShadow: "0 8px 20px -8px hsl(250 70% 50% / 0.5)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ "var(--la-accent)",
+ boxShadow: "var(--la-pri-shadow)",
+ fontFamily: "inherit",
  }}
  >
- <Sparkles size={15} strokeWidth={2.4} />
+ <Sparkles size={15} strokeWidth={1.5} />
  <span>Initialize Luka</span>
  </button>
 
@@ -491,14 +472,14 @@ const EngagementVerificationMessage = ({
  onClick={handleRerun}
  aria-label="Rerun verification"
  title="Rerun verification"
- className="w-9 h-9 rounded-[10px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
+ className="w-9 h-9 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 35%)",
+ border: "1px solid var(--la-line)",
+ background: "var(--la-white)",
+ color: "var(--la-text-2)",
  }}
  >
- <RotateCcw size={14} strokeWidth={2.2} />
+ <RotateCcw size={14} strokeWidth={1.5} />
  </button>
  </motion.div>
  </>
@@ -513,16 +494,13 @@ const EngagementVerificationMessage = ({
  initial={{ opacity: 0 }}
  animate={{ opacity: 1 }}
  transition={{ delay: 0.75 }}
- className="mt-4 text-[12px]"
- style={{ color: "hsl(222 15% 55%)" }}
+ className={MESSAGE_TIME_CLASS}
  >
  {time}
  </motion.div>
  )}
- </div>
- </div>
  <div ref={bottomAnchorRef} aria-hidden="true" />
- </div>
+ </WorkspaceMessage>
  );
 };
 
@@ -583,18 +561,18 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  <div>
  <p
  className="text-[15px] leading-relaxed mb-4"
- style={{ color: "hsl(222 35% 16%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
  Please gather all prior year engagement data and drop in everything you have for seamless engagement automation processing. I'll validate each file and tell you what's missing.
  </p>
 
  <div
- className="rounded-[14px] p-5"
- style={{ background: "hsl(220 25% 97%)", border: "1px solid hsl(220 20% 88%)" }}
+ className="rounded-[12px] p-5"
+ style={{ background: "var(--la-rail-bg)", border: "1px solid var(--la-line)" }}
  >
  <div
- className="text-[11px] font-bold tracking-[0.14em] mb-3"
- style={{ color: "hsl(222 30% 18%)", fontFamily: "'Rajdhani', sans-serif" }}
+ className="text-[11px] font-medium mb-3"
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
  RECOMMENDED FILES
  </div>
@@ -605,9 +583,9 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  <div
  key={j}
  className="flex items-center gap-2 text-[13px]"
- style={{ color: "hsl(222 20% 35%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ style={{ color: "var(--la-text-2)", fontFamily: "inherit" }}
  >
- <span className="w-1 h-1 rounded-full shrink-0" style={{ background: "hsl(222 20% 50%)" }} />
+ <span className="w-1 h-1 rounded-full shrink-0" style={{ background: "var(--la-muted)" }} />
  <span>{item}</span>
  </div>
  ))}
@@ -618,20 +596,20 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  <button
  type="button"
  onClick={() => fileRef.current?.click()}
- className="w-full rounded-[12px] py-8 flex flex-col items-center justify-center gap-2 transition-colors hover:bg-[hsl(220_30%_98%)]"
- style={{ background: "hsl(0 0% 100%)", border: "1.5px dashed hsl(220 25% 78%)" }}
+ className="w-full rounded-[12px] py-8 flex flex-col items-center justify-center gap-2 transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ background: "var(--la-white)", border: "1.5px dashed var(--la-field-line)" }}
  >
  <div
  className="w-10 h-10 rounded-full flex items-center justify-center"
- style={{ background: "hsl(220 25% 94%)" }}
+ style={{ background: "var(--la-pill)" }}
  >
- <UploadCloud size={18} style={{ color: "hsl(222 30% 35%)" }} strokeWidth={2} />
+ <UploadCloud size={18} style={{ color: "var(--la-text-2)" }} strokeWidth={1.5} />
  </div>
- <div className="text-[13.5px]" style={{ color: "hsl(222 20% 35%)" }}>
- <span className="font-bold" style={{ color: "hsl(220 95% 50%)" }}>Click to upload</span>{" "}
+ <div className="text-[13.5px]" style={{ color: "var(--la-text-2)" }}>
+ <span className="font-medium" style={{ color: "var(--la-accent)" }}>Click to upload</span>{" "}
  all available prior year documents or drag and drop
  </div>
- <div className="text-[12px]" style={{ color: "hsl(222 15% 55%)" }}>
+ <div className="text-[12px]" style={{ color: "var(--la-text-2)" }}>
  PDF, Excel, Word, images — anything you have
  </div>
  <input
@@ -667,29 +645,29 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  exit={{ opacity: 0, x: 8 }}
  className="flex flex-col rounded-[12px] p-3"
  style={{
- background: "hsl(0 0% 100%)",
- border: `1px solid ${isProcessing ? "hsl(265 60% 80%)" : "hsl(145 50% 78%)"}`,
+ background: "var(--la-white)",
+ border: `1px solid ${isProcessing ? "var(--la-border-accent)" : "var(--la-success-line)"}`,
  }}
  >
  <div className="flex items-start gap-2.5">
  <div
  className="w-8 h-8 rounded-[8px] flex items-center justify-center shrink-0"
- style={{ background: isProcessing ? "hsl(265 70% 95%)" : "hsl(145 60% 94%)" }}
+ style={{ background: isProcessing ? "var(--la-accent-soft)" : "var(--la-success-soft)" }}
  >
  {isProcessing ? (
- <Loader2 size={14} className="animate-spin" style={{ color: "hsl(265 75% 55%)" }} />
+ <Loader2 size={14} className="animate-spin" style={{ color: "var(--la-accent)" }} />
  ) : (
- <CheckCircle2 size={15} style={{ color: "hsl(145 63% 38%)" }} strokeWidth={2.2} />
+ <CheckCircle2 size={15} style={{ color: "var(--la-success)" }} strokeWidth={1.5} />
  )}
  </div>
  <div className="min-w-0 flex-1">
  <div
- className="text-[12.5px] font-semibold truncate"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', sans-serif" }}
+ className="text-[12.5px] font-medium truncate"
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
  {f.name}
  </div>
- <div className="text-[11px] mt-0.5" style={{ color: "hsl(222 15% 50%)" }}>
+ <div className="text-[11px] mt-0.5" style={{ color: "var(--la-text-2)" }}>
  {isProcessing ? "Luka is validating…" : `Validated · ${formatBytes(f.size)}`}
  </div>
  </div>
@@ -700,8 +678,8 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  onClick={() => setPreview(f)}
  disabled={isProcessing}
  title="Preview"
- className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[8px] text-[11.5px] font-semibold transition-colors hover:bg-[hsl(220_20%_94%)] disabled:opacity-40 disabled:cursor-not-allowed"
- style={{ border: "1px solid hsl(220 20% 88%)", color: "hsl(222 25% 30%)" }}
+ className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[8px] text-[11.5px] font-medium transition-colors hover:bg-[var(--la-hover-bg)] disabled:opacity-40 disabled:cursor-not-allowed"
+ style={{ border: "1px solid var(--la-line)", color: "var(--la-text-2)" }}
  >
  <Eye size={12} />
  Preview
@@ -710,8 +688,8 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  type="button"
  onClick={() => removeFile(f.id)}
  title="Delete"
- className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[8px] text-[11.5px] font-semibold transition-colors hover:bg-[hsl(0_80%_96%)]"
- style={{ border: "1px solid hsl(220 20% 88%)", color: "hsl(0 65% 50%)" }}
+ className="flex-1 flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-[8px] text-[11.5px] font-medium transition-colors hover:bg-[hsl(var(--destructive)/0.1)]"
+ style={{ border: "1px solid var(--la-line)", color: "hsl(var(--destructive))" }}
  >
  <Trash2 size={12} />
  Delete
@@ -743,21 +721,21 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  onClick={() => setChoice(opt.key)}
  className="flex items-center gap-3 px-4 py-3 rounded-[12px] text-left transition-all"
  style={{
- background: active ? "hsl(220 95% 96%)" : "hsl(0 0% 100%)",
- border: `1px solid ${active ? "hsl(220 95% 60%)" : "hsl(220 20% 88%)"}`,
+ background: active ? "var(--la-accent-soft)" : "var(--la-white)",
+ border: `1px solid ${active ? "var(--la-accent)" : "var(--la-line)"}`,
  }}
  >
  <div
- className="w-9 h-9 rounded-[10px] flex items-center justify-center shrink-0"
- style={{ background: active ? "hsl(220 95% 92%)" : "hsl(220 25% 95%)" }}
+ className="w-9 h-9 rounded-[8px] flex items-center justify-center shrink-0"
+ style={{ background: active ? "var(--la-accent-soft)" : "var(--la-rail-bg)" }}
  >
- <Icon size={16} style={{ color: active ? "hsl(220 95% 45%)" : "hsl(222 25% 35%)" }} strokeWidth={2} />
+ <Icon size={16} style={{ color: active ? "var(--la-accent)" : "var(--la-text-2)" }} strokeWidth={1.5} />
  </div>
  <div className="min-w-0">
- <div className="text-[13.5px] font-bold" style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+ <div className="text-[13.5px] font-medium" style={{ color: "var(--la-text)", fontFamily: "inherit" }}>
  {opt.title}
  </div>
- <div className="text-[12px] mt-0.5" style={{ color: "hsl(222 15% 50%)" }}>
+ <div className="text-[12px] mt-0.5" style={{ color: "var(--la-text-2)" }}>
  {opt.desc}
  </div>
  </div>
@@ -776,14 +754,14 @@ const UploadPriorYearBlock = ({ onInitialize }: { onInitialize?: () => void }) =
  type="button"
  onClick={onInitialize}
  disabled={!choice}
- className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] text-[14px] font-semibold text-white shadow-md transition-transform hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100"
+ className="inline-flex items-center gap-2 px-5 py-3 rounded-[12px] text-[14px] font-medium text-white transition hover:brightness-95 active:brightness-90 disabled:opacity-50 disabled:cursor-not-allowed"
  style={{
- background: "linear-gradient(135deg, hsl(220 95% 60%) 0%, hsl(265 75% 60%) 100%)",
- boxShadow: "0 8px 20px -8px hsl(250 70% 50% / 0.5)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ background: "var(--la-accent)",
+ boxShadow: "var(--la-pri-shadow)",
+ fontFamily: "inherit",
  }}
  >
- <Sparkles size={15} strokeWidth={2.4} />
+ <Sparkles size={15} strokeWidth={1.5} />
  <span>Initialize Luka</span>
  </button>
  </motion.div>
@@ -802,7 +780,7 @@ const FilePreviewModal = ({ file, onClose }: { file: UploadedFile | null; onClos
  animate={{ opacity: 1 }}
  exit={{ opacity: 0 }}
  className="fixed inset-0 z-[100] flex items-center justify-center p-6"
- style={{ background: "hsl(222 40% 12% / 0.55)", backdropFilter: "blur(4px)" }}
+ style={{ background: "color-mix(in srgb, var(--la-text) 55%, transparent)", backdropFilter: "blur(4px)" }}
  onClick={onClose}
  >
  <motion.div
@@ -811,47 +789,47 @@ const FilePreviewModal = ({ file, onClose }: { file: UploadedFile | null; onClos
  exit={{ scale: 0.96, opacity: 0 }}
  transition={{ type: "spring", stiffness: 320, damping: 26 }}
  onClick={(e) => e.stopPropagation()}
- className="w-full max-w-3xl h-[80vh] rounded-[16px] overflow-hidden flex flex-col"
- style={{ background: "hsl(0 0% 100%)", border: "1px solid hsl(220 20% 88%)", boxShadow: "0 30px 70px -20px hsl(222 40% 20% / 0.35)" }}
+ className="w-full max-w-3xl h-[80vh] rounded-[12px] overflow-hidden flex flex-col"
+ style={{ background: "var(--la-white)", border: "1px solid var(--la-line)", boxShadow: "var(--la-menu-shadow)" }}
  >
- <div className="flex items-center gap-3 px-5 py-3" style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}>
- <FileText size={16} style={{ color: "hsl(220 95% 50%)" }} />
+ <div className="flex items-center gap-3 px-5 py-3" style={{ borderBottom: "1px solid var(--la-line)" }}>
+ <FileText size={16} style={{ color: "var(--la-accent)" }} />
  <div className="min-w-0 flex-1">
- <div className="text-[14px] font-bold truncate" style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', sans-serif" }}>
+ <div className="text-[14px] font-medium truncate" style={{ color: "var(--la-text)", fontFamily: "inherit" }}>
  {file.name}
  </div>
- <div className="text-[11px]" style={{ color: "hsl(222 15% 50%)" }}>{formatBytes(file.size)}</div>
+ <div className="text-[11px]" style={{ color: "var(--la-text-2)" }}>{formatBytes(file.size)}</div>
  </div>
  <button
  type="button"
  onClick={onClose}
- className="px-3 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors hover:bg-[hsl(220_20%_94%)]"
- style={{ border: "1px solid hsl(220 20% 88%)", color: "hsl(222 25% 30%)" }}
+ className="px-3 py-1.5 rounded-[8px] text-[12px] font-medium transition-colors hover:bg-[var(--la-hover-bg)]"
+ style={{ border: "1px solid var(--la-line)", color: "var(--la-text-2)" }}
  >
  Close
  </button>
  </div>
- <div className="flex-1 overflow-auto" style={{ background: "hsl(220 25% 97%)" }}>
+ <div className="flex-1 overflow-auto" style={{ background: "var(--la-rail-bg)" }}>
  {isImage ? (
  <img src={file.url} alt={file.name} className="w-full h-full object-contain" />
  ) : isPdf ? (
  <iframe src={file.url} title={file.name} className="w-full h-full" />
  ) : (
  <div className="h-full flex flex-col items-center justify-center gap-3 p-8 text-center">
- <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: "hsl(220 25% 92%)" }}>
- <FileText size={22} style={{ color: "hsl(222 30% 35%)" }} />
+ <div className="w-14 h-14 rounded-full flex items-center justify-center" style={{ background: "var(--la-pill)" }}>
+ <FileText size={22} style={{ color: "var(--la-text-2)" }} />
  </div>
- <div className="text-[14px] font-semibold" style={{ color: "hsl(222 35% 14%)" }}>
+ <div className="text-[14px] font-medium" style={{ color: "var(--la-text)" }}>
  Preview not available
  </div>
- <div className="text-[12.5px]" style={{ color: "hsl(222 15% 50%)" }}>
+ <div className="text-[12.5px]" style={{ color: "var(--la-text-2)" }}>
  This file type can't be previewed in the browser.
  </div>
  <a
  href={file.url}
  download={file.name}
- className="mt-2 px-4 py-2 rounded-[10px] text-[12.5px] font-semibold text-white"
- style={{ background: "linear-gradient(135deg, hsl(220 95% 60%) 0%, hsl(265 75% 60%) 100%)" }}
+ className="mt-2 px-4 py-2 rounded-[8px] text-[12.5px] font-medium text-white"
+ style={{ background: "var(--la-accent)" }}
  >
  Download
  </a>

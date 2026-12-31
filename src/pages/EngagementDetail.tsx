@@ -76,7 +76,8 @@ import { Audit666Worksheet } from "@/components/Audit666Worksheet";
 import { Audit670Worksheet } from "@/components/Audit670Worksheet";
 import { Audit680Worksheet } from "@/components/Audit680Worksheet";
 import { ConnectorsModal, CONNECTORS_BY_ID } from "@/components/ConnectorsModal";
-import { getEngagementMeta } from "@/store/engagementsStore";
+import { getEngagementMeta, loadEngagements } from "@/store/engagementsStore";
+import { findEngagement } from "@/lib/engagementClient";
 import FSPageViewer, { FSPageType } from "@/components/FSPageViewer";
 import FSSettingsPanel from "@/components/luka/workspace/FSSettingsPanel";
 import LayoutSettingsPanel from "@/components/luka/workspace/LayoutSettingsPanel";
@@ -1240,7 +1241,6 @@ export default function EngagementDetail() {
  const [lukaOpen, setLukaOpen] = useState(false);
  const [notePanel, setNotePanel] = useState<{ noteId: string; noteName: string } | null>(null);
  const [lukaInitialTab, setLukaInitialTab] = useState<"threads" | "workspace">("threads");
- const [lukaInitialWorkspaceEngagement, setLukaInitialWorkspaceEngagement] = useState<{ name: string; code: string; source?: "quickbooks" | "xero" } | undefined>(undefined);
  const [lukaEngagementOverviewMode, setLukaEngagementOverviewMode] = useState(false);
  const [hasUsedLuka, setHasUsedLuka] = useState(() =>
  !!localStorage.getItem(`luka-used-${engagementId}`)
@@ -1484,8 +1484,10 @@ export default function EngagementDetail() {
  const clientResponses = useClientResponses(checklist, checklistAssignments.assignments);
  const engagement = engagementId ? engagementsData[engagementId] : null;
  const displayId = engagementId || "Unknown";
- const clientName = engagement?.client || "Unknown Client";
- const status = engagement?.status || "In Progress";
+ // Most engagements aren't in this page's sample data
+ const savedEngagement = useMemo(() => findEngagement(engagementId, loadEngagements()), [engagementId]);
+ const clientName = engagement?.client || savedEngagement?.client || "Unknown Client";
+ const status = savedEngagement?.status || engagement?.status || "In Progress";
 
  // Get unique clients and current client's engagements
  const uniqueClients = useMemo(() => getUniqueClients(), []);
@@ -2635,7 +2637,6 @@ export default function EngagementDetail() {
  window.open(
  `${import.meta.env.BASE_URL}engagements/${engagementId}/workbook`,
  "_blank",
- "noopener,noreferrer",
  )
  : undefined
  }
@@ -3743,7 +3744,7 @@ export default function EngagementDetail() {
  onOpenChange={(o) => {
  setLukaOpen(o);
  if (!o) {
- setLukaAutoFillConfig(null); setLukaFillSummary(null); setLukaAllTemplateSummary(null); setLukaAutoFillProgress(null); setLukaEngagementOverviewMode(false); setLukaInitialTab("threads"); setLukaInitialWorkspaceEngagement(undefined); setLukaPap501Config(null); setLukaQuery(""); setLukaInitialAiMessage(""); setLukaInitialAiMessagePrompts([]);
+ setLukaAutoFillConfig(null); setLukaFillSummary(null); setLukaAllTemplateSummary(null); setLukaAutoFillProgress(null); setLukaEngagementOverviewMode(false); setLukaInitialTab("threads"); setLukaPap501Config(null); setLukaQuery(""); setLukaInitialAiMessage(""); setLukaInitialAiMessagePrompts([]);
  }
  }}
  initialQuery={lukaQuery}
@@ -3790,7 +3791,6 @@ export default function EngagementDetail() {
  }}
  onStartSectionBySection={() => { setLukaOpen(false); navigate(`/engagements/${engagementId}/checklist/aud-form-410`); }}
  initialTab={lukaInitialTab}
- initialWorkspaceEngagement={lukaInitialWorkspaceEngagement}
  currentEngagementId={engagementId}
  currentChecklistKey={checklistKey}
  />

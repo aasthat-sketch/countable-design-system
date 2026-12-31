@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip";
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/luka/LukaTooltip";
 import {
  Undo2, Redo2, Bold, Italic, Underline, ImagePlus,
  AlignLeft, AlignCenter, AlignRight, List, ListOrdered,

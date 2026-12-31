@@ -9,10 +9,21 @@ import {
  RefreshCw,
  Share2,
 } from "lucide-react";
-import { LukaIcon } from "@/components/LukaIcon";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
+import { generatedDoc, type GeneratedGroup, type WorkspaceDoc } from "./documents/documents";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
+const FONT = "inherit";
+
+interface Props {
+ /** Id of the document open in the preview */
+ openDocId?: string;
+ onOpen: (doc: WorkspaceDoc) => void;
+ onDownload: (doc: WorkspaceDoc) => void;
+}
+
+/** The preview each category opens */
+const CATEGORY_GROUP: Record<string, GeneratedGroup> = { checklists: "checklist", letters: "letter", tb: "workpaper", proc: "workpaper", fs: "statement" };
 
 interface CategoryItem {
  id: string;
@@ -75,8 +86,8 @@ const CircleCheck = ({ checked }: { checked: boolean }) => (
  <span
  className="shrink-0 w-[18px] h-[18px] rounded-full flex items-center justify-center transition-all"
  style={{
- border: checked ? "1.5px solid hsl(265 70% 55%)" : "1.5px solid hsl(220 15% 78%)",
- background: checked ? "hsl(265 70% 55%)" : "hsl(0 0% 100%)",
+ border: checked ? "1.5px solid var(--la-accent)" : "1.5px solid var(--la-field-line)",
+ background: checked ? "var(--la-accent)" : "var(--la-white)",
  }}
  >
  {checked && <Check size={11} strokeWidth={3} color="white" />}
@@ -90,24 +101,25 @@ const IconBtn = ({
 }: {
  children: React.ReactNode;
  title: string;
- onClick?: () => void;
+ onClick?: (e: React.MouseEvent) => void;
 }) => (
  <button
  type="button"
  title={title}
+ aria-label={title}
  onClick={onClick}
- className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
+ className="shrink-0 w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(207 71% 38%)",
+ border: "1px solid var(--la-line)",
+ background: "var(--la-white)",
+ color: "var(--la-accent)",
  }}
  >
  {children}
  </button>
 );
 
-const DispatchPackageView = () => {
+const DispatchPackageView = ({ openDocId, onOpen, onDownload }: Props) => {
  const [selected, setSelected] = useState<Set<string>>(new Set());
  const [openCats, setOpenCats] = useState<Record<string, boolean>>(
  Object.fromEntries(CATEGORIES.map((c) => [c.id, true]))
@@ -149,12 +161,12 @@ const DispatchPackageView = () => {
  <div className="flex-1 w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  I've generated all the documents for sending to the client. Select and add the
  documents you'd like to include in this engagement package, then send it to the
@@ -168,19 +180,19 @@ const DispatchPackageView = () => {
  transition={{ duration: 0.4 }}
  className="mt-3 flex items-start gap-3 px-3.5 py-2.5 rounded-[12px]"
  style={{
- background: "hsl(265 60% 98%)",
- border: "1px dashed hsl(265 50% 85%)",
+ background: "var(--la-panel-bg)",
+ border: "1px dashed var(--la-border-accent)",
  }}
  >
  <div
  className="shrink-0 w-6 h-6 rounded-full flex items-center justify-center mt-0.5"
- style={{ background: "hsl(265 70% 94%)" }}
+ style={{ background: "var(--la-accent-soft)" }}
  >
- <Sparkles size={12} strokeWidth={2} color="hsl(265 70% 50%)" />
+ <Sparkles size={12} strokeWidth={1.5} color="var(--la-accent)" />
  </div>
  <p
  className="text-[12.5px] leading-relaxed"
- style={{ color: "hsl(222 25% 28%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  Your files will be saved on the date added in the package. If there is a change to
  your files post the added date, please create the package again before you send it
@@ -201,16 +213,16 @@ const DispatchPackageView = () => {
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.3, delay: ci * 0.04 }}
- className="rounded-[14px] overflow-hidden"
+ className="rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  {/* Header */}
  <div
  className="flex items-center gap-3 px-4 py-3"
- style={{ background: "hsl(220 25% 98%)" }}
+ style={{ background: "var(--la-panel-bg)" }}
  >
  <button
  type="button"
@@ -228,16 +240,16 @@ const DispatchPackageView = () => {
  className="flex items-center gap-2 flex-1 min-w-0 text-left"
  >
  <span
- className="text-[14px] font-semibold"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {cat.title}
  </span>
  <span
- className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+ className="text-[11px] font-medium px-2 py-0.5 rounded-full"
  style={{
- background: "hsl(220 60% 95%)",
- color: "hsl(222 50% 35%)",
+ background: "var(--la-accent-soft)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
  }}
  >
@@ -248,7 +260,7 @@ const DispatchPackageView = () => {
  animate={{ rotate: open ? 180 : 0 }}
  transition={{ duration: 0.2 }}
  >
- <ChevronDown size={16} color="hsl(222 25% 35%)" />
+ <ChevronDown size={16} color="var(--la-text-2)" />
  </motion.div>
  </div>
 
@@ -262,42 +274,41 @@ const DispatchPackageView = () => {
  transition={{ duration: 0.25 }}
  className="overflow-hidden"
  >
- {cat.items.map((it, ii) => (
+ {cat.items.map((it) => {
+ const doc = generatedDoc(CATEGORY_GROUP[cat.id], it.label);
+ const isOpen = doc.id === openDocId;
+ return (
  <div
  key={it.id}
- className="flex items-center gap-3 px-4 py-2.5"
- style={{
- borderTop:
- ii === 0
- ? "1px solid hsl(220 20% 94%)"
- : "1px solid hsl(220 20% 96%)",
- }}
+ onClick={() => onOpen(doc)}
+ className="la-doc-card flex items-center gap-3 px-4 py-2.5 hover:bg-[var(--la-hover-bg)]"
+ style={{ borderTop: "1px solid var(--la-line)", background: isOpen ? "var(--la-accent-soft)" : undefined }}
  >
  <button
  type="button"
- onClick={() => toggle(it.id)}
+ onClick={(e) => { e.stopPropagation(); toggle(it.id); }}
  className="shrink-0"
  aria-label={`Select ${it.label}`}
  >
  <CircleCheck checked={selected.has(it.id)} />
  </button>
- <span
- className="flex-1 text-[13.5px] truncate"
- style={{
- color: "hsl(222 30% 22%)",
- fontFamily: FONT,
- }}
+ <button
+ type="button"
+ aria-current={isOpen || undefined}
+ className="la-doc-card-open flex-1 min-w-0 text-left text-[13.5px] truncate"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  {it.label}
- </span>
- <IconBtn title="Download">
- <Download size={13} strokeWidth={2} />
+ </button>
+ <IconBtn title="Download" onClick={(e) => { e.stopPropagation(); onDownload(doc); }}>
+ <Download size={13} strokeWidth={1.5} />
  </IconBtn>
  <IconBtn title="Preview">
- <Eye size={13} strokeWidth={2} />
+ <Eye size={13} strokeWidth={1.5} />
  </IconBtn>
  </div>
- ))}
+ );
+ })}
  </motion.div>
  )}
  </AnimatePresence>
@@ -308,21 +319,21 @@ const DispatchPackageView = () => {
  {/* Your Package */}
  <motion.div
  layout
- className="rounded-[14px] overflow-hidden"
+ className="rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 92%)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <button
  type="button"
  onClick={() => setPackageOpen((v) => !v)}
  className="w-full flex items-center gap-3 px-4 py-3"
- style={{ background: "hsl(220 25% 99%)" }}
+ style={{ background: "var(--la-panel-bg)" }}
  >
  <span
- className="text-[14px] font-semibold flex-1 text-left"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[14px] font-medium flex-1 text-left"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Your Package
  </span>
@@ -331,11 +342,11 @@ const DispatchPackageView = () => {
  initial={{ scale: 0.85 }}
  animate={{ scale: 1 }}
  transition={{ type: "spring", stiffness: 400, damping: 20 }}
- className="text-[11px] font-semibold px-2 py-0.5 rounded-full"
+ className="text-[11px] font-medium px-2 py-0.5 rounded-full"
  style={{
  background:
- packageItems.length > 0 ? "hsl(145 60% 92%)" : "hsl(145 40% 94%)",
- color: "hsl(145 70% 28%)",
+ packageItems.length > 0 ? "var(--la-success-soft)" : "var(--la-success-soft)",
+ color: "var(--la-success-text)",
  fontFamily: FONT,
  }}
  >
@@ -345,7 +356,7 @@ const DispatchPackageView = () => {
  animate={{ rotate: packageOpen ? 180 : 0 }}
  transition={{ duration: 0.2 }}
  >
- <ChevronDown size={16} color="hsl(222 25% 35%)" />
+ <ChevronDown size={16} color="var(--la-text-2)" />
  </motion.div>
  </button>
  <AnimatePresence initial={false}>
@@ -361,9 +372,9 @@ const DispatchPackageView = () => {
  <div
  className="px-4 py-6 text-center text-[12.5px]"
  style={{
- color: "hsl(222 15% 55%)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
- borderTop: "1px solid hsl(220 20% 94%)",
+ borderTop: "1px solid var(--la-line)",
  }}
  >
  No documents added yet. Select items above to build the package.
@@ -383,15 +394,15 @@ const DispatchPackageView = () => {
  style={{
  borderTop:
  ii === 0
- ? "1px solid hsl(220 20% 94%)"
- : "1px solid hsl(220 20% 96%)",
+ ? "1px solid var(--la-line)"
+ : "1px solid var(--la-line)",
  }}
  >
  <span
- className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+ className="text-[11px] font-medium px-1.5 py-0.5 rounded shrink-0"
  style={{
- background: "hsl(220 30% 96%)",
- color: "hsl(222 35% 35%)",
+ background: "var(--la-rail-bg)",
+ color: "var(--la-text-2)",
  fontFamily: FONT,
  }}
  >
@@ -400,7 +411,7 @@ const DispatchPackageView = () => {
  <span
  className="flex-1 text-[13px] truncate"
  style={{
- color: "hsl(222 30% 22%)",
+ color: "var(--la-text)",
  fontFamily: FONT,
  }}
  >
@@ -409,10 +420,10 @@ const DispatchPackageView = () => {
  <button
  type="button"
  onClick={() => toggle(p.id)}
- className="text-[11.5px] font-semibold px-2 py-1 rounded-[6px] transition-colors"
+ className="text-[11.5px] font-medium px-2 py-1 rounded-[6px] transition-colors"
  style={{
- color: "hsl(0 70% 45%)",
- background: "hsl(0 70% 97%)",
+ color: "hsl(var(--destructive))",
+ background: "hsl(var(--destructive) / 0.1)",
  fontFamily: FONT,
  }}
  >
@@ -430,18 +441,18 @@ const DispatchPackageView = () => {
  </div>
 
  {/* Footer toolbar */}
- <div className="mt-4 flex items-center gap-2">
- <IconBtn title="Regenerate">
- <RefreshCw size={13} strokeWidth={2.2} />
- </IconBtn>
- <IconBtn title="Share">
- <Share2 size={13} strokeWidth={2.2} />
- </IconBtn>
+ <div className="la-ws-acts mt-4">
+ <button type="button" title="Regenerate" className="la-ws-act">
+ <RefreshCw size={16} strokeWidth={1.5} />
+ </button>
+ <button type="button" title="Share" className="la-ws-act">
+ <Share2 size={16} strokeWidth={1.5} />
+ </button>
  </div>
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:02 AM
  </p>

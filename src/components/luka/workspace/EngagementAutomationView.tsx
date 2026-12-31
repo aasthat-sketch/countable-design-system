@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { scrollBehavior } from "./lukaMotion";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowUp, CheckCircle2, AlertCircle, ArrowRight, ChevronDown, Lock, LockOpen, Plus, Minus, RefreshCw, ArrowLeft, X, PanelRightOpen, ListChecks, MoreVertical, UserPlus, Check } from "lucide-react";
-import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip";
-import { LukaIcon } from "@/components/LukaIcon";
+import { ArrowUp, CheckCircle2, AlertCircle, ArrowRight, Lock, LockOpen, Plus, Minus, RefreshCw, ArrowLeft, X, PanelRightOpen, ListChecks, MoreVertical, UserPlus, Check } from "lucide-react";
+import { LukaTip, Tooltip, TooltipTrigger, TooltipContent } from "@/components/luka/LukaTooltip";
+import { LukaMark } from "../LukaMark";
 import PopulateChecklistsView from "./PopulateChecklistsView";
 import ChecklistPreviewPanel from "./ChecklistPreviewPanel";
 import LetterPreviewPanel from "./LetterPreviewPanel";
@@ -20,6 +21,13 @@ import FinalSignoffsView from "./FinalSignoffsView";
 import CompletionArchiveView from "./CompletionArchiveView";
 import DispatchPackageView from "./DispatchPackageView";
 import DocumentsTab from "./DocumentsTab";
+import { PANEL_ROW, PANEL_ROW_TEXT, PanelSection } from "./PanelSection";
+import { DocumentPreview } from "./documents/DocumentPreview";
+import { engagementFacts } from "./documents/documentContent";
+import { LUKA_DOCS, generatedDoc, type WorkspaceDoc } from "./documents/documents";
+import type { WorkspaceEngagement } from "./useWorkspaces";
+import { LUKA_EXTRAS } from "@/components/luka/lukaFlags";
+import { toast } from "sonner";
 
 interface CenterStep {
  title: string;
@@ -101,6 +109,7 @@ const HEADLINE_DELAY = 400;
 const STEPS_START_DELAY = 1100;
 
 interface Props {
+ engagement: WorkspaceEngagement;
  onRerun?: () => void;
  onComplete?: () => void;
  variant?: "default" | "upload";
@@ -110,8 +119,20 @@ const RHS_MIN = 260;
 const RHS_MAX = 560;
 const RHS_DEFAULT = 313; // increased 15% from 272
 const RHS_COLLAPSED = 44;
+// An open document takes about 55% of Luka and leaves the middle panel at least this much
+const PREVIEW_SHARE = 0.55;
+const PREVIEW_MIN = 300;
+const CENTER_MIN = 320;
 
-const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: Props) => {
+/** LUKA_EXTRAS: these previews carry the "Edit" and "Tell Luka" tools, in their own panel */
+const EDITABLE_PREVIEWS: Record<string, ComponentType<{ title: string; onClose: () => void }>> = {
+ letter: LetterPreviewPanel,
+ checklist: ChecklistPreviewPanel,
+ note: NotesPreviewPanel,
+ statement: ({ title, onClose }) => <FinancialStatementPreview section={title} onBack={onClose} />,
+};
+
+const EngagementAutomationView = ({ engagement, onRerun, onComplete, variant = "default" }: Props) => {
  const [showHeadline, setShowHeadline] = useState(false);
  const [visibleCount, setVisibleCount] = useState(0);
  const [activeTab, setActiveTab] = useState<"file" | "documents">("file");
@@ -130,62 +151,70 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  const [activeView, setActiveView] = useState<"automation" | "populate-checklists" | "generate-letters" | "mapping-tb" | "proposed-adj-entries" | "financial-statements" | "notes-generator" | "inspection-checklist" | "capital-asset-amortization" | "aged-ar-analysis" | "final-signoffs" | "completion-archive" | "dispatch-package">("automation");
  const [assignments, setAssignments] = useState<Record<string, string>>({});
  const [openThreadMenu, setOpenThreadMenu] = useState<string | null>(null);
- const [previewChecklist, setPreviewChecklist] = useState<string | null>(null);
- const [previewLetter, setPreviewLetter] = useState<string | null>(null);
- const [previewFinancialStatement, setPreviewFinancialStatement] = useState<string | null>(null);
- const [previewNote, setPreviewNote] = useState<string | null>(null);
+ // The document open in the right panel, and how the panel was before it opened
+ const [openDoc, setOpenDoc] = useState<WorkspaceDoc | null>(null);
+ const [savedIds, setSavedIds] = useState<ReadonlySet<string>>(new Set());
+ const rootRef = useRef<HTMLDivElement>(null);
+ const rhsRef = useRef<HTMLElement>(null);
+ const panelBefore = useRef({ collapsed: false, tab: "file" as "file" | "documents", scroll: 0, focus: null as HTMLElement | null });
+ const restorePanel = useRef(false);
+ const facts = useMemo(() => engagementFacts(engagement.name, engagement.code), [engagement]);
+ const [group, groupTitle] = openDoc?.content.split(":") ?? [];
+ const EditablePreview = LUKA_EXTRAS && groupTitle ? EDITABLE_PREVIEWS[group] : undefined;
+ const previewing = !!openDoc && !EditablePreview;
+ const openTitle = (g: string) => (group === g ? groupTitle : null);
 
- const openChecklistPreview = (title: string) => {
- setPreviewFinancialStatement(null);
- setPreviewLetter(null);
- setPreviewNote(null);
- setPreviewChecklist(title);
- setRhsCollapsed(true);
+ const [previewWidth, setPreviewWidth] = useState(PREVIEW_MIN);
+ useLayoutEffect(() => {
+ const root = rootRef.current;
+ const luka = root?.closest<HTMLElement>(".luka-alive");
+ if (!root || !luka) return;
+ // offsetWidth, not the animated size, so a page is laid out once
+ const measure = () => setPreviewWidth(Math.round(Math.max(PREVIEW_MIN, Math.min(luka.offsetWidth * PREVIEW_SHARE, root.offsetWidth - CENTER_MIN))));
+ measure();
+ const ro = new ResizeObserver(measure);
+ ro.observe(root);
+ return () => ro.disconnect();
+ }, []);
+
+ const openDocument = (doc: WorkspaceDoc) => {
+ if (!openDoc) panelBefore.current = { collapsed: rhsCollapsed, tab: activeTab, scroll: rhsRef.current?.scrollTop ?? 0, focus: document.activeElement as HTMLElement | null };
+ setOpenDoc(doc);
  };
- const closeChecklistPreview = () => {
- setPreviewChecklist(null);
- setRhsCollapsed(false);
+ /** Back to the panel as it was: its width, tab and scroll position */
+ const closeDocument = useCallback(() => {
+ restorePanel.current = true;
+ setRhsCollapsed(panelBefore.current.collapsed);
+ setActiveTab(panelBefore.current.tab);
+ setOpenDoc(null);
+ }, []);
+ /** Back to the Documents list, at the panel's normal width */
+ const backToDocuments = () => {
+ if (panelBefore.current.collapsed || panelBefore.current.tab !== "documents") panelBefore.current.scroll = 0;
+ panelBefore.current.collapsed = false;
+ panelBefore.current.tab = "documents";
+ closeDocument();
  };
- const openLetterPreview = (title: string) => {
- setPreviewFinancialStatement(null);
- setPreviewChecklist(null);
- setPreviewNote(null);
- setPreviewLetter(title);
- setRhsCollapsed(true);
+ useLayoutEffect(() => {
+ if (openDoc || !restorePanel.current) return;
+ restorePanel.current = false;
+ rhsRef.current?.scrollTo({ top: panelBefore.current.scroll });
+ panelBefore.current.focus?.focus({ preventScroll: true });
+ }, [openDoc]);
+
+ const saveDocument = (doc: WorkspaceDoc) => {
+ if (savedIds.has(doc.id)) return;
+ setSavedIds((prev) => new Set(prev).add(doc.id));
+ toast("Saved to engagement", { description: doc.name });
  };
- const closeLetterPreview = () => {
- setPreviewLetter(null);
- setRhsCollapsed(false);
- };
- const openFinancialStatementPreview = (section: string) => {
- setPreviewChecklist(null);
- setPreviewLetter(null);
- setPreviewNote(null);
- setPreviewFinancialStatement(section);
- setRhsCollapsed(true);
- };
- const closeFinancialStatementPreview = () => {
- setPreviewFinancialStatement(null);
- setRhsCollapsed(false);
- };
- const openNotePreview = (title: string) => {
- setPreviewChecklist(null);
- setPreviewLetter(null);
- setPreviewFinancialStatement(null);
- setPreviewNote(title);
- setRhsCollapsed(true);
- };
- const closeNotePreview = () => {
- setPreviewNote(null);
- setRhsCollapsed(false);
- };
+ const downloadDocument = (doc: WorkspaceDoc) => toast("Download started", { description: doc.name });
 
  const TEAM_MEMBERS = [
- { name: "Sarah Chen", initials: "SC", color: "hsl(265 60% 55%)" },
- { name: "Marcus Patel", initials: "MP", color: "hsl(207 71% 45%)" },
- { name: "Elena Rodriguez", initials: "ER", color: "hsl(145 55% 42%)" },
- { name: "David Kim", initials: "DK", color: "hsl(30 85% 50%)" },
- { name: "Priya Sharma", initials: "PS", color: "hsl(340 70% 55%)" },
+ { name: "Sarah Chen", initials: "SC", color: "var(--la-pill)" },
+ { name: "Marcus Patel", initials: "MP", color: "var(--la-pill)" },
+ { name: "Elena Rodriguez", initials: "ER", color: "var(--la-pill)" },
+ { name: "David Kim", initials: "DK", color: "var(--la-pill)" },
+ { name: "Priya Sharma", initials: "PS", color: "var(--la-pill)" },
  ];
 
  useEffect(() => {
@@ -201,7 +230,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  useEffect(() => {
  if (!isResizing) return;
  const onMove = (e: MouseEvent) => {
- const next = window.innerWidth - e.clientX;
+ const next = (rhsRef.current?.getBoundingClientRect().right ?? window.innerWidth) - e.clientX;
  setRhsWidth(Math.min(RHS_MAX, Math.max(RHS_MIN, next)));
  };
  const onUp = () => setIsResizing(false);
@@ -244,7 +273,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  if (visibleCount <= 1) return;
  const el = centerScrollRef.current;
  if (!el) return;
- el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+ el.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior() });
  }, [visibleCount]);
 
  useEffect(() => {
@@ -253,7 +282,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  if (!el) return;
  // Wait for the completion card's enter animation to render, then scroll to bottom
  const t = setTimeout(() => {
- el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+ el.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior() });
  }, 800);
  return () => clearTimeout(t);
  }, [allDone]);
@@ -286,7 +315,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  if (typeof saved === "number") {
  el.scrollTo({ top: saved, behavior: "auto" });
  } else {
- el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+ el.scrollTo({ top: el.scrollHeight, behavior: scrollBehavior() });
  }
  }, 120);
  return () => clearTimeout(t);
@@ -295,6 +324,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
 
 
 
+ const documentsTip = `${LUKA_DOCS.length} ${LUKA_DOCS.length === 1 ? "document" : "documents"} prepared by Luka`;
  // Synchronized RHS reveal — each group appears as its matching center step completes
  const rhsGroupsState = RHS_GROUPS.map((g) => {
  const groupVisible = visibleCount >= g.revealAt;
@@ -303,44 +333,44 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  });
 
  return (
- <div className="flex-1 flex min-w-0 overflow-hidden" style={{ contain: "layout paint" }}>
+ <div ref={rootRef} className="flex-1 flex min-w-0 overflow-hidden" style={{ contain: "layout paint" }}>
  {/* Center column */}
- <div ref={centerScrollRef} className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto relative" style={{ contain: "layout paint" }}>
+ <div ref={centerScrollRef} className="la-ws-center flex-1 min-w-0 overflow-x-hidden overflow-y-auto relative" style={{ contain: "layout paint" }}>
  {activeView !== "automation" && (
  <button
  onClick={() => setActiveView("automation")}
- className="absolute top-3 left-3 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all hover:scale-105 active:scale-95"
+ className="absolute top-3 left-3 z-20 w-8 h-8 rounded-full flex items-center justify-center transition-all"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1.5px solid hsl(220 20% 88%)",
- boxShadow: "0 2px 10px hsl(222 30% 20% / 0.08)",
- color: "hsl(265 60% 45%)",
+ background: "var(--la-white)",
+ border: "1.5px solid var(--la-line)",
+ boxShadow: "var(--la-card-shadow)",
+ color: "var(--la-accent)",
  }}
  title="Back to automation"
  aria-label="Back to automation"
  >
- <ArrowLeft size={15} strokeWidth={2.2} />
+ <ArrowLeft size={15} strokeWidth={1.5} />
  </button>
  )}
  {activeView === "populate-checklists" ? (
  <PopulateChecklistsView
  variant={variant}
- activePreview={previewChecklist}
- onPreview={openChecklistPreview}
+ activePreview={openTitle("checklist")}
+ onPreview={(title) => openDocument(generatedDoc("checklist", title))}
  />
  ) : activeView === "generate-letters" ? (
- <GenerateLettersView activePreview={previewLetter} onPreview={openLetterPreview} />
+ <GenerateLettersView activePreview={openTitle("letter")} onPreview={(title) => openDocument(generatedDoc("letter", title))} />
  ) : activeView === "mapping-tb" ? (
  <MappingTBView />
  ) : activeView === "proposed-adj-entries" ? (
  <ProposedAdjEntriesView />
  ) : activeView === "financial-statements" ? (
  <FinancialStatementsView
- activePreview={previewFinancialStatement}
- onPreview={openFinancialStatementPreview}
+ activePreview={openTitle("statement")}
+ onPreview={(section) => openDocument(generatedDoc("statement", section))}
  />
  ) : activeView === "notes-generator" ? (
- <NotesGeneratorView activePreview={previewNote} onPreview={openNotePreview} />
+ <NotesGeneratorView activePreview={openTitle("note")} onPreview={(title) => openDocument(generatedDoc("note", title))} />
  ) : activeView === "inspection-checklist" ? (
  <InspectionChecklistView />
  ) : activeView === "capital-asset-amortization" ? (
@@ -352,12 +382,12 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  ) : activeView === "completion-archive" ? (
  <CompletionArchiveView />
  ) : activeView === "dispatch-package" ? (
- <DispatchPackageView />
+ <DispatchPackageView openDocId={openDoc?.id} onOpen={openDocument} onDownload={downloadDocument} />
  ) : (
  <div className="w-full max-w-full md:max-w-[92%] lg:max-w-[960px] mx-auto px-6 py-8 transition-all duration-500 ease-out">
  <div className="flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={44} animated={!allDone} />
+ <LukaMark working={!allDone} />
  </div>
 
  <div className="min-w-0 flex-1">
@@ -369,8 +399,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  transition={{ duration: 0.45 }}
  className="text-[15px] leading-relaxed"
  style={{
- color: "hsl(222 35% 16%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text)",
+ fontFamily: "inherit",
  }}
  >
  Engagement automated has started. I'll process each file and tell you what's still missing or requires review.
@@ -386,8 +416,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  className="mt-5 flex items-center gap-2"
  >
  <span
- className="text-[14px] font-semibold italic"
- style={{ color: "hsl(222 30% 22%)" }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)" }}
  >
  {allDone ? (
  <span className="flex items-center gap-2">
@@ -395,14 +425,14 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  type="button"
  onClick={() => setStepsCollapsed((c) => !c)}
  aria-label={stepsCollapsed ? "Expand steps" : "Collapse steps"}
- className="inline-flex items-center justify-center w-5 h-5 rounded-[4px] transition-colors hover:bg-[hsl(220_20%_92%)]"
+ className="inline-flex items-center justify-center w-5 h-5 rounded-[4px] transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 80%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 35%)",
+ border: "1px solid var(--la-field-line)",
+ background: "var(--la-white)",
+ color: "var(--la-text-2)",
  }}
  >
- {stepsCollapsed ? <Plus size={12} strokeWidth={2.4} /> : <Minus size={12} strokeWidth={2.4} />}
+ {stepsCollapsed ? <Plus size={12} strokeWidth={1.5} /> : <Minus size={12} strokeWidth={1.5} />}
  </button>
  Engagement Automation complete
  </span>
@@ -415,8 +445,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  {[0, 1, 2].map((i) => (
  <motion.span
  key={i}
- className="w-1.5 h-1.5 rounded-full"
- style={{ background: "hsl(265 75% 60%)" }}
+ className="la-ws-dot w-1.5 h-1.5 rounded-full"
+ style={{ background: "var(--la-accent)" }}
  animate={{ opacity: [0.3, 1, 0.3] }}
  transition={{
  duration: 1.5,
@@ -433,14 +463,14 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  type="button"
  onClick={onRerun}
  title="Rerun automation"
- className="ml-2 w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
+ className="ml-2 w-7 h-7 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 88%)",
- background: "hsl(0 0% 100%)",
- color: "hsl(222 25% 35%)",
+ border: "1px solid var(--la-line)",
+ background: "var(--la-white)",
+ color: "var(--la-text-2)",
  }}
  >
- <RefreshCw size={12} strokeWidth={2.2} />
+ <RefreshCw size={12} strokeWidth={1.5} />
  </button>
  )}
  </motion.div>
@@ -454,14 +484,14 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  initial={{ opacity: 0, y: 6 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.35, ease: "easeOut" }}
- style={{ borderTop: "1px solid hsl(220 20% 92%)" }}
+ style={{ borderTop: "1px solid var(--la-line)" }}
  className="flex items-center gap-3 py-3"
  >
  <span
  className="flex-1 text-[14px]"
  style={{
- color: "hsl(222 25% 30%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text-2)",
+ fontFamily: "inherit",
  }}
  >
  {step.title}
@@ -471,14 +501,14 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  initial={{ scale: 0.6, opacity: 0 }}
  animate={{ scale: 1, opacity: 1 }}
  transition={{ type: "spring", stiffness: 360, damping: 22 }}
- className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold"
+ className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium"
  style={{
- background: "hsl(38 100% 95%)",
- color: "hsl(28 85% 45%)",
- border: "1px solid hsl(38 90% 78%)",
+ background: "var(--la-warning-soft)",
+ color: "var(--la-warning-text)",
+ border: "1px solid var(--la-warning-line)",
  }}
  >
- <AlertCircle size={11} strokeWidth={2.4} />
+ <AlertCircle size={11} strokeWidth={1.5} />
  {step.needsReview} Needs Review
  </motion.div>
  ) : (
@@ -490,8 +520,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  >
  <CheckCircle2
  size={18}
- style={{ color: "hsl(145 63% 42%)" }}
- strokeWidth={2}
+ style={{ color: "var(--la-success)" }}
+ strokeWidth={1.5}
  />
  </motion.div>
  )}
@@ -506,38 +536,38 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  initial={{ opacity: 0, y: 10 }}
  animate={{ opacity: 1, y: 0 }}
  transition={{ duration: 0.5, ease: "easeOut", delay: 0.2 }}
- className="mt-6 flex items-start gap-4 p-5 rounded-[16px]"
+ className="mt-6 flex items-start gap-4 p-5 rounded-[12px]"
  style={{
- background: "linear-gradient(135deg, hsl(265 60% 97%) 0%, hsl(220 60% 98%) 100%)",
- border: "1px solid hsl(265 40% 92%)",
+ background: "var(--la-panel-bg)",
+ border: "1px solid var(--la-border-accent)",
  }}
  >
  <div className="shrink-0 w-8 h-8 flex items-center justify-center">
- <LukaIcon size={32} />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
- className="text-[14px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ className="text-[14px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
  Luka
  </p>
  <p
  className="mt-2 text-[14px] leading-relaxed"
- style={{ color: "hsl(222 25% 25%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ style={{ color: "var(--la-text-2)", fontFamily: "inherit" }}
  >
  I've completed the engagement automation and it's now ready for your review. Please click on the{" "}
  <span
- className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12.5px] font-semibold align-middle"
+ className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[12.5px] font-medium align-middle"
  style={{
- background: "hsl(220 30% 96%)",
- border: "1px solid hsl(220 25% 90%)",
- color: "hsl(222 35% 18%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ color: "var(--la-text)",
  }}
  >
  <span
  className="w-2 h-2 rounded-full"
- style={{ background: "hsl(30 95% 55%)" }}
+ style={{ background: "var(--la-warning)" }}
  />
  flagged threads
  </span>{" "}
@@ -545,9 +575,9 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  </p>
  <div
  className="mt-4 flex items-center gap-2 text-[13px]"
- style={{ color: "hsl(222 15% 50%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ style={{ color: "var(--la-text-2)", fontFamily: "inherit" }}
  >
- <ArrowRight size={14} strokeWidth={2} />
+ <ArrowRight size={14} strokeWidth={1.5} />
  <span>Awaiting your review — I'll stand by.</span>
  </div>
 
@@ -559,18 +589,18 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  exit={{ opacity: 0, scale: 0.8 }}
  transition={{ duration: 0.2 }}
  onClick={() => {
- centerScrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+ centerScrollRef.current?.scrollTo({ top: 0, behavior: scrollBehavior() });
  }}
- className="absolute bottom-8 right-8 z-30 w-10 h-10 rounded-full flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+ className="absolute bottom-8 right-8 z-30 w-10 h-10 rounded-full flex items-center justify-center transition-all"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1.5px solid hsl(220 20% 88%)",
- boxShadow: "0 4px 16px hsl(222 30% 20% / 0.12)",
- color: "hsl(209 71% 38%)",
+ background: "var(--la-white)",
+ border: "1.5px solid var(--la-line)",
+ boxShadow: "var(--la-card-shadow)",
+ color: "var(--la-accent)",
  }}
  title="Scroll to top"
  >
- <ArrowUp size={18} strokeWidth={2.2} />
+ <ArrowUp size={18} strokeWidth={1.5} />
  </motion.button>
  )}
  </AnimatePresence>
@@ -586,41 +616,52 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
 
  {/* RHS Engagement File Progress */}
  <motion.aside
+ ref={rhsRef}
  initial={{ x: 40, opacity: 0 }}
- animate={{ x: 0, opacity: 1, width: rhsCollapsed ? RHS_COLLAPSED : rhsWidth }}
+ animate={{ x: 0, opacity: 1, width: previewing ? previewWidth : rhsCollapsed || EditablePreview ? RHS_COLLAPSED : rhsWidth }}
  transition={{ type: "spring", stiffness: 280, damping: 30 }}
- className="shrink-0 overflow-y-auto relative"
+ className={`shrink-0 relative overflow-x-hidden ${previewing ? "overflow-y-hidden" : "overflow-y-auto"}`}
  style={{
- background: "hsl(0 0% 100%)",
- borderLeft: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-white)",
+ borderLeft: "1px solid var(--la-line)",
  }}
  >
+ {previewing && (
+ <DocumentPreview
+ doc={openDoc}
+ facts={facts}
+ width={previewWidth - 1}
+ saved={savedIds.has(openDoc.id)}
+ onBack={backToDocuments}
+ onClose={closeDocument}
+ onSave={() => saveDocument(openDoc)}
+ onDownload={() => downloadDocument(openDoc)}
+ />
+ )}
  {/* Collapsed rail */}
- {rhsCollapsed ? (
+ {!previewing && (rhsCollapsed || EditablePreview) && (
  <div className="h-full flex flex-col items-center pt-4 gap-3">
  <button
  type="button"
  onClick={() => {
- setPreviewChecklist(null);
- setPreviewLetter(null);
- setPreviewFinancialStatement(null);
+ setOpenDoc(null);
  setRhsCollapsed(false);
  }}
  title="Open Engagement File Progress"
  aria-label="Open Engagement File Progress"
- className="w-8 h-8 rounded-[10px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(265_75%_55%)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
- style={{ border: "1px solid hsl(220 20% 88%)", background: "hsl(0 0% 100%)", color: "hsl(222 25% 30%)" }}
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
+ style={{ border: "1px solid var(--la-line)", background: "var(--la-white)", color: "var(--la-text-2)" }}
  >
- <PanelRightOpen size={14} strokeWidth={2.2} />
+ <PanelRightOpen size={14} strokeWidth={1.5} />
  </button>
  <div className="flex-1 flex items-start justify-center pt-2">
  <span
- className="text-[13px] font-semibold tracking-[0.18em] uppercase"
+ className="text-[13px] font-medium uppercase"
  style={{
- color: "hsl(222 25% 35%)",
+ color: "var(--la-text-2)",
  writingMode: "vertical-rl",
  transform: "rotate(180deg)",
- fontFamily: "'Rajdhani', system-ui, sans-serif",
+ fontFamily: "inherit",
  }}
  >
  <ListChecks size={12} className="inline mr-1.5 -mt-0.5" />
@@ -628,8 +669,9 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  </span>
  </div>
  </div>
- ) : (
- <>
+ )}
+ {/* Stays mounted behind an open document, so closing it finds the panel as it was */}
+ <div hidden={previewing || rhsCollapsed || !!EditablePreview}>
  {/* Resize handle */}
  <div
  onMouseDown={(e) => {
@@ -642,12 +684,12 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  <div
  className="h-full w-px mx-auto transition-colors"
  style={{
- background: isResizing ? "hsl(209 71% 38%)" : "transparent",
+ background: isResizing ? "var(--la-accent)" : "transparent",
  }}
  />
  <div
  className="absolute inset-y-0 left-1/2 -translate-x-1/2 w-px opacity-0 group-hover:opacity-100 transition-opacity"
- style={{ background: "hsl(209 71% 38%)" }}
+ style={{ background: "var(--la-accent)" }}
  />
  </div>
 
@@ -667,7 +709,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  cursor: lockPhase === "locked" ? "not-allowed" : "default",
  background:
  lockPhase === "locked"
- ? "hsl(0 0% 100% / 0.55)"
+ ? "color-mix(in srgb, var(--la-white) 55%, transparent)"
  : "transparent",
  backdropFilter:
  lockPhase === "locked" ? "blur(1px)" : "none",
@@ -695,9 +737,9 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  <div
  className="w-12 h-12 rounded-full flex items-center justify-center"
  style={{
- background: "hsl(220 20% 96%)",
- border: "1px solid hsl(220 20% 88%)",
- boxShadow: "0 4px 14px hsl(222 30% 20% / 0.08)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "var(--la-card-shadow)",
  }}
  >
  {lockPhase === "unlocking" ? (
@@ -706,22 +748,22 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  animate={{ rotate: 0 }}
  transition={{ type: "spring", stiffness: 260, damping: 18 }}
  >
- <LockOpen size={20} style={{ color: "hsl(145 63% 42%)" }} strokeWidth={2} />
+ <LockOpen size={20} style={{ color: "var(--la-success)" }} strokeWidth={1.5} />
  </motion.div>
  ) : (
- <Lock size={20} style={{ color: "hsl(222 25% 35%)" }} strokeWidth={2} />
+ <Lock size={20} style={{ color: "var(--la-text-2)" }} strokeWidth={1.5} />
  )}
  </div>
  <span
- className="text-[13px] font-semibold px-2 py-0.5 rounded-full text-center"
+ className="text-[13px] font-medium px-2 py-0.5 rounded-full text-center"
  style={{
- background: "hsl(0 0% 100%)",
+ background: "var(--la-white)",
  color:
  lockPhase === "unlocking"
- ? "hsl(145 63% 35%)"
- : "hsl(222 25% 35%)",
- border: "1px solid hsl(220 20% 88%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ ? "var(--la-success-text)"
+ : "var(--la-text-2)",
+ border: "1px solid var(--la-line)",
+ fontFamily: "inherit",
  }}
  >
  {lockPhase === "unlocking" ? "File unlocked" : "Locked while Luka works"}
@@ -737,8 +779,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  <div className="px-5 pt-5 pb-3">
  <div className="flex items-center justify-between gap-2">
  <span
- className="text-[16px] font-bold"
- style={{ color: "hsl(222 35% 14%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ className="text-[16px] font-medium"
+ style={{ color: "var(--la-text)", fontFamily: "inherit" }}
  >
  Engagement File Progress
  </span>
@@ -747,63 +789,58 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  onClick={() => setRhsCollapsed(true)}
  title="Close panel"
  aria-label="Close Engagement File Progress"
- className="w-6 h-6 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(265_75%_55%)]/60 focus-visible:ring-offset-2 focus-visible:ring-offset-white"
- style={{ color: "hsl(222 25% 35%)" }}
+ className="w-6 h-6 rounded-[6px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)] focus-visible:outline-none"
+ style={{ color: "var(--la-text-2)" }}
  >
- <X size={14} strokeWidth={2.2} />
+ <X size={14} strokeWidth={1.5} />
  </button>
  </div>
- <div className="mt-3 flex items-center gap-4 text-[14px]" style={{ borderBottom: "1px solid hsl(220 20% 90%)" }}>
+ <div className="mt-3 flex items-center gap-4 text-[14px]" style={{ borderBottom: "1px solid var(--la-line)" }}>
  <button
  type="button"
  onClick={() => setActiveTab("file")}
- className="pb-2 font-semibold"
+ className="pb-2 font-medium"
  style={{
- color: activeTab === "file" ? "hsl(222 35% 10%)" : "hsl(222 15% 50%)",
- borderBottom: activeTab === "file" ? "2px solid hsl(207 71% 38%)" : "2px solid transparent",
+ color: activeTab === "file" ? "var(--la-text)" : "var(--la-text-2)",
+ borderBottom: activeTab === "file" ? "2px solid var(--la-accent)" : "2px solid transparent",
  }}
  >
  File
  </button>
+ <LukaTip label={documentsTip}>
  <button
  type="button"
+ aria-label={`Documents, ${documentsTip}`}
  onClick={() => setActiveTab("documents")}
- className="pb-2 font-semibold flex items-center gap-1.5"
+ className="pb-2 font-medium flex items-center gap-1.5"
  style={{
- color: activeTab === "documents" ? "hsl(222 35% 10%)" : "hsl(222 15% 50%)",
- borderBottom: activeTab === "documents" ? "2px solid hsl(207 71% 38%)" : "2px solid transparent",
+ color: activeTab === "documents" ? "var(--la-text)" : "var(--la-text-2)",
+ borderBottom: activeTab === "documents" ? "2px solid var(--la-accent)" : "2px solid transparent",
  }}
  >
  Documents
  <span
  className="px-1.5 py-0.5 rounded-full text-[12px]"
- style={{ background: "hsl(210 100% 95%)", color: "hsl(210 80% 35%)" }}
+ style={{ background: "var(--la-accent-soft)", color: "var(--la-accent-text)" }}
  >
- 8
+ {LUKA_DOCS.length}
  </span>
  </button>
+ </LukaTip>
  </div>
  </div>
 
- {activeTab === "documents" ? (
- <DocumentsTab />
- ) : (
- <div className="px-3 pb-6">
+ <div hidden={activeTab !== "documents"}>
+ <DocumentsTab openId={openDoc?.id} savedIds={savedIds} onOpen={openDocument} onSave={saveDocument} onDownload={downloadDocument} />
+ </div>
+ <div className="px-3 pb-6" hidden={activeTab !== "file"}>
 
 
- {rhsGroupsState.map((g, gi) => (
- <div key={gi} className="mt-2">
- <div
- className="flex items-center justify-between px-3 py-2"
- style={{ borderTop: "1px solid hsl(220 20% 92%)" }}
- >
- <div className="flex items-center gap-1.5">
- <span
- className="text-[13px] font-bold tracking-wider"
- style={{ color: "hsl(222 30% 22%)" }}
- >
- {g.title}
- </span>
+ {rhsGroupsState.map((g) => (
+ <PanelSection
+ key={g.title}
+ title={g.title}
+ badge={
  <AnimatePresence>
  {!allDone && (
  <motion.span
@@ -812,14 +849,12 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  exit={{ opacity: 0, scale: 0.6 }}
  transition={{ duration: 0.3 }}
  >
- <Lock size={10} style={{ color: "hsl(222 15% 55%)" }} />
+ <Lock size={10} style={{ color: "var(--la-text-2)" }} />
  </motion.span>
  )}
  </AnimatePresence>
- </div>
- <ChevronDown size={13} style={{ color: "hsl(222 15% 55%)" }} />
- </div>
- <div className="flex flex-col">
+ }
+ >
  <AnimatePresence initial={false}>
  {g.items.map((it, ii) =>
  it.visible ? (
@@ -856,9 +891,9 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  setActiveView("dispatch-package");
  }
  }}
- className={`group flex items-center gap-2 px-3 py-2 rounded-[8px] min-w-0 ${
+ className={`${PANEL_ROW} ${
  (allDone && (it.label === "Populate Checklists" || it.label === "Generate Letters" || it.label === "Mapping TB" || it.label === "Proposed Adj. Entries" || it.label === "Financial Statements Generation" || it.label === "Notes Generator" || it.label === "Inspection File Status Checklist" || it.label === "Capital Asset Amortization" || it.label === "Aged AR Analysis")) || it.label === "Final Signoffs" || it.label === "Completion & Archive" || it.label === "Dispatching FS Package Delivery"
- ? "cursor-pointer hover:bg-[hsl(220_20%_94%)]"
+ ? "cursor-pointer hover:bg-[var(--la-hover-bg)]"
  : ""
  } ${
  (activeView === "populate-checklists" && it.label === "Populate Checklists") ||
@@ -873,7 +908,7 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  (activeView === "final-signoffs" && it.label === "Final Signoffs") ||
  (activeView === "completion-archive" && it.label === "Completion & Archive") ||
  (activeView === "dispatch-package" && it.label === "Dispatching FS Package Delivery")
- ? "bg-[hsl(265_60%_96%)]"
+ ? "bg-[var(--la-tint-9)]"
  : ""
  }`}
  >
@@ -882,31 +917,19 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  style={{
  background:
  it.status === "done"
- ? "hsl(145 63% 45%)"
+ ? "var(--la-success)"
  : it.status === "pending"
- ? "hsl(30 95% 55%)"
- : "hsl(220 15% 75%)",
+ ? "var(--la-warning)"
+ : "var(--la-muted)",
  }}
- animate={
- it.status === "pending"
- ? {
- boxShadow: [
- "0 0 0px hsl(30 95% 55% / 0)",
- "0 0 6px hsl(30 95% 55% / 0.7)",
- "0 0 0px hsl(30 95% 55% / 0)",
- ],
- }
- : undefined
- }
- transition={{ duration: 1.6, repeat: Infinity }}
  />
  <Tooltip>
  <TooltipTrigger asChild>
  <span
- className="flex-1 min-w-0 truncate text-[14.5px] leading-snug"
+ className={PANEL_ROW_TEXT}
  style={{
- color: "hsl(222 25% 28%)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ color: "var(--la-text-2)",
+ fontFamily: "inherit",
  }}
  >
  {it.label}
@@ -922,8 +945,8 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  return (
  <span
  title={`Assigned to ${m.name}`}
- className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold"
- style={{ background: m.color, color: "hsl(0 0% 100%)", fontFamily: "'DM Sans', system-ui, sans-serif" }}
+ className="shrink-0 inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-medium"
+ style={{ background: m.color, border: "1px solid var(--la-field-line)", color: "var(--la-text)", fontFamily: "inherit" }}
  >
  {m.initials}
  </span>
@@ -936,11 +959,11 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  e.stopPropagation();
  setOpenThreadMenu(openThreadMenu === it.label ? null : it.label);
  }}
- className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-[hsl(220_20%_90%)]"
- style={{ color: "hsl(222 25% 35%)" }}
+ className="opacity-0 group-hover:opacity-100 transition-opacity p-0.5 rounded hover:bg-[var(--la-hover-bg)]"
+ style={{ color: "var(--la-text-2)" }}
  aria-label="Thread actions"
  >
- <MoreVertical size={13} strokeWidth={2.2} />
+ <MoreVertical size={13} strokeWidth={1.5} />
  </button>
  <AnimatePresence>
  {openThreadMenu === it.label && (
@@ -950,22 +973,22 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  exit={{ opacity: 0, y: -4, scale: 0.96 }}
  transition={{ duration: 0.14 }}
  onClick={(e) => e.stopPropagation()}
- className="absolute right-0 top-full mt-1 z-40 min-w-[200px] py-1 rounded-[10px]"
+ className="absolute right-0 top-full mt-1 z-40 min-w-[200px] py-1 rounded-[8px]"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 88%)",
- boxShadow: "0 8px 24px hsl(222 30% 20% / 0.14)",
- fontFamily: "'DM Sans', system-ui, sans-serif",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "var(--la-menu-shadow)",
+ fontFamily: "inherit",
  }}
  >
  <div
- className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-bold tracking-wider uppercase"
- style={{ color: "hsl(222 15% 50%)" }}
+ className="flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] font-medium uppercase"
+ style={{ color: "var(--la-text-2)" }}
  >
- <UserPlus size={11} strokeWidth={2.4} />
+ <UserPlus size={11} strokeWidth={1.5} />
  Assign to team member
  </div>
- <div style={{ borderTop: "1px solid hsl(220 20% 92%)" }} />
+ <div style={{ borderTop: "1px solid var(--la-line)" }} />
  {TEAM_MEMBERS.map((m) => {
  const selected = assignments[it.label] === m.name;
  return (
@@ -981,17 +1004,17 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  });
  setOpenThreadMenu(null);
  }}
- className="w-full flex items-center gap-2 px-3 py-2 text-[14.5px] leading-snug hover:bg-[hsl(220_20%_96%)] min-w-0"
- style={{ color: "hsl(222 25% 25%)" }}
+ className="w-full flex items-center gap-2 px-3 py-2 text-[14.5px] leading-snug hover:bg-[var(--la-hover-bg)] min-w-0"
+ style={{ color: "var(--la-text-2)" }}
  >
  <span
- className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-bold shrink-0"
- style={{ background: m.color, color: "hsl(0 0% 100%)" }}
+ className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] font-medium shrink-0"
+ style={{ background: m.color, border: "1px solid var(--la-field-line)", color: "var(--la-text)" }}
  >
  {m.initials}
  </span>
  <span className="flex-1 min-w-0 truncate text-left">{m.name}</span>
- {selected && <Check size={12} style={{ color: "hsl(145 60% 38%)" }} strokeWidth={2.4} />}
+ {selected && <Check size={12} style={{ color: "var(--la-success)" }} strokeWidth={1.5} />}
  </button>
  );
  })}
@@ -1003,65 +1026,14 @@ const EngagementAutomationView = ({ onRerun, onComplete, variant = "default" }: 
  ) : null
  )}
  </AnimatePresence>
- {g.items.every((it) => it.visible) && (
- <button
- type="button"
- className="flex items-center gap-2 px-3 py-1.5 text-[14px] font-medium hover:bg-[hsl(220_20%_94%)] transition-colors rounded-[8px]"
- style={{ color: "hsl(209 71% 38%)" }}
- >
- <Plus size={11} strokeWidth={2.4} />
- <span>New Thread</span>
- </button>
- )}
- </div>
- </div>
+ </PanelSection>
  ))}
  </div>
- )}
- </>
- )}
+ </div>
  </motion.aside>
 
- {/* Checklist preview panel (slides from RHS, sits to the right of the collapsed Engagement File Progress rail) */}
  <AnimatePresence initial={false}>
- {previewChecklist && (
- <ChecklistPreviewPanel
- key="checklist-preview"
- title={previewChecklist}
- onClose={closeChecklistPreview}
- />
- )}
- </AnimatePresence>
-
- {/* Letter preview panel — same animation/styling as checklist preview */}
- <AnimatePresence initial={false}>
- {previewLetter && (
- <LetterPreviewPanel
- key="letter-preview"
- title={previewLetter}
- onClose={closeLetterPreview}
- />
- )}
- </AnimatePresence>
-
- <AnimatePresence initial={false}>
- {previewFinancialStatement && (
- <FinancialStatementPreview
- key="financial-statement-preview"
- section={previewFinancialStatement}
- onBack={closeFinancialStatementPreview}
- />
- )}
- </AnimatePresence>
-
- <AnimatePresence initial={false}>
- {previewNote && (
- <NotesPreviewPanel
- key="note-preview"
- title={previewNote}
- onClose={closeNotePreview}
- />
- )}
+ {EditablePreview && <EditablePreview key={openDoc?.id} title={groupTitle} onClose={closeDocument} />}
  </AnimatePresence>
  </div>
  );

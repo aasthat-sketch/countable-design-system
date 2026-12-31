@@ -1,0 +1,30 @@
+// Luka's shared header and left-panel top: Threads and Workspaces, side window and expanded, panel open and collapsed.
+// Usage: node scripts/design-review/luka-shared-header.mjs [baseUrl]
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+const BASE = process.argv[2] || "http://localhost:5174";
+const OUT = "design-review/luka-shared-header";
+mkdirSync(OUT, { recursive: true });
+const errors = [];
+const b = await chromium.launch({ channel: "chrome" });
+const ctx = await b.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+await ctx.addInitScript(() => { localStorage.setItem("luka-intro-seen-v1", "1"); localStorage.setItem("luka-dev-hidden-v1", "1"); });
+const p = await ctx.newPage(); p.setDefaultTimeout(10000);
+p.on("pageerror", (e) => errors.push(String(e))); p.on("console", (m) => m.type() === "error" && errors.push(m.text().slice(0, 300)));
+await p.goto(`${BASE}/dashboard`, { waitUntil: "load" });
+await p.locator(".luka-pill").click(); await p.locator(".la-hdr").waitFor(); await p.waitForTimeout(700);
+let n = 0;
+const shot = async (name) => { await p.mouse.move(400, 870); await p.evaluate(() => document.activeElement?.blur()); await p.waitForTimeout(900); await p.screenshot({ path: `${OUT}/${String(++n).padStart(2, "0")}-${name}.png` }); };
+const mode = (m) => p.locator(`.la-seg2 [role=tab][aria-label="${m}"]`).first().dispatchEvent("click");
+await shot("threads-side-nothing-selected");
+await p.getByRole("button", { name: "Choose engagement" }).click(); await p.getByRole("option", { name: /Northline Precision/ }).first().click();
+await shot("threads-side-collapsed");
+await p.locator('[aria-label="Keep sidebar open"]').click(); await shot("threads-side-open");
+await mode("Workspaces"); await shot("workspaces-side-nothing-added");
+await p.locator(".la-ws-open").first().click(); await shot("workspaces-side-open");
+await p.locator('[aria-label="Close sidebar"]').click(); await shot("workspaces-side-collapsed");
+await p.getByRole("button", { name: "Expand Luka" }).click(); await shot("workspaces-expanded-collapsed");
+await mode("Threads"); await shot("threads-expanded-collapsed");
+await p.locator('[aria-label="Keep sidebar open"]').dispatchEvent("click"); await shot("threads-expanded-open");
+await mode("Workspaces"); await shot("workspaces-expanded-open");
+console.log("console errors:", errors); process.exit(0);

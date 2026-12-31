@@ -1,10 +1,10 @@
 import { motion } from "framer-motion";
 import { Copy, Download, FolderOpen, RefreshCw } from "lucide-react";
-import lukaIdle from "@/assets/luka-idle.gif";
+import { LukaMark } from "../LukaMark";
 import BottomPrompter from "./BottomPrompter";
 
-const FONT = "'DM Sans', system-ui, sans-serif";
-const MONO = "'Share Tech Mono', 'DM Sans', monospace";
+const FONT = "inherit";
+const MONO = "inherit";
 
 interface Row {
  customer: string;
@@ -53,19 +53,19 @@ const AgedARAnalysisView = () => {
  transition={{ duration: 0.3, ease: "easeOut" }}
  className="flex items-start gap-3 px-4 py-3 rounded-[12px]"
  style={{
- background: "hsl(220 60% 98%)",
- border: "1px solid hsl(220 30% 92%)",
+ background: "var(--la-accent-soft)",
+ border: "1px solid var(--la-line)",
  }}
  >
  <div
- className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-semibold"
- style={{ background: "hsl(222 25% 30%)", color: "hsl(0 0% 100%)", fontFamily: FONT }}
+ className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-medium"
+ style={{ background: "var(--la-pill)", border: "1px solid var(--la-field-line)", color: "var(--la-text)", fontFamily: FONT }}
  >
  SM
  </div>
  <p
  className="text-[15px] leading-relaxed pt-1"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  #Aged AR Analysis
  </p>
@@ -74,12 +74,12 @@ const AgedARAnalysisView = () => {
  {/* Luka response */}
  <div className="mt-6 flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <img src={lukaIdle} alt="Luka" className="w-8 h-8 object-contain" />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
  className="text-[15px] leading-relaxed"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Below is the Aged Accounts Receivable as of 2026-02-28 (From 2025-03-01 to 2026-02-28)
  </p>
@@ -90,9 +90,9 @@ const AgedARAnalysisView = () => {
  transition={{ duration: 0.35, ease: "easeOut" }}
  className="mt-4 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 90%)",
- boxShadow: "0 1px 2px hsl(222 30% 20% / 0.03)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "none",
  }}
  >
  <div className="overflow-x-auto workspace-table-scroll">
@@ -101,15 +101,15 @@ const AgedARAnalysisView = () => {
  style={{ fontFamily: FONT, borderCollapse: "separate", borderSpacing: 0, minWidth: 980 }}
  >
  <thead>
- <tr style={{ background: "hsl(220 25% 97%)" }}>
+ <tr style={{ background: "var(--la-rail-bg)" }}>
  {COLS.map((c) => (
  <th
  key={c.key as string}
- className="px-4 py-3 font-bold whitespace-nowrap"
+ className="px-4 py-3 font-medium whitespace-nowrap"
  style={{
- color: "hsl(222 35% 16%)",
+ color: "var(--la-text)",
  textAlign: c.align,
- borderBottom: "1px solid hsl(220 20% 90%)",
+ borderBottom: "1px solid var(--la-line)",
  }}
  >
  {c.label}
@@ -121,7 +121,7 @@ const AgedARAnalysisView = () => {
  {ROWS.map((row, ri) => (
  <tr
  key={ri}
- className="transition-colors hover:bg-[hsl(220_25%_98%)]"
+ className="transition-colors hover:bg-[var(--la-hover-bg)]"
  >
  {COLS.map((c) => {
  const value = row[c.key];
@@ -132,11 +132,11 @@ const AgedARAnalysisView = () => {
  className="px-4 py-3 whitespace-nowrap"
  style={{
  textAlign: c.align,
- color: "hsl(222 25% 25%)",
+ color: "var(--la-text-2)",
  borderBottom:
  ri === ROWS.length - 1
  ? "none"
- : "1px solid hsl(220 20% 93%)",
+ : "1px solid var(--la-line)",
  fontFamily: isCustomer ? FONT : MONO,
  }}
  >
@@ -153,7 +153,7 @@ const AgedARAnalysisView = () => {
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:04 AM
  </p>
@@ -186,12 +186,12 @@ const LeadsheetBSection = () => {
  return (
  <div className="mt-8 flex items-start gap-4">
  <div className="shrink-0 mt-0.5 w-8 h-8 flex items-center justify-center">
- <img src={lukaIdle} alt="Luka" className="w-8 h-8 object-contain" />
+ <LukaMark />
  </div>
  <div className="min-w-0 flex-1">
  <p
- className="text-[15px] leading-relaxed font-semibold"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="text-[15px] leading-relaxed font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Accounts Receivable for leadsheet B
  </p>
@@ -202,9 +202,9 @@ const LeadsheetBSection = () => {
  transition={{ duration: 0.35, ease: "easeOut" }}
  className="mt-4 rounded-[12px] overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 90%)",
- boxShadow: "0 1px 2px hsl(222 30% 20% / 0.03)",
+ background: "var(--la-white)",
+ border: "1px solid var(--la-line)",
+ boxShadow: "none",
  }}
  >
  <div className="overflow-x-auto workspace-table-scroll">
@@ -213,22 +213,22 @@ const LeadsheetBSection = () => {
  style={{ fontFamily: FONT, borderCollapse: "separate", borderSpacing: 0, minWidth: 720 }}
  >
  <thead>
- <tr style={{ background: "hsl(220 25% 97%)" }}>
+ <tr style={{ background: "var(--la-rail-bg)" }}>
  <th
- className="px-4 py-3 text-left font-bold whitespace-nowrap"
- style={{ color: "hsl(222 35% 16%)", borderBottom: "1px solid hsl(220 20% 90%)", width: 140 }}
+ className="px-4 py-3 text-left font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text)", borderBottom: "1px solid var(--la-line)", width: 140 }}
  >
  Acc No.
  </th>
  <th
- className="px-4 py-3 text-left font-bold whitespace-nowrap"
- style={{ color: "hsl(222 35% 16%)", borderBottom: "1px solid hsl(220 20% 90%)" }}
+ className="px-4 py-3 text-left font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text)", borderBottom: "1px solid var(--la-line)" }}
  >
  Description
  </th>
  <th
- className="px-4 py-3 text-right font-bold whitespace-nowrap"
- style={{ color: "hsl(222 35% 16%)", borderBottom: "1px solid hsl(220 20% 90%)", width: 180 }}
+ className="px-4 py-3 text-right font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text)", borderBottom: "1px solid var(--la-line)", width: 180 }}
  >
  Final
  </th>
@@ -236,12 +236,12 @@ const LeadsheetBSection = () => {
  </thead>
  <tbody>
  {LS_ROWS.map((row, ri) => (
- <tr key={ri} className="transition-colors hover:bg-[hsl(220_25%_98%)]">
+ <tr key={ri} className="transition-colors hover:bg-[var(--la-hover-bg)]">
  <td
  className="px-4 py-3 whitespace-nowrap"
  style={{
- color: "hsl(222 25% 25%)",
- borderBottom: "1px solid hsl(220 20% 93%)",
+ color: "var(--la-text-2)",
+ borderBottom: "1px solid var(--la-line)",
  fontFamily: MONO,
  }}
  >
@@ -250,8 +250,8 @@ const LeadsheetBSection = () => {
  <td
  className="px-4 py-3"
  style={{
- color: "hsl(222 25% 25%)",
- borderBottom: "1px solid hsl(220 20% 93%)",
+ color: "var(--la-text-2)",
+ borderBottom: "1px solid var(--la-line)",
  fontFamily: FONT,
  }}
  >
@@ -260,8 +260,8 @@ const LeadsheetBSection = () => {
  <td
  className="px-4 py-3 text-right whitespace-nowrap"
  style={{
- color: row.negative ? "hsl(0 70% 45%)" : "hsl(222 25% 25%)",
- borderBottom: "1px solid hsl(220 20% 93%)",
+ color: row.negative ? "hsl(var(--destructive))" : "var(--la-text-2)",
+ borderBottom: "1px solid var(--la-line)",
  fontFamily: MONO,
  }}
  >
@@ -270,17 +270,17 @@ const LeadsheetBSection = () => {
  </tr>
  ))}
  {/* Total row */}
- <tr style={{ background: "hsl(220 25% 98%)" }}>
+ <tr style={{ background: "var(--la-panel-bg)" }}>
  <td
- className="px-4 py-3 font-bold"
- style={{ color: "hsl(222 35% 16%)", fontFamily: FONT }}
+ className="px-4 py-3 font-medium"
+ style={{ color: "var(--la-text)", fontFamily: FONT }}
  >
  Total
  </td>
  <td />
  <td
- className="px-4 py-3 text-right font-bold whitespace-nowrap"
- style={{ color: "hsl(222 35% 16%)", fontFamily: MONO }}
+ className="px-4 py-3 text-right font-medium whitespace-nowrap"
+ style={{ color: "var(--la-text)", fontFamily: MONO }}
  >
  107,093.73
  </td>
@@ -292,14 +292,14 @@ const LeadsheetBSection = () => {
 
  {/* Difference */}
  <div
- className="mt-3 text-right text-[13px] font-semibold tabular-nums"
- style={{ color: "hsl(0 75% 50%)", fontFamily: MONO }}
+ className="mt-3 text-right text-[13px] font-medium tabular-nums"
+ style={{ color: "hsl(var(--destructive))", fontFamily: MONO }}
  >
  (29,806.95)
  </div>
 
  {/* Action toolbar */}
- <div className="mt-4 flex items-center gap-2">
+ <div className="la-ws-acts mt-4">
  {[
  { icon: Copy, label: "Copy" },
  { icon: Download, label: "Download" },
@@ -312,14 +312,9 @@ const LeadsheetBSection = () => {
  key={i}
  aria-label={b.label}
  title={b.label}
- className="w-9 h-9 inline-flex items-center justify-center rounded-[10px] transition-colors hover:bg-[hsl(220_25%_96%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(265_75%_55%)]"
- style={{
- background: "hsl(0 0% 100%)",
- border: "1px solid hsl(220 20% 88%)",
- color: "hsl(222 25% 30%)",
- }}
+ className="la-ws-act"
  >
- <Icon size={15} strokeWidth={2} />
+ <Icon size={16} strokeWidth={1.5} />
  </button>
  );
  })}
@@ -327,7 +322,7 @@ const LeadsheetBSection = () => {
 
  <p
  className="mt-3 text-[11px]"
- style={{ color: "hsl(222 15% 55%)", fontFamily: FONT }}
+ style={{ color: "var(--la-text-2)", fontFamily: FONT }}
  >
  9:05 AM
  </p>

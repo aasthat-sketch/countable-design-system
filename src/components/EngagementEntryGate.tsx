@@ -1,0 +1,57 @@
+import { useEffect, useMemo, useState } from "react";
+import { matchPath, useLocation } from "react-router-dom";
+import { XeroReauthDialog } from "@/components/XeroReauthDialog";
+import { EngagementXeroReauthContext, useEngagementXeroReauth, type EngagementXeroReauth } from "@/hooks/useEngagementEntry";
+import { useSourceConnectionUpdates } from "@/hooks/useSourceConnectionUpdates";
+import { findEngagement } from "@/lib/engagementClient";
+import { getXeroConnectionState } from "@/lib/xeroPermissions";
+import { useEngagements } from "@/store/EngagementsContext";
+
+/** The engagement shows its own loading state for half a second; the modal comes up after it. */
+const PAGE_LOAD_MS = 600;
+
+/**
+ * Knows whether the open engagement's client has to reauthorize Xero.
+ * Asked on every entry, whatever the engagement's status, until the client is reauthorized.
+ */
+export function EngagementEntryGate({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const { engagements } = useEngagements();
+  useSourceConnectionUpdates();
+
+  const engagementId = matchPath("/engagements/:engagementId/*", pathname)?.params.engagementId;
+  const [visit, setVisit] = useState({ engagementId, loaded: false });
+  // During render, so the engagement is never shown unlocked first
+  if (visit.engagementId !== engagementId) setVisit({ engagementId, loaded: false });
+
+  useEffect(() => {
+    if (!engagementId) return;
+    const timer = window.setTimeout(() => setVisit(v => ({ ...v, loaded: true })), PAGE_LOAD_MS);
+    return () => window.clearTimeout(timer);
+  }, [engagementId]);
+
+  const engagement = findEngagement(engagementId, engagements);
+  const clientName = engagement && getXeroConnectionState(engagement.client) === "outdated" ? engagement.client : null;
+
+  const reauth = useMemo<EngagementXeroReauth | null>(
+    () => clientName ? { clientName, visible: visit.loaded } : null,
+    [clientName, visit.loaded],
+  );
+
+  return <EngagementXeroReauthContext.Provider value={reauth}>{children}</EngagementXeroReauthContext.Provider>;
+}
+
+/**
+ * A page's content area, locked while the engagement has to be reauthorized. What is outside it, such as the
+ * left rail and the header, keeps working. The parent has to be positioned: the modal covers all of it.
+ */
+export function EngagementContentGate({ children }: { children: React.ReactNode }) {
+  const reauth = useEngagementXeroReauth();
+  return (
+    <>
+      {/* Always there, so locking and unlocking doesn't remount the page */}
+      <div className="contents" {...(reauth ? { inert: "" } : {})}>{children}</div>
+      {reauth?.visible && <XeroReauthDialog clientName={reauth.clientName} />}
+    </>
+  );
+}

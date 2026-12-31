@@ -7,12 +7,12 @@ import FsFormattingToolbar from "./FsFormattingToolbar";
 import TellLukaVoiceOverlay from "./TellLukaVoiceOverlay";
 
 
-const FONT = "'DM Sans', system-ui, sans-serif";
-const HEAD_NAVY = "hsl(215 75% 22%)";
-const SUBTLE = "hsl(222 15% 55%)";
-const BODY = "hsl(222 35% 16%)";
-const EDIT_BORDER = "hsl(215 75% 22%)";
-const EDIT_HOVER_BG = "hsl(215 80% 96%)";
+const FONT = "inherit";
+const HEAD_NAVY = "var(--la-text)";
+const SUBTLE = "var(--la-text-2)";
+const BODY = "var(--la-text)";
+const EDIT_BORDER = "var(--la-text)";
+const EDIT_HOVER_BG = "var(--la-accent-soft)";
 
 interface Props {
  section: string;
@@ -92,12 +92,12 @@ const Editable = ({
 /* ---------------- Brand chrome ---------------- */
 const BrandHeader = () => (
  <div
- className="rounded-md mx-auto"
+ className="rounded-[8px] mx-auto"
  style={{
  width: "92%",
  padding: "26px 24px",
- background: "linear-gradient(180deg, hsl(220 18% 96%) 0%, hsl(220 18% 92%) 100%)",
- border: "1px solid hsl(220 20% 88%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
  textAlign: "center",
  }}
  >
@@ -142,12 +142,12 @@ const BrandHeader = () => (
 
 const BrandFooter = () => (
  <div
- className="rounded-md mx-auto"
+ className="rounded-[8px] mx-auto"
  style={{
  width: "92%",
  padding: "18px 24px",
- background: "linear-gradient(180deg, hsl(220 18% 95%) 0%, hsl(220 18% 90%) 100%)",
- border: "1px solid hsl(220 20% 88%)",
+ background: "var(--la-rail-bg)",
+ border: "1px solid var(--la-line)",
  textAlign: "center",
  }}
  >
@@ -180,13 +180,13 @@ const BrandFooter = () => (
 /* ---------------- Page wrapper (A4-ish) ---------------- */
 const Page = ({ children }: { children: React.ReactNode }) => (
  <div
- className="mx-auto rounded-[14px]"
+ className="mx-auto rounded-[12px]"
  style={{
  background: "white",
  width: "min(820px, 100%)",
  minHeight: 1080,
- boxShadow: "0 8px 32px hsl(220 30% 30% / 0.08), 0 2px 8px hsl(220 30% 30% / 0.04)",
- border: "1px solid hsl(220 20% 90%)",
+ boxShadow: "var(--la-card-shadow)",
+ border: "1px solid var(--la-line)",
  padding: "24px 0",
  display: "flex",
  flexDirection: "column",
@@ -287,7 +287,7 @@ const FsRow = ({
 
 const YearHeader = () => (
  <thead>
- <tr style={{ borderBottom: `1px solid hsl(220 20% 80%)` }}>
+ <tr style={{ borderBottom: `1px solid var(--la-field-line)` }}>
  <th />
  <th
  style={{
@@ -397,14 +397,14 @@ const TableOfContents = () => (
  style={{
  fontSize: 13,
  padding: "10px 0",
- borderBottom: "1px dotted hsl(220 20% 80%)",
+ borderBottom: "1px dotted var(--la-field-line)",
  }}
  >
  <span style={{ fontWeight: 600 }}>{label}</span>
  <span
  style={{
  flex: 1,
- borderBottom: "1px dotted hsl(220 20% 75%)",
+ borderBottom: "1px dotted var(--la-field-line)",
  margin: "0 8px",
  transform: "translateY(-4px)",
  }}
@@ -595,7 +595,7 @@ const Schedules = () => (
  </div>
  <table style={{ width: "100%", borderCollapse: "collapse" }}>
  <thead>
- <tr style={{ borderBottom: `1px solid hsl(220 20% 80%)` }}>
+ <tr style={{ borderBottom: `1px solid var(--la-field-line)` }}>
  <th style={{ textAlign: "left", fontSize: 11, padding: "6px 0", color: HEAD_NAVY }}>
  Asset Class
  </th>
@@ -622,7 +622,7 @@ const Schedules = () => (
  key={a}
  style={{
  borderBottom:
- i === arr.length - 1 ? `2px solid ${HEAD_NAVY}` : "1px solid hsl(220 20% 92%)",
+ i === arr.length - 1 ? `2px solid ${HEAD_NAVY}` : "1px solid var(--la-line)",
  fontWeight: i === arr.length - 1 ? 700 : 400,
  }}
  >
@@ -650,7 +650,7 @@ const Schedules = () => (
  ["Bank charges", "6,200"],
  ["Travel & meals", "18,600"],
  ].map(([a, b]) => (
- <tr key={a} style={{ borderBottom: "1px solid hsl(220 20% 92%)" }}>
+ <tr key={a} style={{ borderBottom: "1px solid var(--la-line)" }}>
  <td style={{ padding: "6px 0", fontSize: 12.5 }}>{a}</td>
  <td style={{ padding: "6px 0", fontSize: 12.5, textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{b}</td>
  </tr>
@@ -661,12 +661,34 @@ const Schedules = () => (
  </div>
 );
 
-/* ---------------- Main preview shell ---------------- */
 const COVER_DEFAULTS = {
  title: "ABC Pvt. Ltd.",
- date: "December 31, 20XX",
+ date: "December 31, 2024",
  subtitle: "Compiled Financial Information",
 };
+
+/* ---------------- Read-only pages for the document preview ---------------- */
+const SECTION_PAGES: Record<string, React.ReactNode> = {
+ "Cover Page": <CoverPage isEditing={false} values={COVER_DEFAULTS} activeKey={null} setActiveKey={() => {}} onFieldChange={() => {}} toolbarSlot={null} />,
+ "Table of Contents": <TableOfContents />,
+ "Balance Sheet": <BalanceSheet />,
+ "Statement of Income and Loss": <IncomeStatement />,
+ "Statement of Cashflows": <CashFlows />,
+ "Notes to Financial Information": <NotesToFS />,
+ Schedules: <Schedules />,
+};
+export const FS_SECTIONS = Object.keys(SECTION_PAGES);
+
+/** One section on the firm's letterhead. The preview supplies the sheet of paper around it. */
+export const StatementPage = ({ section }: { section: string }) => (
+ <div className="la-doc-statement">
+ <BrandHeader />
+ <div className="flex-1 px-4 py-8">{SECTION_PAGES[section]}</div>
+ <BrandFooter />
+ </div>
+);
+
+/* ---------------- Main preview shell ---------------- */
 
 const FinancialStatementPreview = ({ section, onBack }: Props) => {
  const [isEditing, setIsEditing] = useState(false);
@@ -751,8 +773,8 @@ const FinancialStatementPreview = ({ section, onBack }: Props) => {
  }}
  className="shrink-0 h-full flex flex-col overflow-hidden"
  style={{
- background: "hsl(0 0% 100%)",
- borderLeft: "1px solid hsl(220 20% 90%)",
+ background: "var(--la-white)",
+ borderLeft: "1px solid var(--la-line)",
  maxWidth: 640,
  contain: "layout paint size",
  willChange: "width",
@@ -760,13 +782,13 @@ const FinancialStatementPreview = ({ section, onBack }: Props) => {
  >
  <div
  className="h-full flex flex-col overflow-hidden relative"
- style={{ width: 640, minWidth: 640, maxWidth: 640, flexShrink: 0, background: "hsl(220 30% 97%)" }}
+ style={{ width: 640, minWidth: 640, maxWidth: 640, flexShrink: 0, background: "var(--la-rail-bg)" }}
  >
  <div
  className="flex items-center justify-between px-4 py-3"
  style={{
- borderBottom: "1px solid hsl(220 20% 90%)",
- background: "hsl(0 0% 100% / 0.7)",
+ borderBottom: "1px solid var(--la-line)",
+ background: "color-mix(in srgb, var(--la-white) 70%, transparent)",
  backdropFilter: "blur(10px)",
  }}
  >
@@ -774,19 +796,19 @@ const FinancialStatementPreview = ({ section, onBack }: Props) => {
  {!isEditing && (
  <button
  onClick={onBack}
- className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[hsl(220_20%_94%)]"
+ className="w-8 h-8 rounded-[8px] flex items-center justify-center transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 88%)",
+ border: "1px solid var(--la-line)",
  background: "white",
  color: HEAD_NAVY,
  }}
  title="Back"
  >
- <PanelLeftClose size={14} strokeWidth={2.2} />
+ <PanelLeftClose size={14} strokeWidth={1.5} />
  </button>
  )}
  <span
- className="text-[15px] font-semibold truncate"
+ className="text-[15px] font-medium truncate"
  style={{ color: BODY, fontFamily: FONT }}
  >
  {section}
@@ -805,9 +827,9 @@ const FinancialStatementPreview = ({ section, onBack }: Props) => {
  >
  <button
  onClick={cancelEdit}
- className="px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-colors hover:bg-[hsl(220_20%_96%)]"
+ className="px-4 py-2 rounded-[8px] text-[13px] font-medium transition-colors hover:bg-[var(--la-hover-bg)]"
  style={{
- border: "1px solid hsl(220 20% 60%)",
+ border: "1px solid var(--la-field-line)",
  background: "white",
  color: BODY,
  fontFamily: FONT,
@@ -818,11 +840,11 @@ const FinancialStatementPreview = ({ section, onBack }: Props) => {
  <button
  onClick={saveEdit}
  disabled={!dirty}
- className="px-4 py-2 rounded-[10px] text-[13px] font-semibold transition-colors"
+ className="px-4 py-2 rounded-[8px] text-[13px] font-medium transition-colors"
  style={{
- border: `1px solid ${dirty ? HEAD_NAVY : "hsl(220 20% 85%)"}`,
- background: dirty ? HEAD_NAVY : "hsl(220 20% 92%)",
- color: dirty ? "white" : "hsl(220 15% 60%)",
+ border: `1px solid ${dirty ? "var(--la-accent)" : "var(--la-field-line)"}`,
+ background: dirty ? "var(--la-accent)" : "var(--la-pill)",
+ color: dirty ? "white" : "var(--la-text-2)",
  cursor: dirty ? "pointer" : "not-allowed",
  fontFamily: FONT,
  }}

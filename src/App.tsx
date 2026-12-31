@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import { EngagementEntryGate } from "@/components/EngagementEntryGate";
 import Index from "./pages/Index";
 import Generate from "./pages/Generate";
 import CreationDashboard from "./pages/CreationDashboard";
@@ -31,6 +32,9 @@ import FinancialStatementTemplates from "./pages/FinancialStatementTemplates";
 import AuditDependencyRegister from "./pages/AuditDependencyRegister";
 import BillingAICredits from "./pages/BillingAICredits";
 import NotFound from "./pages/NotFound";
+import LukaPopout from "./pages/LukaPopout";
+import AccountingIntegration from "./pages/AccountingIntegration";
+import XeroConsent from "./pages/XeroConsent";
 import { EngagementsProvider } from "./store/EngagementsContext";
 
 const queryClient = new QueryClient();
@@ -43,6 +47,7 @@ const App = () => (
  <Sonner />
  <BrowserRouter basename={import.meta.env.BASE_URL}>
  <EngagementsProvider>
+ <EngagementEntryGate>
  <Routes>
  <Route path="/" element={<Navigate to="/dashboard" replace />} />
  <Route path="/dashboard" element={<Dashboard />} />
@@ -74,8 +79,12 @@ const App = () => (
  <Route path="/design-system" element={<DesignSystem />} />
  <Route path="/settings/billing/ai" element={<BillingAICredits />} />
  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+ <Route path="/luka" element={<LukaPopout />} />
+ <Route path="/accounting-integration" element={<AccountingIntegration />} />
+ <Route path="/accounting-integration/xero-consent" element={<XeroConsent />} />
  <Route path="*" element={<NotFound />} />
  </Routes>
+ </EngagementEntryGate>
  </EngagementsProvider>
  </BrowserRouter>
  </TooltipProvider>

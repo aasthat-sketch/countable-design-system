@@ -109,7 +109,7 @@ export function GcaProcPage() {
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
-      <Badge variant={status === "Completed" ? "completed" : status === "Not Started" ? "notStarted" : "inProgress"} className="ml-2 whitespace-nowrap">
+      <Badge variant={status === "Completed" ? "completed" : "inProgress"} className="ml-2 whitespace-nowrap">
         {status}
       </Badge>
       {sourceIcon}
@@ -160,7 +160,7 @@ export function GcaProcPage() {
                   size="sm"
                   icon={<FileSpreadsheet className="h-4 w-4" />}
                   label="Workbook"
-                  onClick={() => window.open(`${import.meta.env.BASE_URL}engagements/${engagementId}/workbook`, "_blank", "noopener,noreferrer")}
+                  onClick={() => window.open(`${import.meta.env.BASE_URL}engagements/${engagementId}/workbook`, "_blank")}
                 />
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>

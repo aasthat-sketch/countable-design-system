@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { DEMO_USER_INITIALS } from '@/lib/demoUser';
 import { EngagementRecord, loadEngagements, saveEngagements, setEngagementMeta } from './engagementsStore';
 
 type CtxType = {
@@ -20,7 +21,7 @@ export function EngagementsProvider({ children }: { children: React.ReactNode })
 
  const addEngagement = (e: EngagementRecord) => {
  setEngagements(prev => {
- const next = [e,...prev];
+ const next = [{ createdBy: DEMO_USER_INITIALS,...e },...prev];
  saveEngagements(next);
  setEngagementMeta(e.id, { firstYearAudit: e.firstYearAudit });
  return next;

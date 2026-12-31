@@ -1680,7 +1680,7 @@ function DocumentQuestionBlock({
  <Check className="h-3 w-3" />
  </span>
  <span className="flex-1">Question</span>
- <Lock className="h-3 w-3 shrink-0" title="Question column cannot be removed" />
+ <span className="shrink-0" title="Question column cannot be removed"><Lock className="h-3 w-3" /></span>
  </div>
  {([
  { key: 'response' as const, showKey: 'showResponse', label: 'Answer',
